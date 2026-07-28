@@ -1,3 +1,4 @@
+<!-- templates/academico/disciplinas/detalhes_disciplina.html -->
 {% extends 'base.html' %}
 
 {% block content %}
@@ -11,9 +12,14 @@
                 <strong>Área:</strong> {{ disciplina.area|default:"Não definida" }}
             </div>
         </div>
-        <span style="background: #2c3e50; color: #fff; padding: 6px 14px; border-radius: 20px; font-weight: bold; font-family: monospace;">
-            {{ disciplina.codigo }}
-        </span>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <a href="{% url 'listar_videos_disciplina' disciplina.pk %}" class="btn btn-outline-primary btn-sm">
+                <i class="fas fa-video"></i> Vídeos da Disciplina
+            </a>
+            <span style="background: #2c3e50; color: #fff; padding: 6px 14px; border-radius: 20px; font-weight: bold; font-family: monospace;">
+                {{ disciplina.codigo }}
+            </span>
+        </div>
     </div>
 
     <!-- Descrição -->
@@ -24,7 +30,7 @@
 
     <!-- Painel do Professor -->
 {% if e_autor %}
-    <div style="display: flex; gap: 10px; margin-bottom: 40px;">
+    <div style="display: flex; gap: 10px; margin-bottom: 40px; flex-wrap: wrap;">
         <!-- Agora usando .aulas conforme o seu loop de aulas abaixo -->
         {% with primeira_aula=disciplina.aulas.all.first %}
             {% if primeira_aula %}
@@ -40,12 +46,18 @@
         <a href="{% url 'criar_aula' disciplina.pk %}" class="btn btn-success">
             <i class="fas fa-plus"></i> Nova Aula
         </a>
+       
     </div>
 {% endif %}
 
     <!-- Cronograma e Status do Aluno -->
     {% if not e_autor %} 
-        <h3 style="color: #2c3e50; margin-bottom: 20px;">Cronograma de Aulas</h3>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h3 style="color: #2c3e50; margin: 0;">Cronograma de Aulas</h3>
+            <a href="{% url 'listar_videos_disciplina' disciplina.pk %}" class="btn btn-outline-primary btn-sm">
+                <i class="fas fa-video"></i> Ver Vídeos da Disciplina
+            </a>
+        </div>
         <div style="display: flex; flex-direction: column; gap: 10px;">
             {% for aula in disciplina.aulas.all %}
                 {% if aula.publicado %}

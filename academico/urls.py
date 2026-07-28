@@ -74,6 +74,7 @@ urlpatterns = [
     path('aula/<int:aula_id>/videos/', aulas.gerenciar_videos, name='gerenciar_videos'),
     path('aula/<int:aula_id>/pdfs/', aulas.gerenciar_pdfs, name='gerenciar_pdfs'),
     path('aula/<int:aula_id>/links/', aulas.gerenciar_links, name='gerenciar_links'),
+    path('disciplina/<int:disciplina_id>/videos/', aulas.listar_videos_disciplina, name='listar_videos_disciplina'),
     
     # 7. Aluno (views/aluno.py)
     path('aluno/minhas-disciplinas/', aluno.ver_disciplinas_do_aluno, name='ver_disciplinas_aluno'),

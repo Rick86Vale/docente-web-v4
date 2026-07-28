@@ -200,6 +200,30 @@ def gerenciar_videos(request, aula_id):
         'formset': formset
     })
 
+# 7.1.1.2 - Listar vídeos da disciplina
+@login_required
+def listar_videos_disciplina(request, disciplina_id):
+    disciplina = get_object_or_404(Disciplina, pk=disciplina_id)
+    
+    # Verifica se o usuário tem permissão (professor da disciplina ou aluno matriculado)
+    user = request.user
+    if user.tipo_usuario == 'PROFESSOR' and disciplina.professor != user and not user.is_staff:
+        raise PermissionDenied("Você não tem acesso a esta disciplina.")
+    elif user.tipo_usuario == 'ALUNO':
+        from academico.models import Aluno
+        aluno = get_object_or_404(Aluno, user=user)
+        # Garante que o aluno está em alguma turma que possui esta disciplina
+        if not disciplina.turmas.filter(alunos_na_turma=aluno).exists() and not user.is_staff:
+            raise PermissionDenied("Você não está matriculado nas turmas desta disciplina.")
+
+    # Busca todos os vídeos vinculados às aulas desta disciplina
+    videos = Video.objects.filter(aula__disciplina=disciplina).select_related('aula').order_by('aula__ordem', 'id')
+
+    return render(request, 'academico/recursos/listar_videos_disciplina.html', {
+        'disciplina': disciplina,
+        'videos': videos
+    })
+
 # -- 7.1.2 PDF
 @login_required
 def gerenciar_pdfs(request, aula_id):
@@ -208,8 +232,29 @@ def gerenciar_pdfs(request, aula_id):
     if request.method == 'POST':
         formset = PDFFormSet(request.POST, instance=aula)
         if formset.is_valid():
+            # Salva os PDFs normalmente na aula atual
             formset.save()
-            messages.success(request, "Links de PDF atualizados!")
+            
+            # Percorre os formulários do formset para verificar o checkbox customizado
+            for i, form in enumerate(formset):
+                if form.cleaned_data and not form.cleaned_data.get('DELETE', False):
+                    repetir = request.POST.get(f'repetir_todas_aulas_{i}') == 'on'
+                    
+                    if repetir:
+                        instance = form.instance
+                        if instance and instance.pk:
+                            # Busca todas as outras aulas da mesma disciplina
+                            outras_aulas = Aula.objects.filter(disciplina=aula.disciplina).exclude(pk=aula.pk)
+                            
+                            for outra_aula in outras_aulas:
+                                # Cria o mesmo PDF na outra aula se ele já não existir lá com o mesmo título e link
+                                PDF.objects.get_or_create(
+                                    aula=outra_aula,
+                                    titulo=instance.titulo,
+                                    link=instance.link
+                                )
+
+            messages.success(request, "Links de PDF atualizados com sucesso!")
             return redirect('visualizar_aula', aula_id=aula.pk)
     else:
         formset = PDFFormSet(instance=aula)
@@ -227,8 +272,31 @@ def gerenciar_links(request, aula_id):
     if request.method == 'POST':
         formset = LinkUtilFormSet(request.POST, instance=aula)
         if formset.is_valid():
-            formset.save()
-            messages.success(request, "Links úteis atualizados!")
+            # Salva os links normalmente na aula atual
+            links_salvos = formset.save()
+            
+            # Percorre os formulários do formset para verificar o checkbox customizado
+            for i, form in enumerate(formset):
+                # Se o formulário tiver dados válidos e foi marcado para repetir
+                if form.cleaned_data and not form.cleaned_data.get('DELETE', False):
+                    repetir = request.POST.get(f'repetir_todas_aulas_{i}') == 'on'
+                    
+                    if repetir:
+                        # Pega o link que acabou de ser salvo ou criado neste form
+                        instance = form.instance
+                        if instance and instance.pk:
+                            # Busca todas as outras aulas da mesma disciplina (exceto a atual)
+                            outras_aulas = Aula.objects.filter(disciplina=aula.disciplina).exclude(pk=aula.pk)
+                            
+                            for outra_aula in outras_aulas:
+                                # Cria o mesmo link util na outra aula se ele já não existir lá com a mesma URL e título
+                                LinkUtil.objects.get_or_create(
+                                    aula=outra_aula,
+                                    titulo=instance.titulo,
+                                    url=instance.url
+                                )
+
+            messages.success(request, "Links úteis atualizados com sucesso!")
             return redirect('visualizar_aula', aula_id=aula.pk)
     else:
         formset = LinkUtilFormSet(instance=aula)
@@ -237,7 +305,6 @@ def gerenciar_links(request, aula_id):
         'aula': aula,
         'formset': formset
     })
-
 # --- Reordenação de Aulas ---
 
 @login_required

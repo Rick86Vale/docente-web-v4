@@ -1,21 +1,37 @@
+<!-- templates/academico/recursos/gerenciar_links.html -->
 {% extends 'base.html' %}
 {% block content %}
-<div class="container" style="padding: 20px;">
-    <h2>Gerenciar Links Úteis: {{ aula.titulo }}</h2>
+<div class="container" style="max-width: 800px; margin: 40px auto; padding: 25px; background: #fff; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+    
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px;">
+        <h2 style="color: #2c3e50; margin: 0;">Gerenciar Links Úteis: {{ aula.titulo }}</h2>
+        <a href="{% url 'menu_recursos' aula.pk %}" class="btn btn-secondary btn-sm">Voltar aos Recursos</a>
+    </div>
+
     <form method="post" id="link-form">
         {% csrf_token %}
         {{ formset.management_form }}
         
         <div id="link-forms-container">
             {% for form in formset %}
-                <div class="card" style="margin-bottom: 10px;">
+                <div class="card p-3 mb-3" style="border: 1px solid #e5e5e5; border-radius: 8px; background: #fdfdfd;">
                     {{ form.as_p }}
+                    
+                    <!-- Checkbox para repetir o link em todas as aulas da disciplina -->
+                    <div class="form-check mt-2 pt-2 border-top">
+                        <input class="form-check-input" type="checkbox" name="repetir_todas_aulas_{{ forloop.counter0 }}" id="repetir_todas_aulas_{{ forloop.counter0 }}">
+                        <label class="form-check-label text-muted small fw-semibold" for="repetir_todas_aulas_{{ forloop.counter0 }}">
+                            Repetir este link em todas as aulas (capítulos) desta disciplina
+                        </label>
+                    </div>
                 </div>
             {% endfor %}
         </div>
         
-        <button type="button" id="add-link" class="btn-secondary">+ Adicionar outro Link</button>
-        <button type="submit" class="btn-primary">Salvar Links</button>
+        <div class="d-flex gap-2 mt-4">
+            <button type="button" id="add-link" class="btn btn-outline-secondary">+ Adicionar outro Link</button>
+            <button type="submit" class="btn btn-warning px-4">Salvar Links</button>
+        </div>
     </form>
 </div>
 
@@ -24,8 +40,31 @@
         const container = document.getElementById('link-forms-container');
         const totalForms = document.getElementById('id_links_uteis-TOTAL_FORMS');
         const newFormCount = parseInt(totalForms.value);
+        
+        // Clona o primeiro bloco de formulário
         const newForm = container.firstElementChild.cloneNode(true);
-        newForm.innerHTML = newForm.innerHTML.replace(/-0-/g, '-' + newFormCount + '-');
+        
+        // Atualiza os índices do Django formset (-0- vira -novoIndex-)
+        const regex = new RegExp('-0-', 'g');
+        newForm.innerHTML = newForm.innerHTML.replace(regex, '-' + newFormCount + '-');
+        
+        // Limpa os valores dos inputs clonados
+        const inputs = newForm.querySelectorAll('input[type="text"], input[type="url"]');
+        inputs.forEach(input => input.value = '');
+        
+        // Desmarca o checkbox clonado
+        const checkbox = newForm.querySelector('input[type="checkbox"]');
+        if (checkbox) {
+            checkbox.checked = false;
+            checkbox.name = 'repetir_todas_aulas_' + newFormCount;
+            checkbox.id = 'repetir_todas_aulas_' + newFormCount;
+            // Atualiza o atributo 'for' do label correspondente
+            const label = newForm.querySelector('label.form-check-label');
+            if (label) {
+                label.setAttribute('for', 'repetir_todas_aulas_' + newFormCount);
+            }
+        }
+        
         container.appendChild(newForm);
         totalForms.value = newFormCount + 1;
     });

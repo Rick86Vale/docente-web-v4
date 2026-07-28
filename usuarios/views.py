@@ -8,6 +8,8 @@ from .forms import AlunoRegistrationForm, ProfessorRegistrationForm
 from .models import CustomUser
 from academico.models import AreaConhecimento, Disciplina, Instituicao
 
+from indicadores.services import get_indicadores_professor  
+
 # --- Views de Perfil e Registro ---
 @login_required
 def perfil_usuario(request):
@@ -58,11 +60,19 @@ def dashboard_aluno(request):
     return render(request, 'home.html', {'areas': areas, 'orfas': orfas})
 
 
-# Em usuarios/views.py - Função dashboard_professor
+
+
+@login_required
+@user_passes_test(eh_professor, login_url='login')  # É bom garantir a segurança aqui também
 def dashboard_professor(request):
-    # Use prefetch_related apenas para o que você realmente vai usar no template
+    # Puxa os indicadores do professor (incluindo alunos online, totais de turmas, disciplinas e alunos)
+    indicadores = get_indicadores_professor(request.user)
+
+    # Suas consultas existentes
     instituicoes = Instituicao.objects.filter(professor=request.user).prefetch_related('turmas')
     
+    # Unimos os dados no contexto existente
     return render(request, 'usuarios/dashboard_professor.html', {
-        'instituicoes': instituicoes
+        'instituicoes': instituicoes,
+        'indicadores': indicadores,  # <-- Variável com os números prontos para uso
     })
