@@ -73,7 +73,6 @@ def criar_questionario(request):
     disciplinas = Disciplina.objects.all()
     questoes = []
     
-    # Parâmetros de filtro via GET
     disciplina_id = request.GET.get('disciplina')
     tema = request.GET.get('tema', '').strip()
     subtema = request.GET.get('subtema', '').strip()
@@ -87,13 +86,13 @@ def criar_questionario(request):
 
     if request.method == 'POST':
         titulo = request.POST.get('titulo')
-        disciplina_id = request.POST.get('disciplina')
+        # ATENÇÃO: Verifique se no seu form HTML existe um select ou input com name="disciplina"
+        disciplina_id_post = request.POST.get('disciplina') 
         questoes_ids = request.POST.getlist('questoes_selecionadas')
         
-        # Cria e salva o questionário vinculando a disciplina e as questões arrastadas
         questionario = Questionario.objects.create(
             titulo=titulo,
-            disciplina_id=disciplina_id if disciplina_id else None,
+            disciplina_id=disciplina_id_post if disciplina_id_post else None,
             criador=request.user
         )
         if questoes_ids:
@@ -131,3 +130,13 @@ def listar_questionarios(request):
 def detalhe_questionario(request, pk):
     questionario = get_object_or_404(Questionario, pk=pk, criador=request.user)
     return render(request, 'questoes/detalhe_questionario.html', {'questionario': questionario})
+
+@login_required
+@user_passes_test(eh_professor)
+def excluir_questionario(request, pk):
+    questionario = get_object_or_404(Questionario, pk=pk, criador=request.user)
+    if request.method == 'POST':
+        questionario.delete()
+        messages.success(request, "Questionário excluído com sucesso!")
+        return redirect('listar_questionarios')
+    return render(request, 'questoes/confirmar_exclusao_questionario.html', {'questionario': questionario})

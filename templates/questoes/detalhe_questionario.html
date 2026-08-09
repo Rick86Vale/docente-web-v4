@@ -29,7 +29,10 @@
         <div class="d-flex justify-content-between align-items-center mb-4">
             <div>
                 <h2>{{ questionario.titulo }}</h2>
-                <p class="text-muted mb-0">Disciplina: <strong>{{ questionario.disciplina.nome|default:"Geral" }}</strong></p>
+                <p class="text-muted mb-0">
+                    Disciplina: <strong>{{ questionario.disciplina.nome}}</strong> | 
+                    Total de Questões: <span class="badge bg-secondary">{{ questionario.questoes.count }}</span>
+                </p>
             </div>
             <div>
                 <a href="{% url 'listar_questionarios' %}" class="btn btn-outline-secondary">Voltar</a>

@@ -54,7 +54,7 @@
         <!-- Lista de Questionários -->
         <div>
             {% for q in questionarios %}
-                <div class="card-box d-flex justify-content: space-between align-items-center">
+                <div class="card-box d-flex justify-content-between align-items-center">
                     <div>
                         <h4 class="text-primary mb-1">{{ q.titulo }}</h4>
                         <p class="text-muted mb-1" style="font-size: 13px;">
@@ -63,8 +63,14 @@
                             Criado em: {{ q.data_criacao|date:"d/m/Y H:i" }}
                         </p>
                     </div>
-                    <div>
+                    <div class="d-flex gap-2">
                         <a href="{% url 'detalhe_questionario' q.pk %}" class="btn btn-sm btn-primary">Visualizar</a>
+                        
+                        <!-- Botão de Excluir com Confirmação -->
+                        <form action="{% url 'excluir_questionario' q.pk %}" method="post" style="display:inline;" onsubmit="return confirm('Tem certeza que deseja excluir este questionário?');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-danger">Excluir</button>
+                        </form>
                     </div>
                 </div>
             {% empty %}

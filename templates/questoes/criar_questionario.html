@@ -111,6 +111,9 @@
         <!-- Formulário Principal de Salvamento -->
         <form method="post">
             {% csrf_token %}
+            <!-- Campo oculto para garantir o envio da disciplina escolhida -->
+            <input type="hidden" name="disciplina" value="{{ param_disciplina }}">
+
             <div class="card-box">
                 <div class="mb-3">
                     <label class="form-label fw-bold">Título do Questionário</label>
