@@ -1,0 +1,67 @@
+<!-- Path: templates/questoes/aluno_responder_questionario.html -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ questionario.titulo }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <style>
+        body { background-color: #f4f6f9; color: #333; font-family: Arial, sans-serif; margin: 0; padding-bottom: 50px; }
+        .main-container { max-width: 900px; margin: 30px auto; padding: 0 20px; }
+        .card-questao { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 24px; margin-bottom: 20px; border: 1px solid #e0e0e0; }
+        .questao-meta { font-size: 11px; color: #fd7e14; text-transform: uppercase; font-weight: 600; margin-bottom: 8px; }
+        .alternativa-option { padding: 10px 14px; border-radius: 6px; border: 1px solid #e0e0e0; margin-bottom: 8px; font-size: 14px; background-color: #fff; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .alternativa-option:hover { background-color: #f8f9fa; }
+    </style>
+</head>
+<body>
+    {% include 'partials/navbar.html' %}
+    <div class="main-container">
+        <h2 class="mb-3">{{ questionario.titulo }}</h2>
+        <p class="text-muted">Disciplina: <strong>{{ questionario.disciplina.nome }}</strong></p>
+        <hr class="mb-4">
+
+        <form method="post">
+            {% csrf_token %}
+            {% for q in questionario.questoes.all %}
+                <div class="card-questao">
+                    <div class="questao-meta">
+                        Questão {{ forloop.counter }} | Tipo: {{ q.get_tipo_display }}
+                    </div>
+                    <div class="fw-bold mb-3" style="font-size: 15px; color: #212529; text-align: justify;">
+                        {{ q.enunciado|linebreaksbr }}
+                    </div>
+
+                    <div>
+                        {% if q.tipo == 'DISSERTATIVA' %}
+                            <textarea name="dissertativa_{{ q.id }}" class="form-control" rows="4" placeholder="Digite sua resposta aqui..."></textarea>
+                        {% else %}
+                            <div>
+                                {% for alt in q.alternativas.all %}
+                                    <label class="alternativa-option">
+                                        <input type="radio" name="questao_{{ q.id }}" value="{{ alt.id }}" required>
+                                        <div>
+                                            {% if q.tipo == 'MULTIPLA_ESCOLHA' %}
+                                                <span class="fw-bold me-1">{% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})</span>
+                                            {% endif %}
+                                            {{ alt.texto }}
+                                        </div>
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+
+            <div class="d-flex justify-content-end mb-4">
+                <button type="submit" class="btn btn-success btn-lg" onclick="return confirm('Deseja enviar suas respostas definitivas?');">Enviar Respostas</button>
+            </div>
+        </form>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

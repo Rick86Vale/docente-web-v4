@@ -1,0 +1,62 @@
+<!-- Path: templates/questoes/aluno_listar_questionarios.html -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Avaliações Disponíveis</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <style>
+        body { background-color: #f4f6f9; color: #333; font-family: Arial, sans-serif; margin: 0; padding-bottom: 50px; }
+        .main-container { max-width: 900px; margin: 30px auto; padding: 0 20px; }
+        .card-box { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 20px; border: 1px solid #e0e0e0; }
+    </style>
+</head>
+<body>
+    {% include 'partials/navbar.html' %}
+    <div class="main-container">
+        <h2 class="mb-4">Meus Questionários e Avaliações</h2>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <div>
+            {% for q in questionarios %}
+                <div class="card-box d-flex justify-content-between align-items-center">
+                    <div>
+                        <h4 class="text-primary mb-1">{{ q.titulo }}</h4>
+                        <p class="text-muted mb-1" style="font-size: 13px;">
+                            Disciplina: <strong>{{ q.disciplina.nome|default:"Geral" }}</strong> | 
+                            Questões: {{ q.total_questoes }}
+                        </p>
+                        <small class="text-danger">Encerra em: {{ q.data_fim|date:"d/m/Y H:i" }}</small>
+                    </div>
+                    <div class="text-end">
+                        {% if q.tentativa_aluno %}
+                            <div class="mb-1"><span class="badge bg-success p-2">Respondido</span></div>
+                            <div class="mb-2">
+                                <span class="badge bg-primary px-3 py-2" style="font-size: 14px;">
+                                    Nota: {{ q.tentativa_aluno.nota_obtida|floatformat:1 }} / 10.0 pts
+                                </span>
+                            </div>
+                            <a href="{% url 'revisar_questionario' q.pk %}" class="btn btn-sm btn-outline-primary w-100">Ver Revisão</a>
+                        {% else %}
+                            <a href="{% url 'responder_questionario' q.pk %}" class="btn btn-primary">Responder Agora</a>
+                        {% endif %}
+                    </div>
+                </div>
+            {% empty %}
+                <div class="card-box text-center text-muted py-5">
+                    Nenhum questionário disponível no momento.
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -2,10 +2,12 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
-from .models import Questao, Questionario
+from .models import Questao, Questionario, Alternativa, TentativaQuestionario, RespostaQuestao
 from .forms import QuestaoForm, AlternativaFormSet
 from academico.models import Disciplina
 from django.utils import timezone
+
+
 
 def eh_professor(user):
     return user.is_authenticated and (user.is_staff or getattr(user, 'tipo_usuario', None) == 'PROFESSOR')
@@ -218,3 +220,127 @@ def fechar_questionario(request, pk):
         questionario.save()
         messages.success(request, f"O questionário '{questionario.titulo}' foi encerrado com sucesso.")
     return redirect('listar_questionarios')
+
+
+#----------------------
+# QUESTIONÁRIO PARA ALUNO
+#----------------------
+
+# Helper para verificar se é aluno
+def eh_aluno(user):
+    return user.is_authenticated and getattr(user, 'tipo_usuario', None) == 'ALUNO'
+
+# 11. Listar Questionários para o Aluno
+@login_required
+@user_passes_test(eh_aluno)
+def listar_questionarios_aluno(request):
+    from academico.models import Turma, Aluno
+    
+    perfil_aluno = Aluno.objects.filter(user=request.user).first()
+    turmas_aluno = perfil_aluno.turmas.all() if perfil_aluno else []
+
+    questionarios = Questionario.objects.filter(turmas__in=turmas_aluno).distinct().order_by('-data_criacao')
+    
+    # Busca as tentativas finalizadas do aluno
+    tentativas = TentativaQuestionario.objects.filter(aluno=request.user, finalizado=True)
+    tentativas_dict = {t.questionario_id: t for t in tentativas}
+
+    # Atrela a tentativa e calcula a nota máxima (ex: total de questões ou escala de 10)
+    for q in questionarios:
+        q.tentativa_aluno = tentativas_dict.get(q.pk)
+        q.total_questoes = q.questoes.count()
+        # Se a nota máxima padrão é baseada em 10 pontos proporcionais:
+        # q.nota_maxima = 10.0
+        # Ou se preferir o valor total baseado na quantidade de questões:
+        q.nota_maxima = float(q.total_questoes) * 2.5 if q.total_questoes > 0 else 10.0 # Ajuste o multiplicador se necessário, ou use q.total_questoes
+
+    return render(request, 'questoes/aluno_listar_questionarios.html', {
+        'questionarios': questionarios,
+    })
+
+# 12. Responder Questionário (Aluno)
+@login_required
+@user_passes_test(eh_aluno)
+def responder_questionario(request, pk):
+    questionario = get_object_or_404(Questionario, pk=pk)
+    
+    # Verifica se o questionário está no prazo
+    agora = timezone.now()
+    if not (questionario.data_inicio <= agora <= questionario.data_fim):
+        messages.error(request, "Este questionário não está disponível no momento.")
+        return redirect('listar_questionarios_aluno')
+
+    # Verifica se já respondeu
+    tentativa_existente = TentativaQuestionario.objects.filter(questionario=questionario, aluno=request.user, finalizado=True).first()
+    if tentativa_existente:
+        messages.info(request, "Você já respondeu a este questionário.")
+        return redirect('listar_questionarios_aluno')
+
+    if request.method == 'POST':
+        tentativa = TentativaQuestionario.objects.create(
+            questionario=questionario,
+            aluno=request.user,
+            finalizado=True
+        )
+        
+        acertos = 0
+        total_questoes = questionario.questoes.count()
+
+        for q in questionario.questoes.all():
+            resposta_obj = RespostaQuestao(tentativa=tentativa, questao=q)
+            
+            if q.tipo == 'DISSERTATIVA':
+                texto_resp = request.POST.get(f'dissertativa_{q.id}', '')
+                resposta_obj.resposta_dissertativa = texto_resp
+                resposta_obj.save()
+            else:
+                alt_id = request.POST.get(f'questao_{q.id}')
+                if alt_id:
+                    alt = Alternativa.objects.filter(id=alt_id, questao=q).first()
+                    if alt:
+                        resposta_obj.alternativa_escolhida = alt
+                        if alt.correta:
+                            resposta_obj.correta = True
+                            acertos += 1
+                resposta_obj.save()
+
+        # Atribui nota proporcional simples (ex: 0 a 10 ou baseada em acertos)
+        if total_questoes > 0:
+            tentativa.nota_obtida = (acertos / total_questoes) * 10
+        tentativa.save()
+
+        messages.success(request, "Questionário enviado com sucesso!")
+        return redirect('listar_questionarios_aluno')
+
+    return render(request, 'questoes/aluno_responder_questionario.html', {
+        'questionario': questionario,
+    })
+
+# 13. Revisar Questionário Respondido (Aluno)
+@login_required
+@user_passes_test(eh_aluno)
+def revisar_questionario(request, pk):
+    questionario = get_object_or_404(Questionario, pk=pk)
+    
+    tentativa = get_object_or_404(
+        TentativaQuestionario, 
+        questionario=questionario, 
+        aluno=request.user, 
+        finalizado=True
+    )
+    
+    respostas_dict = {r.questao_id: r for r in tentativa.respostas.all()}
+    
+    # Cria uma lista combinada para o template iterar facilmente sem precisar de filtros customizados
+    questoes_com_respostas = []
+    for q in questionario.questoes.all():
+        questoes_com_respostas.append({
+            'questao': q,
+            'resposta': respostas_dict.get(q.pk)
+        })
+
+    return render(request, 'questoes/aluno_revisar_questionario.html', {
+        'questionario': questionario,
+        'tentativa': tentativa,
+        'questoes_com_respostas': questoes_com_respostas,
+    })

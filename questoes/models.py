@@ -135,3 +135,23 @@ class Questionario(models.Model):
 
     def __str__(self):
         return self.titulo
+
+# 4. Resposta do Aluno a um Questionário
+class TentativaQuestionario(models.Model):
+    questionario = models.ForeignKey(Questionario, on_delete=models.CASCADE, related_name='tentativas')
+    aluno = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='tentativas_questionarios')
+    data_resposta = models.DateTimeField(auto_now_add=True)
+    nota_obtida = models.DecimalField(max_digits=5, decimal_places=2, default=0.0)
+    finalizado = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"{self.aluno.get_full_name() or self.aluno.username} - {self.questionario.titulo}"
+
+
+# 5. Resposta Individual por Questão na Tentativa
+class RespostaQuestao(models.Model):
+    tentativa = models.ForeignKey(TentativaQuestionario, on_delete=models.CASCADE, related_name='respostas')
+    questao = models.ForeignKey(Questao, on_delete=models.CASCADE)
+    alternativa_escolhida = models.ForeignKey(Alternativa, on_delete=models.SET_NULL, null=True, blank=True)
+    resposta_dissertativa = models.TextField(null=True, blank=True)
+    correta = models.BooleanField(default=False)

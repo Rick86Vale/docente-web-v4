@@ -1,0 +1,119 @@
+<!-- Path: templates/questoes/aluno_revisar_questionario.html -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Revisão - {{ questionario.titulo }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <style>
+        body { background-color: #f4f6f9; color: #333; font-family: Arial, sans-serif; margin: 0; padding-bottom: 50px; }
+        .main-container { max-width: 900px; margin: 30px auto; padding: 0 20px; }
+        .card-questao { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 24px; margin-bottom: 20px; border: 1px solid #e0e0e0; }
+        .questao-meta { font-size: 11px; text-transform: uppercase; font-weight: 600; margin-bottom: 8px; }
+        .alternativa-option { padding: 10px 14px; border-radius: 6px; border: 1px solid #e0e0e0; margin-bottom: 8px; font-size: 14px; background-color: #fff; display: flex; align-items: center; gap: 10px; }
+        .alt-correta { background-color: #d1e7dd !important; border-color: #badbcc !important; color: #0f5132; font-weight: 500; }
+        .alt-errada-escolhida { background-color: #f8d7da !important; border-color: #f5c2c7 !important; color: #842029; font-weight: 500; }
+        .cabecalho-resumo { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 20px; border: 1px solid #e0e0e0; }
+    </style>
+</head>
+<body>
+    {% include 'partials/navbar.html' %}
+    <div class="main-container">
+        
+        <!-- Cabeçalho de Resumo -->
+        <div class="cabecalho-resumo d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="text-primary mb-1">Revisão: {{ questionario.titulo }}</h2>
+                <p class="text-muted mb-0">Disciplina: <strong>{{ questionario.disciplina.nome|default:"Geral" }}</strong></p>
+            </div>
+            <div class="text-end">
+                <span class="badge bg-primary fs-5 px-3 py-2">Nota Final: {{ tentativa.nota_obtida|floatformat:1 }} / 10.0</span>
+                <div class="mt-2">
+                    <a href="{% url 'listar_questionarios_aluno' %}" class="btn btn-sm btn-secondary">Voltar para Lista</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lista de Questões e Correção -->
+        {% for item in questoes_com_respostas %}
+            {% with q=item.questao resp=item.resposta %}
+                <div class="card-questao border-start border-5 {% if q.tipo != 'DISSERTATIVA' %}{% if resp and resp.correta %}border-success{% else %}border-danger{% endif %}{% else %}border-secondary{% endif %}">
+                    
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="questao-meta text-muted">
+                            Questão {{ forloop.counter }} | Tipo: {{ q.get_tipo_display }}
+                        </div>
+                        <div>
+                            {% if q.tipo != 'DISSERTATIVA' %}
+                                {% if resp and resp.correta %}
+                                    <span class="badge bg-success">Acertou</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Errou</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="badge bg-secondary">Dissertativa</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="fw-bold mb-3 mt-2" style="font-size: 15px; color: #212529; text-align: justify;">
+                        {{ q.enunciado|linebreaksbr }}
+                    </div>
+
+                    <!-- Alternativas ou Resposta Dissertativa -->
+                    <div>
+                        {% if q.tipo == 'DISSERTATIVA' %}
+                            <div class="p-3 bg-light rounded border mb-3">
+                                <strong>Sua resposta:</strong>
+                                <p class="mb-0 mt-1 text-muted">{{ resp.resposta_dissertativa|default:"Não respondida"|linebreaksbr }}</p>
+                            </div>
+                            {% if q.gabarito %}
+                                <div class="p-3 bg-info bg-opacity-10 rounded border border-info">
+                                    <strong>Gabarito / Resposta Comentada pelo Professor:</strong>
+                                    <p class="mb-0 mt-1 text-dark">{{ q.gabarito|linebreaksbr }}</p>
+                                </div>
+                            {% endif %}
+                        {% else %}
+                            <div>
+                                {% for alt in q.alternativas.all %}
+                                    <div class="alternativa-option 
+                                        {% if alt.correta %}alt-correta{% endif %}
+                                        {% if resp and resp.alternativa_escolhida and resp.alternativa_escolhida.id == alt.id and not alt.correta %}alt-errada-escolhida{% endif %}">
+                                        
+                                        <div>
+                                            <span class="fw-bold me-1">
+                                                {% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})
+                                            </span>
+                                            {{ alt.texto }}
+                                        </div>
+
+                                        <div class="ms-auto">
+                                            {% if resp and resp.alternativa_escolhida and resp.alternativa_escolhida.id == alt.id %}
+                                                <span class="badge bg-dark me-1">Sua Escolha</span>
+                                            {% endif %}
+                                            {% if alt.correta %}
+                                                <span class="badge bg-success">Correta</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+
+                            {% if q.gabarito %}
+                                <div class="mt-3 p-3 bg-light rounded border" style="font-size: 13px;">
+                                    <strong>Explicação / Gabarito Comentado:</strong>
+                                    <p class="mb-0 text-muted mt-1">{{ q.gabarito|linebreaksbr }}</p>
+                                </div>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+            {% endwith %}
+        {% endfor %}
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
