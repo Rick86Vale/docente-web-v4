@@ -8,7 +8,9 @@ from .views import (
     RegistroSucessoView, 
     dashboard_aluno, 
     dashboard_professor, 
-    CustomLoginView
+    CustomLoginView,
+    exportar_backup_professor,
+    importar_backup_professor,
 )
 
 urlpatterns = [
@@ -22,12 +24,14 @@ urlpatterns = [
     path('logout/', auth_views.LogoutView.as_view(next_page='login'), name='logout'),
     
     # Dashboards
-    #path('dashboard/', dashboard_aluno, name='dashboard'),
-    #path('professor/dashboard/', dashboard_professor, name='dashboard_professor'),
     path('dashboard/', views.dashboard_aluno, name='dashboard'), # Rota aluno
     path('dashboard-professor/', views.dashboard_professor, name='dashboard_professor'), # Rota professor
 
+    # Backup do Professor
+    path('professor/backup/', exportar_backup_professor, name='exportar_backup_professor'),
+    path('professor/importar-backup/', importar_backup_professor, name='importar_backup_professor'),
+
     #Usuários
-    path('', include('django.contrib.auth.urls')), # <--- ISSO adiciona 'password_change', 'login', 'logout', etc.
+    path('', include('django.contrib.auth.urls')), 
     path('perfil/', views.perfil_usuario, name='perfil_usuario'),
 ]

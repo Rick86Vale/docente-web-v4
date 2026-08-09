@@ -35,6 +35,17 @@
                 border-radius: 4px;
             }
 
+            .img-trio > div {
+                flex: 1 1 calc(33.333% - 15px);
+                min-width: 200px;
+                text-align: center;
+            }
+
+            .img-trio > div p {
+                margin-top: 8px;
+                font-weight: bold;
+            }
+
             /* ==========================================================================
             CSS SECTION 2: ESTILIZAÇÃO DO CÓDIGO (CODEHILITE)
             ========================================================================== */
@@ -97,6 +108,46 @@
                 margin-bottom: 12px; 
                 font-size: 0.95rem;
             }
+
+            /* Correção e padronização para listas */
+            .markdown-body ul, 
+            .markdown-body ol {
+                margin-top: 0;
+                margin-bottom: 15px;
+                padding-left: 30px;
+                text-align: left !important;
+            }
+
+            .markdown-body li {
+                margin-bottom: 6px;
+                line-height: 1.4;
+                text-align: left !important;
+            }
+
+            .markdown-body li p {
+                margin-bottom: 6px;
+                text-align: left !important;
+            }
+            
+            /* Bloco Complementar para listas */
+            /* Força o comportamento de listas aninhadas caso o Markdown gere sub-listas */
+            .markdown-body ul ul, 
+            .markdown-body ol ul, 
+            .markdown-body ul ol, 
+            .markdown-body ol ol {
+                margin-top: 5px;
+                margin-bottom: 5px;
+                padding-left: 20px;
+            }
+
+            .markdown-body ul li {
+                list-style-type: disc;
+            }
+
+            .markdown-body ul ul li {
+                list-style-type: circle;
+            }
+            /* fim do bloco complementar */
             
             .markdown-body blockquote {
                 font-size: 0.85rem !important;
@@ -229,6 +280,49 @@
                 body.print-professor-manual form { 
                     display: none !important; 
                 }
+            }
+
+            /* ==========================================================================
+            CAIXAS COLORIDAS DE DESTAQUE (CALLOUTS)
+            ========================================================================== */
+            .markdown-body .callout {
+                padding: 12px 15px;
+                margin: 15px 0;
+                border-radius: 6px;
+                font-size: 0.9rem;
+                line-height: 1.4;
+                border-left: 5px solid;
+                text-align: justify;
+            }
+
+            .markdown-body .callout p {
+                margin-bottom: 0;
+                text-align: justify;
+            }
+
+            /* Variações de Cores */
+            .callout-info {
+                background-color: #ebf8ff;
+                border-color: #3182ce;
+                color: #2b6cb0;
+            }
+
+            .callout-success {
+                background-color: #f0fff4;
+                border-color: #38a169;
+                color: #276749;
+            }
+
+            .callout-warning {
+                background-color: #fffaf0;
+                border-color: #dd6b20;
+                color: #c05621;
+            }
+
+            .callout-danger {
+                background-color: #fff5f5;
+                border-color: #e53e3e;
+                color: #c53030;
             }
         </style>
 {% endblock %}

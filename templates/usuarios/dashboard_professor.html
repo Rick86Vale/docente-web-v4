@@ -4,7 +4,26 @@
 
 {% block content %}
 <div style="max-width: 1200px; margin: 0 auto; padding: 20px;">
-    <h1 style="margin-bottom: 30px; color: #2c3e50;">Painel do Professor</h1>
+    <!-- Cabeçalho unificado com o Título e os botões de Backup e Restauração -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 15px;">
+        <h1 style="margin: 0; color: #2c3e50;">Painel do Professor</h1>
+        
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <!-- Botão de Download do Backup -->
+            <a href="{% url 'exportar_backup_professor' %}" style="background: #27ae60; color: white; padding: 10px 15px; border-radius: 6px; text-decoration: none; font-weight: bold; font-size: 0.9em; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                <i class="fas fa-download"></i> Baixar Backup
+            </a>
+
+            <!-- Formulário de Upload para Restaurar -->
+            <form action="{% url 'importar_backup_professor' %}" method="post" enctype="multipart/form-data" style="display: inline-flex; gap: 5px; align-items: center; background: #fff; padding: 5px 10px; border: 1px solid #ddd; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+                {% csrf_token %}
+                <input type="file" name="arquivo_backup" accept=".json" required style="font-size: 0.8em; width: 180px;">
+                <button type="submit" style="background: #2980b9; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 0.85em; font-weight: bold;">
+                    <i class="fas fa-upload"></i> Restaurar
+                </button>
+            </form>
+        </div>
+    </div>
 
     <!-- Cards de Indicadores do Professor -->
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 40px;">
