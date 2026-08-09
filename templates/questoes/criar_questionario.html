@@ -1,0 +1,249 @@
+<!-- Path: templates/questoes/criar_questionario.html -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Novo Questionário</title>
+    
+    <!-- Bootstrap CSS v5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Estilos globais do sistema (onde fica o CSS da navbar) -->
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <link rel="stylesheet" href="{% static 'css/buttons.css' %}">
+
+    <style>
+        *, ::after, ::before { box-sizing: border-box; }
+        body { background-color: #f4f6f9; color: #333; font-family: Arial, sans-serif; margin: 0; padding-bottom: 50px; }
+        .main-container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        .card-box { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 20px; border: 1px solid #e0e0e0; }
+        
+        /* Estilos do Drag & Drop */
+        .dropzone-container {
+            display: flex;
+            gap: 20px;
+            min-height: 400px;
+        }
+        .dropzone-column {
+            flex: 1;
+            background: #fff;
+            border: 2px dashed #ced4da;
+            border-radius: 8px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .dropzone-column.drag-over {
+            background-color: #e9ecef;
+            border-color: #28a745;
+        }
+        .column-title {
+            font-weight: bold;
+            font-size: 15px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            color: #495057;
+            border-bottom: 2px solid #dee2e6;
+            padding-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .questao-item {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 12px;
+            margin-bottom: 10px;
+            cursor: grab;
+            transition: background 0.2s, box-shadow 0.2s;
+        }
+        .questao-item:active { cursor: grabbing; }
+        .questao-item:hover { background: #e9ecef; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .empty-hint { color: #6c757d; text-align: center; margin-top: 50px; font-style: italic; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <!-- Importa a Navbar centralizada -->
+    {% include 'partials/navbar.html' %}
+
+    <!-- Conteúdo Principal -->
+    <div class="main-container">
+        <h2 class="mb-4">Criar Novo Questionário</h2>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- Filtros de Busca -->
+        <div class="card-box">
+            <form method="get" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">Disciplina *</label>
+                    <select name="disciplina" class="form-select" required onchange="this.form.submit()">
+                        <option value="">Selecione a disciplina...</option>
+                        {% for d in disciplinas %}
+                            <option value="{{ d.id }}" {% if param_disciplina == d.id|stringformat:"s" %}selected{% endif %}>{{ d.nome }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">Tema</label>
+                    <input type="text" name="tema" class="form-control" value="{{ param_tema }}" placeholder="Filtrar por tema">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">Subtema</label>
+                    <input type="text" name="subtema" class="form-control" value="{{ param_subtema }}" placeholder="Filtrar por subtema">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">Filtrar</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Formulário Principal de Salvamento -->
+        <form method="post">
+            {% csrf_token %}
+            <div class="card-box">
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Título do Questionário</label>
+                    <input type="text" name="titulo" class="form-control" required placeholder="Ex: Avaliação Parcial de Algoritmos">
+                </div>
+
+                <div class="dropzone-container">
+                    <!-- Coluna Esquerda: Questões Disponíveis -->
+                    <div class="dropzone-column" id="coluna-disponiveis" ondragover="allowDrop(event)" ondragleave="removeDragOver(event)" ondrop="dropToDisponiveis(event)">
+                        <div class="column-title">
+                            <span>Questões Disponíveis</span>
+                            <span class="badge bg-secondary" id="contador-disponiveis">0</span>
+                        </div>
+                        <div id="lista-disponiveis">
+                            {% for q in questoes %}
+                                <div class="questao-item" draggable="true" ondragstart="drag(event)" id="questao-{{ q.id }}" data-id="{{ q.id }}">
+                                    <div class="fw-bold text-primary" style="font-size: 11px;">[{{ q.identificador }}] {% if q.tema %}{{ q.tema }}{% endif %}</div>
+                                    <div class="text-truncate" style="max-width: 450px; font-size: 13px;">{{ q.enunciado }}</div>
+                                </div>
+                            {% empty %}
+                                <div class="empty-hint">Selecione uma disciplina para carregar as questões.</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Coluna Direita: Questões Selecionadas -->
+                    <div class="dropzone-column" id="coluna-selecionadas" ondragover="allowDrop(event)" ondragleave="removeDragOver(event)" ondrop="dropToSelecionadas(event)">
+                        <div class="column-title text-success">
+                            <span>Selecionadas para o Questionário</span>
+                            <span class="badge bg-success" id="contador-selecionadas">0</span>
+                        </div>
+                        <div id="lista-selecionadas">
+                            <div class="empty-hint" id="hint-vazio">Arraste as questões para cá.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Container oculto para enviar os IDs selecionados via POST -->
+                <div id="inputs-escondidos"></div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn btn-success" onclick="prepararEnvio()">Salvar Questionário</button>
+                <a href="{% url 'listar_questoes' %}" class="btn btn-secondary">Cancelar</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Script JavaScript para o Drag & Drop e Contadores -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            atualizarContadores();
+        });
+
+        function allowDrop(ev) {
+            ev.preventDefault();
+            ev.currentTarget.classList.add('drag-over');
+        }
+
+        function removeDragOver(ev) {
+            ev.currentTarget.classList.remove('drag-over');
+        }
+
+        function drag(ev) {
+            ev.dataTransfer.setData("text", ev.currentTarget.id);
+        }
+
+        function dropToSelecionadas(ev) {
+            ev.preventDefault();
+            const column = ev.currentTarget;
+            column.classList.remove('drag-over');
+            
+            const data = ev.dataTransfer.getData("text");
+            const element = document.getElementById(data);
+            
+            if (element) {
+                const listaSelecionadas = document.getElementById('lista-selecionadas');
+                const hint = document.getElementById('hint-vazio');
+                if (hint) hint.style.display = 'none';
+                
+                listaSelecionadas.appendChild(element);
+                atualizarContadores();
+            }
+        }
+
+        function dropToDisponiveis(ev) {
+            ev.preventDefault();
+            const column = ev.currentTarget;
+            column.classList.remove('drag-over');
+            
+            const data = ev.dataTransfer.getData("text");
+            const element = document.getElementById(data);
+            
+            if (element) {
+                const listaDisponiveis = document.getElementById('lista-disponiveis');
+                listaDisponiveis.appendChild(element);
+                
+                const listaSelecionadas = document.getElementById('lista-selecionadas');
+                const itensSelecionados = listaSelecionadas.querySelectorAll('.questao-item');
+                
+                if (itensSelecionados.length === 0) {
+                    const hint = document.getElementById('hint-vazio');
+                    if (hint) hint.style.display = 'block';
+                }
+                atualizarContadores();
+            }
+        }
+
+        function atualizarContadores() {
+            const qtdDisponiveis = document.querySelectorAll('#lista-disponiveis .questao-item').length;
+            const qtdSelecionadas = document.querySelectorAll('#lista-selecionadas .questao-item').length;
+
+            document.getElementById('contador-disponiveis').innerText = qtdDisponiveis;
+            document.getElementById('contador-selecionadas').innerText = qtdSelecionadas;
+        }
+
+        function prepararEnvio() {
+            const container = document.getElementById('inputs-escondidos');
+            container.innerHTML = ''; // Limpa anterior
+            
+            const itensSelecionados = document.querySelectorAll('#lista-selecionadas .questao-item');
+            itensSelecionados.forEach(item => {
+                const id = item.getAttribute('data-id');
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = 'questoes_selecionadas';
+                input.value = id;
+                container.appendChild(input);
+            });
+        }
+    </script>
+
+    <!-- Bootstrap JS Bundle v5 -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

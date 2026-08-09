@@ -6,6 +6,9 @@ from django.db import models
 from django.contrib.auth import get_user_model
 from academico.models import Disciplina
 
+from django.db import models
+from django.conf import settings
+
 User = get_user_model()
 
 class Questao(models.Model):
@@ -107,3 +110,14 @@ class Alternativa(models.Model):
     def __str__(self):
         status = "Correta" if self.correta else "Incorreta"
         return f"[{status}] {self.texto[:30]}"
+
+
+class Questionario(models.Model):
+    titulo = models.CharField(max_length=200)
+    disciplina = models.ForeignKey('academico.Disciplina', on_delete=models.CASCADE, null=True, blank=True)
+    questoes = models.ManyToManyField(Questao, related_name='questionarios')
+    criador = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    data_criacao = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.titulo

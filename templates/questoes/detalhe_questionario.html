@@ -1,0 +1,92 @@
+<!-- Path: templates/questoes/detalhe_questionario.html -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ questionario.titulo }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <link rel="stylesheet" href="{% static 'css/buttons.css' %}">
+    <style>
+        *, ::after, ::before { box-sizing: border-box; }
+        body { background-color: #f4f6f9; color: #333; font-family: Arial, sans-serif; margin: 0; padding-bottom: 50px; }
+        .main-container { max-width: 900px; margin: 30px auto; padding: 0 20px; }
+        .card-questao { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 24px; margin-bottom: 20px; border: 1px solid #e0e0e0; }
+        .questao-meta { font-size: 11px; color: #fd7e14; text-transform: uppercase; font-weight: 600; margin-bottom: 8px; }
+        .badge-id { background-color: #343a40; color: white; padding: 2px 6px; border-radius: 3px; font-size: 10px; }
+        .alternativa-box { padding: 10px 14px; border-radius: 6px; border: 1px solid #e0e0e0; margin-bottom: 6px; font-size: 14px; background-color: #fff; display: flex; justify-content: space-between; align-items: center; }
+        .alternativa-correta { background-color: #d4edda !important; color: #155724 !important; border-color: #c3e6cb !important; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    {% include 'partials/navbar.html' %}
+
+    <div class="main-container">
+        <!-- Cabeçalho do Questionário -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2>{{ questionario.titulo }}</h2>
+                <p class="text-muted mb-0">Disciplina: <strong>{{ questionario.disciplina.nome|default:"Geral" }}</strong></p>
+            </div>
+            <div>
+                <a href="{% url 'listar_questionarios' %}" class="btn btn-outline-secondary">Voltar</a>
+            </div>
+        </div>
+
+        <hr class="mb-4">
+
+        <!-- Lista de Questões do Questionário -->
+        <div>
+            {% for q in questionario.questoes.all %}
+                <div class="card-questao">
+                    <div class="questao-meta">
+                        <span class="badge-id">{{ q.identificador }}</span> 
+                        Questão {{ forloop.counter }} | Tipo: {{ q.get_tipo_display }}
+                        {% if q.tema %} | Tema: {{ q.tema }}{% endif %}
+                    </div>
+
+                    <div class="fw-bold mb-3" style="font-size: 15px; color: #212529; text-align: justify;">
+                        {{ q.enunciado|linebreaksbr }}
+                    </div>
+
+                    <div>
+                        {% if q.tipo == 'DISSERTATIVA' %}
+                            <div class="p-3 bg-light border-start border-success border-4 rounded">
+                                <strong class="text-success d-block mb-1" style="font-size: 12px; text-transform: uppercase;">Gabarito / Resposta Esperada:</strong>
+                                <p class="mb-0 text-dark">{{ q.gabarito|default:"Nenhum gabarito cadastrado."|linebreaksbr }}</p>
+                            </div>
+                        {% else %}
+                            <div>
+                                {% for alt in q.alternativas.all %}
+                                    <div class="alternativa-box {% if alt.correta %}alternativa-correta{% endif %}">
+                                        <div>
+                                            {% if q.tipo == 'MULTIPLA_ESCOLHA' %}
+                                                <span class="fw-bold me-2">{% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})</span>
+                                            {% endif %}
+                                            {{ alt.texto }}
+                                        </div>
+                                        {% if alt.correta %}
+                                            <span class="badge bg-success" style="font-size: 11px;">Correta</span>
+                                        {% endif %}
+                                    </div>
+                                {% empty %}
+                                    <span class="text-muted fst-italic">Nenhuma alternativa cadastrada.</span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% empty %}
+                <div class="card-questao text-center text-muted py-5">
+                    Este questionário não possui questões vinculadas.
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

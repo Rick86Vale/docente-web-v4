@@ -8,14 +8,15 @@
         {% if user.is_authenticated %}
             <li><a href="{% url 'listar_tutoriais' %}">Tutoriais</a></li>
 
-            <!-- Seção de Questões adicionada -->
+            <!-- Seção de Questões na navbar.html -->
             <li class="dropdown">
                 <a href="#">Questões ▼</a>
                 <ul class="dropdown-menu">
                     <li><a href="{% url 'listar_questoes' %}">Listar Questões</a></li>
                     <li><a href="{% url 'criar_questao' %}">Nova Questão</a></li>
                     <li><hr></li>
-                    <li><a href="#" onclick="alert('Funcionalidade em desenvolvimento!'); return false;" style="color: #6c757d;">Criar Questionário</a></li>
+                    <li><a href="{% url 'listar_questionarios' %}">Listar Questionários</a></li>
+                    <li><a href="{% url 'criar_questionario' %}">Novo Questionário</a></li>
                 </ul>
             </li>
 
