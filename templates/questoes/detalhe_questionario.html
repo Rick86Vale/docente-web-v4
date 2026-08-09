@@ -13,6 +13,7 @@
         *, ::after, ::before { box-sizing: border-box; }
         body { background-color: #f4f6f9; color: #333; font-family: Arial, sans-serif; margin: 0; padding-bottom: 50px; }
         .main-container { max-width: 900px; margin: 30px auto; padding: 0 20px; }
+        .card-config { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 24px; border: 1px solid #e0e0e0; }
         .card-questao { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 24px; margin-bottom: 20px; border: 1px solid #e0e0e0; }
         .questao-meta { font-size: 11px; color: #fd7e14; text-transform: uppercase; font-weight: 600; margin-bottom: 8px; }
         .badge-id { background-color: #343a40; color: white; padding: 2px 6px; border-radius: 3px; font-size: 10px; }
@@ -30,8 +31,9 @@
             <div>
                 <h2>{{ questionario.titulo }}</h2>
                 <p class="text-muted mb-0">
-                    Disciplina: <strong>{{ questionario.disciplina.nome}}</strong> | 
-                    Total de Questões: <span class="badge bg-secondary">{{ questionario.questoes.count }}</span>
+                    Disciplina: <strong>{{ questionario.disciplina.nome }}</strong> | 
+                    Total de Questões: <span class="badge bg-secondary">{{ questionario.questoes.count }}</span> | 
+                    Valor Total: <span class="badge bg-primary" id="valor-total">0.0</span> pts
                 </p>
             </div>
             <div>
@@ -41,55 +43,133 @@
 
         <hr class="mb-4">
 
-        <!-- Lista de Questões do Questionário -->
-        <div>
-            {% for q in questionario.questoes.all %}
-                <div class="card-questao">
-                    <div class="questao-meta">
-                        <span class="badge-id">{{ q.identificador }}</span> 
-                        Questão {{ forloop.counter }} | Tipo: {{ q.get_tipo_display }}
-                        {% if q.tema %} | Tema: {{ q.tema }}{% endif %}
-                    </div>
-
-                    <div class="fw-bold mb-3" style="font-size: 15px; color: #212529; text-align: justify;">
-                        {{ q.enunciado|linebreaksbr }}
-                    </div>
-
-                    <div>
-                        {% if q.tipo == 'DISSERTATIVA' %}
-                            <div class="p-3 bg-light border-start border-success border-4 rounded">
-                                <strong class="text-success d-block mb-1" style="font-size: 12px; text-transform: uppercase;">Gabarito / Resposta Esperada:</strong>
-                                <p class="mb-0 text-dark">{{ q.gabarito|default:"Nenhum gabarito cadastrado."|linebreaksbr }}</p>
-                            </div>
-                        {% else %}
-                            <div>
-                                {% for alt in q.alternativas.all %}
-                                    <div class="alternativa-box {% if alt.correta %}alternativa-correta{% endif %}">
-                                        <div>
-                                            {% if q.tipo == 'MULTIPLA_ESCOLHA' %}
-                                                <span class="fw-bold me-2">{% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})</span>
-                                            {% endif %}
-                                            {{ alt.texto }}
-                                        </div>
-                                        {% if alt.correta %}
-                                            <span class="badge bg-success" style="font-size: 11px;">Correta</span>
-                                        {% endif %}
-                                    </div>
-                                {% empty %}
-                                    <span class="text-muted fst-italic">Nenhuma alternativa cadastrada.</span>
-                                {% endfor %}
-                            </div>
-                        {% endif %}
-                    </div>
-                </div>
-            {% empty %}
-                <div class="card-questao text-center text-muted py-5">
-                    Este questionário não possui questões vinculadas.
-                </div>
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
             {% endfor %}
-        </div>
+        {% endif %}
+
+        <!-- Formulário de Atribuição a Turmas, Período e Notas -->
+        <form method="post" action="">
+            {% csrf_token %}
+
+            <div class="card-config">
+                <h5 class="mb-3 text-primary fw-bold">Configuração de Aplicação</h5>
+                
+                <div class="row g-3 mb-3">
+                    <!-- Período de Abertura -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold" style="font-size: 13px;">Data/Hora de Início</label>
+                        <input type="datetime-local" name="data_inicio" class="form-control" value="{{ questionario.data_inicio|date:'Y-m-d\TH:i' }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold" style="font-size: 13px;">Data/Hora de Término</label>
+                        <input type="datetime-local" name="data_fim" class="form-control" value="{{ questionario.data_fim|date:'Y-m-d\TH:i' }}" required>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold" style="font-size: 13px;">Selecionar Turmas</label>
+                    <div class="border p-3 rounded bg-light" style="max-height: 150px; overflow-y: auto;">
+                        {% for turma in turmas %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="turmas_selecionadas" value="{{ turma.id }}" id="turma-{{ turma.id }}" {% if turma in questionario.turmas.all %}checked{% endif %}>
+                                <label class="form-check-label" for="turma-{{ turma.id }}">
+                                    {{ turma.nome }} {% if turma.instituicao %} - {{ turma.instituicao.nome }}{% endif %}
+                                </label>
+                            </div>
+                        {% empty %}
+                            <span class="text-muted fst-italic" style="font-size: 13px;">Nenhuma turma cadastrada para esta disciplina ou professor.</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <h5 class="mb-3 fw-bold">Questões e Notas</h5>
+
+            <!-- Lista de Questões do Questionário -->
+            <div>
+                {% for q in questionario.questoes.all %}
+                    <div class="card-questao">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="questao-meta mb-0">
+                                <span class="badge-id">{{ q.identificador }}</span> 
+                                Questão {{ forloop.counter }} | Tipo: {{ q.get_tipo_display }}
+                                {% if q.tema %} | Tema: {{ q.tema }}{% endif %}
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <label class="fw-bold text-secondary" style="font-size: 12px;">Nota/Peso:</label>
+                                <input type="number" step="0.1" min="0" name="peso_{{ q.id }}" value="1.0" class="form-control form-control-sm text-center peso-input" style="width: 80px;" required oninput="calcularTotal()">
+                            </div>
+                        </div>
+
+                        <div class="fw-bold mb-3" style="font-size: 15px; color: #212529; text-align: justify;">
+                            {{ q.enunciado|linebreaksbr }}
+                        </div>
+
+                        <div>
+                            {% if q.tipo == 'DISSERTATIVA' %}
+                                <div class="p-3 bg-light border-start border-success border-4 rounded">
+                                    <strong class="text-success d-block mb-1" style="font-size: 12px; text-transform: uppercase;">Gabarito / Resposta Esperada:</strong>
+                                    <p class="mb-0 text-dark">{{ q.gabarito|default:"Nenhum gabarito cadastrado."|linebreaksbr }}</p>
+                                </div>
+                            {% else %}
+                                <div>
+                                    {% for alt in q.alternativas.all %}
+                                        <div class="alternativa-box {% if alt.correta %}alternativa-correta{% endif %}">
+                                            <div>
+                                                {% if q.tipo == 'MULTIPLA_ESCOLHA' %}
+                                                    <span class="fw-bold me-2">{% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})</span>
+                                                {% endif %}
+                                                {{ alt.texto }}
+                                            </div>
+                                            {% if alt.correta %}
+                                                <span class="badge bg-success" style="font-size: 11px;">Correta</span>
+                                            {% endif %}
+                                        </div>
+                                    {% empty %}
+                                        <span class="text-muted fst-italic">Nenhuma alternativa cadastrada.</span>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="card-questao text-center text-muted py-5">
+                        Este questionário não possui questões vinculadas.
+                    </div>
+                {% endfor %}
+            </div>
+
+            {% if questionario.questoes.all %}
+                <div class="d-flex justify-content-end mb-4">
+                    <button type="submit" class="btn btn-success btn-lg">Salvar Atribuição do Questionário</button>
+                </div>
+            {% endif %}
+        </form>
     </div>
 
+    <!-- Script para calcular o valor total dinamicamente -->
+    <script>
+        function calcularTotal() {
+            const inputs = document.querySelectorAll('.peso-input');
+            let total = 0;
+            inputs.forEach(input => {
+                const valor = parseFloat(input.value);
+                if (!isNaN(valor)) {
+                    total += valor;
+                }
+            });
+            document.getElementById('valor-total').innerText = total.toFixed(1);
+        }
+
+        // Executa ao carregar a página para somar os valores iniciais (1.0 por padrão)
+        document.addEventListener("DOMContentLoaded", function() {
+            calcularTotal();
+        });
+    </script>
+
+    <!-- Bootstrap JS Bundle v5 -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

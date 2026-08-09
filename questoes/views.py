@@ -5,10 +5,12 @@ from django.contrib import messages
 from .models import Questao, Questionario
 from .forms import QuestaoForm, AlternativaFormSet
 from academico.models import Disciplina
+from django.utils import timezone
 
 def eh_professor(user):
     return user.is_authenticated and (user.is_staff or getattr(user, 'tipo_usuario', None) == 'PROFESSOR')
 
+# 1. Listar Questões
 @login_required
 @user_passes_test(eh_professor)
 def listar_questoes(request):
@@ -16,6 +18,7 @@ def listar_questoes(request):
     questoes = Questao.objects.filter(criador=request.user).order_by('-data_criacao')
     return render(request, 'questoes/listar_questoes.html', {'questoes': questoes})
 
+# 2. Criar Questão
 @login_required
 @user_passes_test(eh_professor)
 def criar_questao(request):
@@ -38,6 +41,7 @@ def criar_questao(request):
         
     return render(request, 'questoes/form_questao.html', {'form': form, 'formset': formset})
 
+# 3. Editar Questão
 @login_required
 @user_passes_test(eh_professor)
 def editar_questao(request, pk):
@@ -57,6 +61,7 @@ def editar_questao(request, pk):
         
     return render(request, 'questoes/form_questao.html', {'form': form, 'formset': formset, 'questao': questao})
 
+# 4. Excluir Questão
 @login_required
 @user_passes_test(eh_professor)
 def excluir_questao(request, pk):
@@ -67,6 +72,7 @@ def excluir_questao(request, pk):
         return redirect('listar_questoes')
     return render(request, 'questoes/confirmar_exclusao_questao.html', {'questao': questao})
 
+# 5. Criar Questionário
 @login_required
 @user_passes_test(eh_professor)
 def criar_questionario(request):
@@ -86,7 +92,6 @@ def criar_questionario(request):
 
     if request.method == 'POST':
         titulo = request.POST.get('titulo')
-        # ATENÇÃO: Verifique se no seu form HTML existe um select ou input com name="disciplina"
         disciplina_id_post = request.POST.get('disciplina') 
         questoes_ids = request.POST.getlist('questoes_selecionadas')
         
@@ -109,6 +114,7 @@ def criar_questionario(request):
         'param_subtema': subtema,
     })
 
+# 6. Listar Questionários
 @login_required
 @user_passes_test(eh_professor)
 def listar_questionarios(request):
@@ -125,12 +131,53 @@ def listar_questionarios(request):
         'param_disciplina': disciplina_id,
     })
 
+# 7. Detalhe e Configuração de Aplicação do Questionário
 @login_required
 @user_passes_test(eh_professor)
 def detalhe_questionario(request, pk):
     questionario = get_object_or_404(Questionario, pk=pk, criador=request.user)
-    return render(request, 'questoes/detalhe_questionario.html', {'questionario': questionario})
+    
+    # Busca as turmas disponíveis que possuem essa disciplina vinculada
+    from academico.models import Turma
+    turmas = Turma.objects.all()
+    if questionario.disciplina:
+        turmas = turmas.filter(disciplinas=questionario.disciplina)
 
+    if request.method == 'POST':
+        data_inicio = request.POST.get('data_inicio')
+        data_fim = request.POST.get('data_fim')
+        turmas_ids = request.POST.getlist('turmas_selecionadas')
+        
+        # Atualiza os dados de vigência
+        questionario.data_inicio = data_inicio if data_inicio else None
+        questionario.data_fim = data_fim if data_fim else None
+        
+        if turmas_ids:
+            questionario.turmas.set(turmas_ids)
+        else:
+            questionario.turmas.clear()
+            
+        questionario.save()
+
+        # Processa os pesos/notas de cada questão
+        for q in questionario.questoes.all():
+            peso_str = request.POST.get(f'peso_{q.id}')
+            if peso_str:
+                try:
+                    peso = float(peso_str)
+                    # Caso utilize pesos personalizados por questão, salve aqui
+                except ValueError:
+                    pass
+
+        messages.success(request, "Configurações e atribuições do questionário salvas com sucesso!")
+        return redirect('detalhe_questionario', pk=questionario.pk)
+
+    return render(request, 'questoes/detalhe_questionario.html', {
+        'questionario': questionario,
+        'turmas': turmas
+    })
+
+# 8. Excluir Questionário
 @login_required
 @user_passes_test(eh_professor)
 def excluir_questionario(request, pk):
@@ -140,3 +187,34 @@ def excluir_questionario(request, pk):
         messages.success(request, "Questionário excluído com sucesso!")
         return redirect('listar_questionarios')
     return render(request, 'questoes/confirmar_exclusao_questionario.html', {'questionario': questionario})
+
+# 9. Gerenciar Questionários Atribuídos
+@login_required
+@user_passes_test(eh_professor)
+def gerenciar_questionarios(request):
+    # Filtra questionários criados pelo professor que possuem turmas ou datas definidas
+    questionarios = Questionario.objects.filter(criador=request.user).order_by('-data_criacao')
+    
+    disciplina_id = request.GET.get('disciplina')
+    if disciplina_id:
+        questionarios = questionarios.filter(disciplina_id=disciplina_id)
+
+    disciplinas = Disciplina.objects.all()
+
+    return render(request, 'questoes/gerenciar_questionarios.html', {
+        'questionarios': questionarios,
+        'disciplinas': disciplinas,
+        'param_disciplina': disciplina_id,
+    })
+
+# 10. Fechar/Encerrar Questionário Imediatamente
+@login_required
+@user_passes_test(eh_professor)
+def fechar_questionario(request, pk):
+    questionario = get_object_or_404(Questionario, pk=pk, criador=request.user)
+    if request.method == 'POST':
+        # Define a data de término para agora, fechando o questionário imediatamente
+        questionario.data_fim = timezone.now()
+        questionario.save()
+        messages.success(request, f"O questionário '{questionario.titulo}' foi encerrado com sucesso.")
+    return redirect('listar_questionarios')

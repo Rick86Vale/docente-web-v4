@@ -11,4 +11,5 @@ urlpatterns = [
     path('questionarios/', views.listar_questionarios, name='listar_questionarios'),
     path('questionarios/<int:pk>/', views.detalhe_questionario, name='detalhe_questionario'),
     path('questionarios/excluir/<int:pk>/', views.excluir_questionario, name='excluir_questionario'),
+    path('questionarios/fechar/<int:pk>/', views.fechar_questionario, name='fechar_questionario'),
 ]

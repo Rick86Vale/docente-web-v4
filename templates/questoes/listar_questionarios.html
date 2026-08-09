@@ -15,6 +15,7 @@
         .main-container { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
         .card-box { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 20px; border: 1px solid #e0e0e0; }
         .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .badge-turma { background-color: #e2e3e5; color: #383d41; font-size: 11px; padding: 2px 6px; border-radius: 4px; margin-right: 3px; display: inline-block; margin-top: 2px; }
     </style>
 </head>
 <body>
@@ -51,25 +52,59 @@
             </form>
         </div>
 
-        <!-- Lista de Questionários -->
+        <!-- Lista de Questionários Unificada -->
         <div>
             {% for q in questionarios %}
                 <div class="card-box d-flex justify-content-between align-items-center">
                     <div>
                         <h4 class="text-primary mb-1">{{ q.titulo }}</h4>
-                        <p class="text-muted mb-1" style="font-size: 13px;">
+                        <p class="text-muted mb-2" style="font-size: 13px;">
                             Disciplina: <strong>{{ q.disciplina.nome|default:"Geral" }}</strong> | 
                             Questões: <span class="badge bg-secondary">{{ q.questoes.count }}</span> | 
                             Criado em: {{ q.data_criacao|date:"d/m/Y H:i" }}
                         </p>
+
+                        <!-- Informações de Atribuição (Turmas e Período) -->
+                        <div style="font-size: 12px;" class="text-secondary">
+                            <div><strong>Turmas:</strong> 
+                                {% if q.turmas.all %}
+                                    {% for turma in q.turmas.all %}
+                                        <span class="badge-turma">{{ turma.nome }}</span>
+                                    {% endfor %}
+                                {% else %}
+                                    <span class="fst-italic text-muted">Nenhuma turma atribuída</span>
+                                {% endif %}
+                            </div>
+                            <div><strong>Período:</strong> 
+                                {% if q.data_inicio and q.data_fim %}
+                                    {{ q.data_inicio|date:"d/m/Y H:i" }} até {{ q.data_fim|date:"d/m/Y H:i" }}
+                                    {% if q.esta_aberto %}
+                                        <span class="badge bg-success ms-1">Aberto</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary ms-1">Fechado/Aguardando</span>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-warning fst-italic">Não configurado</span>
+                                {% endif %}
+                            </div>
+                        </div>
                     </div>
-                    <div class="d-flex gap-2">
-                        <a href="{% url 'detalhe_questionario' q.pk %}" class="btn btn-sm btn-primary">Visualizar</a>
+
+                    <div class="d-flex flex-column gap-2 text-end">
+                        <a href="{% url 'detalhe_questionario' q.pk %}" class="btn btn-sm btn-primary">Configurar / Visualizar</a>
                         
+                        <!-- Botão Desativar aparece apenas se o questionário estiver aberto -->
+                        {% if q.esta_aberto %}
+                            <form action="{% url 'fechar_questionario' q.pk %}" method="post">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-warning w-100" onclick="return confirm('Deseja realmente encerrar este questionário agora?');">Desativar</button>
+                            </form>
+                        {% endif %}
+
                         <!-- Botão de Excluir com Confirmação -->
-                        <form action="{% url 'excluir_questionario' q.pk %}" method="post" style="display:inline;" onsubmit="return confirm('Tem certeza que deseja excluir este questionário?');">
+                        <form action="{% url 'excluir_questionario' q.pk %}" method="post">
                             {% csrf_token %}
-                            <button type="submit" class="btn btn-sm btn-danger">Excluir</button>
+                            <button type="submit" class="btn btn-sm btn-danger w-100" onclick="return confirm('Tem certeza que deseja excluir este questionário?');">Excluir</button>
                         </form>
                     </div>
                 </div>

@@ -3,14 +3,14 @@ import datetime
 import random
 import string
 from django.db import models
-from django.contrib.auth import get_user_model
-from academico.models import Disciplina
-
-from django.db import models
 from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.utils import timezone  # Certifique-se de importar o timezone
+from academico.models import Disciplina
 
 User = get_user_model()
 
+# 1. Modelo de Questão
 class Questao(models.Model):
     TIPO_CHOICES = [
         ('MULTIPLA_ESCOLHA', 'Múltipla Escolha'),
@@ -97,6 +97,7 @@ class Questao(models.Model):
         return f"[{self.identificador}] ({self.get_tipo_display()}) - {self.enunciado[:40]}..."
 
 
+# 2. Modelo de Alternativa
 class Alternativa(models.Model):
     questao = models.ForeignKey(
         Questao, 
@@ -112,12 +113,25 @@ class Alternativa(models.Model):
         return f"[{status}] {self.texto[:30]}"
 
 
+# 3. Modelo de Questionário
 class Questionario(models.Model):
     titulo = models.CharField(max_length=200)
     disciplina = models.ForeignKey('academico.Disciplina', on_delete=models.CASCADE, null=True, blank=True)
     questoes = models.ManyToManyField(Questao, related_name='questionarios')
     criador = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     data_criacao = models.DateTimeField(auto_now_add=True)
+    
+    data_inicio = models.DateTimeField(null=True, blank=True)
+    data_fim = models.DateTimeField(null=True, blank=True)
+    turmas = models.ManyToManyField('academico.Turma', related_name='questionarios_atribuidos', blank=True)
+
+    @property
+    def esta_aberto(self):
+        """Retorna True se o questionário possui datas e o momento atual está no intervalo."""
+        if self.data_inicio and self.data_fim:
+            agora = timezone.now()
+            return self.data_inicio <= agora <= self.data_fim
+        return False
 
     def __str__(self):
         return self.titulo
