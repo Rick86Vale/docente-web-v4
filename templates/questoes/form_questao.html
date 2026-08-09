@@ -1,0 +1,277 @@
+<!-- Path: templates/questoes/form_questao.html -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banco de Questões</title>
+    
+    <!-- Bootstrap CSS v5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Estilos globais do sistema (onde fica o CSS da navbar) -->
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <link rel="stylesheet" href="{% static 'css/buttons.css' %}">
+
+    <style>
+        /* Seus estilos customizados da página aqui... */
+        *, ::after, ::before {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #f4f6f9;
+            color: #333;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding-bottom: 50px;
+        }
+
+        .main-container {
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        h2 {
+            color: #212529;
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        hr {
+            border: none;
+            border-top: 1px solid #dee2e6;
+            margin-bottom: 24px;
+        }
+
+        .card-custom {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            margin-bottom: 24px;
+            overflow: hidden;
+            border: 1px solid #e0e0e0;
+        }
+
+        .card-header-custom {
+            background-color: #343a40;
+            color: white;
+            padding: 12px 20px;
+            font-weight: bold;
+            font-size: 15px;
+        }
+
+        .card-body-custom {
+            padding: 20px;
+        }
+
+        /* Estilização padrão para os campos gerados pelo Django (form.as_p) */
+        form p {
+            margin-bottom: 16px;
+        }
+
+        form label {
+            display: block;
+            font-weight: bold;
+            font-size: 13px;
+            color: #495057;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+
+        form input[type="text"],
+        form select,
+        form textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 14px;
+            color: #495057;
+            background-color: #fff;
+        }
+
+        form textarea {
+            resize: vertical;
+        }
+
+        form input:focus,
+        form select:focus,
+        form textarea:focus {
+            outline: none;
+            border-color: #80bdff;
+            box-shadow: 0 0 0 0.2rem rgba(0,123,255,.25);
+        }
+
+        /* Bloco de cada alternativa no Formset */
+        .alternative-row {
+            background-color: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .form-check {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .form-check input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        .form-check label {
+            margin-bottom: 0;
+            text-transform: none;
+            font-weight: normal;
+            cursor: pointer;
+        }
+
+        .delete-container {
+            margin-top: 10px;
+            color: #dc3545;
+            font-size: 13px;
+        }
+
+        /* Botões */
+        .btn-custom {
+            padding: 10px 20px;
+            text-decoration: none;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 14px;
+            display: inline-block;
+            cursor: pointer;
+            border: none;
+            transition: background-color 0.2s;
+        }
+
+        .btn-success-custom { background-color: #28a745; color: white; }
+        .btn-success-custom:hover { background-color: #218838; color: white; }
+
+        .btn-secondary-custom { background-color: #6c757d; color: white; }
+        .btn-secondary-custom:hover { background-color: #5a6268; color: white; }
+    </style>
+</head>
+<body>
+
+    <!-- Importa a Navbar centralizada -->
+    {% include 'partials/navbar.html' %}
+
+    <!-- Conteúdo Principal -->
+    <div class="main-container">
+        <h2>{% if questao %}Editar Questão{% else %}Nova Questão{% endif %}</h2>
+        <hr>
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            
+            <div class="card-custom">
+                <div class="card-header-custom">Informações da Questão</div>
+                <div class="card-body-custom">
+                    {{ form.as_p }}
+                </div>
+            </div>
+
+            <!-- Seção Dinâmica de Alternativas / Opções -->
+            <div class="card-custom" id="secao-alternativas">
+                <div class="card-header-custom" id="titulo-alternativas">Alternativas / Opções</div>
+                <div class="card-body-custom">
+                    {{ formset.management_form }}
+                    {% for f in formset %}
+                        <div class="alternative-row">
+                            {{ f.id }}
+                            <div style="margin-bottom: 12px;">
+                                {{ f.texto.label_tag }} 
+                                {{ f.texto }}
+                            </div>
+                            <div class="form-check">
+                                {{ f.correta }} {{ f.correta.label_tag }}
+                            </div>
+                            {% if formset.can_delete %}
+                                <div class="form-check delete-container">
+                                    {{ f.DELETE }} <label>Excluir alternativa</label>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 12px; margin-bottom: 40px;">
+                <button type="submit" class="btn-custom btn-success-custom">Salvar Questão</button>
+                <a href="{% url 'listar_questoes' %}" class="btn-custom btn-secondary-custom">Cancelar</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Script para controlar a exibição dinâmica baseada no tipo de questão -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const selectTipo = document.querySelector('select[name="tipo"]');
+            const secaoAlternativas = document.getElementById("secao-alternativas");
+            const alternativeRows = document.querySelectorAll(".alternative-row");
+
+            function atualizarCampos() {
+                if (!selectTipo) return;
+                const tipo = selectTipo.value;
+
+                if (tipo === "DISSERTATIVA") {
+                    secaoAlternativas.style.display = "none";
+                    alternativeRows.forEach((row) => {
+                        const deleteCheckbox = row.querySelector("input[name$='-DELETE']");
+                        if (deleteCheckbox) deleteCheckbox.checked = true;
+                    });
+                } else if (tipo === "CERTO_ERRADO") {
+                    secaoAlternativas.style.display = "block";
+                    alternativeRows.forEach((row, index) => {
+                        const deleteCheckbox = row.querySelector("input[name$='-DELETE']");
+                        const textarea = row.querySelector("textarea");
+                        const deleteContainer = row.querySelector(".delete-container");
+
+                        if (index < 2) {
+                            row.style.display = "block";
+                            if (deleteContainer) deleteContainer.style.display = "none";
+                            if (deleteCheckbox) deleteCheckbox.checked = false;
+
+                            if (textarea && !textarea.value.trim()) {
+                                textarea.value = index === 0 ? "CERTO" : "ERRADO";
+                            }
+                        } else {
+                            row.style.display = "none";
+                            if (deleteCheckbox) deleteCheckbox.checked = true;
+                        }
+                    });
+                } else {
+                    secaoAlternativas.style.display = "block";
+                    alternativeRows.forEach((row, index) => {
+                        row.style.display = "block";
+                        const deleteContainer = row.querySelector(".delete-container");
+                        const deleteCheckbox = row.querySelector("input[name$='-DELETE']");
+                        
+                        if (deleteContainer) deleteContainer.style.display = "flex";
+                        if (deleteCheckbox) deleteCheckbox.checked = false;
+                    });
+                }
+            }
+
+            if (selectTipo) {
+                selectTipo.addEventListener("change", atualizarCampos);
+                atualizarCampos();
+            }
+        });
+    </script>
+    
+    <!-- Bootstrap JS Bundle v5 -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+# Path: questoes/models.py
+import datetime
+import random
+import string
+from django.db import models
+from django.contrib.auth import get_user_model
+from academico.models import Disciplina
+
+User = get_user_model()
+
+class Questao(models.Model):
+    TIPO_CHOICES = [
+        ('MULTIPLA_ESCOLHA', 'Múltipla Escolha'),
+        ('CERTO_ERRADO', 'Certo ou Errado'),
+        ('DISSERTATIVA', 'Dissertativa'),
+    ]
+
+    identificador = models.CharField(
+        max_length=20, 
+        unique=True, 
+        blank=True, 
+        verbose_name="Identificador",
+        help_text="Gerado automaticamente (ex: LOG26-A1B2)"
+    )
+    
+    disciplina = models.ForeignKey(
+        Disciplina, 
+        on_delete=models.CASCADE, 
+        related_name='questoes',
+        verbose_name="Disciplina"
+    )
+    tema = models.CharField(
+        max_length=150, 
+        blank=True, 
+        null=True, 
+        verbose_name="Tema (Opcional)"
+    )
+    subtema = models.CharField(
+        max_length=150, 
+        blank=True, 
+        null=True, 
+        verbose_name="Subtema (Opcional)"
+    )
+    tipo = models.CharField(
+        max_length=30, 
+        choices=TIPO_CHOICES, 
+        verbose_name="Tipo de Questão"
+    )
+    enunciado = models.TextField(verbose_name="Enunciado da Questão")
+    gabarito = models.TextField(
+        blank=True, 
+        null=True, 
+        verbose_name="Gabarito / Resposta Comentada"
+    )
+    ano = models.PositiveIntegerField(
+        default=datetime.datetime.now().year, 
+        editable=False, 
+        verbose_name="Ano"
+    )
+    criador = models.ForeignKey(
+        User, 
+        on_delete=models.CASCADE, 
+        verbose_name="Professor Criador",
+        limit_choices_to={'tipo_usuario': 'PROFESSOR'}
+    )
+    data_criacao = models.DateTimeField(auto_now_add=True)
+
+    def save(self, *args, **kwargs):
+        if not self.ano:
+            self.ano = datetime.datetime.now().year
+
+        if not self.identificador:
+            # Lógica de 3 letras da disciplina idêntica ao modelo Disciplina
+            prefixo = "XXX"
+            if self.disciplina and self.disciplina.nome:
+                palavras = self.disciplina.nome.split()
+                prefixo = "".join([p[0].upper() for p in palavras])[:3].ljust(3, 'X')
+            
+            ano_str = str(self.ano)[-2:] # Dois dígitos finais do ano
+            base_prefix = f"{prefixo}{ano_str}-"
+            
+            while True:
+                # 4 dígitos alfanuméricos após o hífen
+                sufixo = ''.join(random.choices(string.ascii_uppercase + string.digits, k=4))
+                novo_id = f"{base_prefix}{sufixo}"
+                
+                if not Questao.objects.filter(identificador=novo_id).exists():
+                    self.identificador = novo_id
+                    break
+                    
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"[{self.identificador}] ({self.get_tipo_display()}) - {self.enunciado[:40]}..."
+
+
+class Alternativa(models.Model):
+    questao = models.ForeignKey(
+        Questao, 
+        on_delete=models.CASCADE, 
+        related_name='alternativas',
+        verbose_name="Questão"
+    )
+    texto = models.TextField(verbose_name="Texto da Alternativa")
+    correta = models.BooleanField(default=False, verbose_name="Alternativa Correta?")
+
+    def __str__(self):
+        status = "Correta" if self.correta else "Incorreta"
+        return f"[{status}] {self.texto[:30]}"

@@ -1,3 +1,6 @@
+# Path: views/disciplinas.py
+# Módulo responsável pelo gerenciamento de disciplinas, incluindo CRUD completo, controle de acesso de alunos e professores, exportação/importação via JSON com backup de segurança, monitoramento de progresso individual e gestão do quadro de avisos e eventos das turmas.
+
 import json, os
 import logging
 from django.shortcuts import render, get_object_or_404, redirect

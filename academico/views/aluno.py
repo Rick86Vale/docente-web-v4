@@ -1,4 +1,7 @@
 # Path: academico/views/aluno.py
+
+# Módulo responsável pelo gerenciamento de alunos, incluindo listagem de turmas, processos de matrícula (via link direto ou código de convite) e remoção de estudantes sob validação de permissão de professor.
+
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test 
 from ..models import Aluno, Turma

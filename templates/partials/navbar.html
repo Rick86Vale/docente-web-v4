@@ -8,6 +8,17 @@
         {% if user.is_authenticated %}
             <li><a href="{% url 'listar_tutoriais' %}">Tutoriais</a></li>
 
+            <!-- Seção de Questões adicionada -->
+            <li class="dropdown">
+                <a href="#">Questões ▼</a>
+                <ul class="dropdown-menu">
+                    <li><a href="{% url 'listar_questoes' %}">Listar Questões</a></li>
+                    <li><a href="{% url 'criar_questao' %}">Nova Questão</a></li>
+                    <li><hr></li>
+                    <li><a href="#" onclick="alert('Funcionalidade em desenvolvimento!'); return false;" style="color: #6c757d;">Criar Questionário</a></li>
+                </ul>
+            </li>
+
             {% if user.is_staff %}
                 <li class="dropdown">
                     <a href="#">Admin ▼</a>
@@ -30,7 +41,7 @@
                         <li><a href="{% url 'listar_areas' %}">Áreas</a></li>
                         <li><a href="{% url 'listar_disciplinas' %}">Disciplinas</a></li>
                         <li><a href="{% url 'listar_turmas' %}">Turmas</a></li>
-                        <li><a href="{% url 'listar_alunos' %}">Alunos</a></li> <!-- Novo link adicionado aqui -->
+                        <li><a href="{% url 'listar_alunos' %}">Alunos</a></li>
                         <li><hr></li>
                         <li><a href="{% url 'dashboard_professor' %}">Dashboard</a></li>
                     </ul>
@@ -55,7 +66,7 @@
                 <li><a href="{% url 'listar_turmas_aluno' %}">Mural de Avisos</a></li>
             {% endif %}
 
-            <li><a href="{% url 'perfil_usuario' %}">Perfil</a></li>
+            <li><a href="{% url 'perfil' %}">Perfil</a></li>
             <li><span>Olá, {{ user.username }}</span></li>
             <li>
                 <form action="{% url 'logout' %}" method="post" style="display:inline;">

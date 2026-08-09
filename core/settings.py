@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     'usuarios',
     'academico',
     'indicadores',
+    'questoes',
 ]
 
 MIDDLEWARE = [

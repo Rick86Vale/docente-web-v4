@@ -1,0 +1,24 @@
+<!-- Path: templates/questoes/confirmar_exclusao_questao.html -->
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow border-danger">
+                <div class="card-header bg-danger text-white">Confirmar Exclusão</div>
+                <div class="card-body text-center">
+                    <p class="fs-5">Tem certeza de que deseja excluir a questão <strong>{{ questao.identificador }}</strong>?</p>
+                    <p class="text-muted">{{ questao.enunciado|truncatechars:80 }}</p>
+
+                    <form method="post">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger px-4">Sim, excluir</button>
+                        <a href="{% url 'listar_questoes' %}" class="btn btn-secondary px-4">Cancelar</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

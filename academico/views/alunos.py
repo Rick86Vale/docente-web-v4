@@ -1,3 +1,7 @@
+# Path: academico/views/alunos.py
+
+# Módulo responsável pela listagem global de alunos sob a perspectiva do professor ou administrador, filtrando estudantes vinculados às turmas e instituições do usuário autenticado.
+
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required, user_passes_test
 from academico.models import Aluno, Turma

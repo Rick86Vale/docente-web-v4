@@ -1,0 +1,245 @@
+<!-- Path: templates/questoes/listar_questoes.html -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banco de Questões</title>
+    
+    <!-- Bootstrap CSS v5 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Estilos globais do sistema (onde fica o CSS da navbar) -->
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <link rel="stylesheet" href="{% static 'css/buttons.css' %}">
+
+    <style>
+        /* Seus estilos customizados da página aqui... */
+        *, ::after, ::before {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #f4f6f9;
+            color: #333;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding-bottom: 50px;
+        }
+
+        .main-container {
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .header-top h2 {
+            color: #212529;
+            font-size: 24px;
+            margin: 0;
+        }
+
+        .btn-custom {
+            padding: 8px 16px;
+            text-decoration: none;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 14px;
+            display: inline-block;
+            cursor: pointer;
+            border: none;
+            transition: background-color 0.2s;
+        }
+
+        .btn-success-custom { background-color: #28a745; color: white; }
+        .btn-success-custom:hover { background-color: #218838; color: white; }
+        
+        .btn-outline-secondary-custom { background: transparent; border: 1px solid #6c757d; color: #6c757d; }
+        .btn-outline-secondary-custom:hover { background-color: #6c757d; color: white; }
+        
+        .btn-outline-danger-custom { background: transparent; border: 1px solid #dc3545; color: #dc3545; }
+        .btn-outline-danger-custom:hover { background-color: #dc3545; color: white; }
+
+        .card-questao {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            padding: 24px;
+            margin-bottom: 20px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .questao-meta {
+            font-size: 10px;
+            color: #fd7e14;
+            text-transform: uppercase;
+            font-weight: 600;
+            line-height: 1.4;
+            margin-bottom: 12px;
+        }
+
+        .badge-id {
+            background-color: #343a40;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 9px;
+            font-weight: bold;
+        }
+
+        .questao-enunciado {
+            font-size: 15px;
+            font-weight: bold;
+            color: #212529;
+            text-align: justify;
+            margin-bottom: 16px;
+            line-height: 1.5;
+        }
+
+        .alternativa-box {
+            padding: 12px 16px;
+            border-radius: 6px;
+            border: 1px solid #e0e0e0;
+            margin-bottom: 8px;
+            font-size: 14px;
+            background-color: #fff;
+            color: #495057;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .alternativa-correta {
+            background-color: #28a745 !important;
+            color: white !important;
+            border-color: #28a745 !important;
+            font-weight: bold;
+        }
+
+        .gabarito-box {
+            padding: 14px 16px;
+            background-color: #e9ecef;
+            border-left: 4px solid #28a745;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .acoes {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid #eee;
+        }
+
+        .alert-success { background: #d4edda; color: #155724; padding: 12px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
+        .alert-danger { background: #f8d7da; color: #721c24; padding: 12px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
+        
+        .empty-card {
+            text-align: center;
+            color: #6c757d;
+            padding: 40px;
+            font-size: 15px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Importa a Navbar centralizada sem precisar herdar o base.html completo -->
+    {% include 'partials/navbar.html' %}
+
+    <!-- Conteúdo Principal -->
+    <div class="main-container">
+        <div class="header-top">
+            <h2>Banco de Questões</h2>
+            <a href="{% url 'criar_questao' %}" class="btn-custom btn-success-custom">Nova Questão</a>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <div>
+            {% for q in questoes %}
+            <div class="card-questao">
+                <!-- Cabeçalho (Fonte 10px e cor laranja) -->
+                <div class="questao-meta">
+                    <div style="margin-bottom: 4px;">
+                        <span class="badge-id">{{ q.identificador }}</span>
+                        {{ q.disciplina.nome }}
+                    </div>
+                    {% if q.tema or q.subtema %}
+                        <div style="margin-bottom: 4px;">
+                            {{ q.tema|default:"" }}{% if q.tema and q.subtema %} - {% endif %}{{ q.subtema|default:"" }}
+                        </div>
+                    {% endif %}
+                    <div>
+                        ANO: {{ q.ano }} | TIPO: {{ q.get_tipo_display }} | PROFESSOR: {{ q.criador.username }}
+                    </div>
+                </div>
+
+                <!-- Enunciado em Negrito -->
+                <div class="questao-enunciado">
+                    {{ q.enunciado|linebreaksbr }}
+                </div>
+
+                <!-- Alternativas, Certo/Errado ou Gabarito -->
+                <div>
+                    {% if q.tipo == 'DISSERTATIVA' %}
+                        <div class="gabarito-box">
+                            <strong style="color: #155724; display: block; margin-bottom: 4px; text-transform: uppercase; font-size: 12px;">Gabarito / Resposta Esperada:</strong>
+                            <p style="margin: 0; color: #333; line-height: 1.4;">{{ q.gabarito|default:"Nenhum gabarito cadastrado."|linebreaksbr }}</p>
+                        </div>
+                    {% else %}
+                        <div>
+                            {% for alt in q.alternativas.all %}
+                                <div class="alternativa-box {% if alt.correta %}alternativa-correta{% endif %}">
+                                    <div>
+                                        {% if q.tipo == 'MULTIPLA_ESCOLHA' %}
+                                            <span style="font-weight: bold; margin-right: 8px;">{% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})</span>
+                                        {% endif %}
+                                        {{ alt.texto }}
+                                    </div>
+                                    {% if alt.correta %}
+                                        <span style="font-size: 12px; font-weight: bold; margin-left: 10px;">✓ Correta</span>
+                                    {% endif %}
+                                </div>
+                            {% empty %}
+                                <span style="color: #6c757d; font-size: 13px; font-style: italic;">Nenhuma alternativa cadastrada.</span>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Ações -->
+                <div class="acoes">
+                    <a href="{% url 'editar_questao' q.pk %}" class="btn-custom btn-outline-secondary-custom" style="padding: 6px 12px; font-size: 13px;">Editar</a>
+                    <a href="{% url 'excluir_questao' q.pk %}" class="btn-custom btn-outline-danger-custom" style="padding: 6px 12px; font-size: 13px;">Excluir</a>
+                </div>
+            </div>
+            {% empty %}
+            <div class="empty-card">
+                Nenhuma questão cadastrada ainda.
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Bootstrap JS Bundle v5 -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

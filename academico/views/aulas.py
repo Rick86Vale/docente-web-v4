@@ -1,5 +1,8 @@
 # Path: views/aulas.py
 
+# Módulo responsável pelo gerenciamento completo de aulas e recursos associados, incluindo CRUD de aulas, upload de mídias, controle de publicação, gestão de vídeos, PDFs e links (com opção de replicação em lote), reordenação de itens, geração automática de slides em PowerPoint, registro de leitura pelos alunos e comentários contextuais do professor.
+
+
 import json, os, io
 import logging
 from django.shortcuts import render, get_object_or_404, redirect

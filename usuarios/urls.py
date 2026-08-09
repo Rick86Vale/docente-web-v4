@@ -33,5 +33,5 @@ urlpatterns = [
 
     #Usuários
     path('', include('django.contrib.auth.urls')), 
-    path('perfil/', views.perfil_usuario, name='perfil_usuario'),
+    path('perfil/', views.perfil_usuario, name='perfil'),
 ]
