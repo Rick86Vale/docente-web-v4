@@ -92,6 +92,9 @@
 
                     <div class="d-flex flex-column gap-2 text-end">
                         <a href="{% url 'detalhe_questionario' q.pk %}" class="btn btn-sm btn-primary">Configurar / Visualizar</a>
+
+                        <!-- Novo Botão para Relatório de Notas -->
+                        <a href="{% url 'notas_questionario' q.pk %}" class="btn btn-sm btn-info text-white">Ver Notas</a>
                         
                         <!-- Botão Desativar aparece apenas se o questionário estiver aberto -->
                         {% if q.esta_aberto %}

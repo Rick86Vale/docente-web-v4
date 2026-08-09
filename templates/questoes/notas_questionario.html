@@ -1,0 +1,84 @@
+<!-- Path: templates/questoes/notas_questionario.html -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notas - {{ questionario.titulo }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <style>
+        body { background-color: #f4f6f9; color: #333; font-family: Arial, sans-serif; margin: 0; padding-bottom: 50px; }
+        .main-container { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
+        .card-box { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 20px; border: 1px solid #e0e0e0; }
+        .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+    {% include 'partials/navbar.html' %}
+    <div class="main-container">
+        
+        <div class="header-top">
+            <div>
+                <h2>Notas: {{ questionario.titulo }}</h2>
+                <p class="text-muted mb-0">Disciplina: <strong>{{ questionario.disciplina.nome|default:"Geral" }}</strong></p>
+            </div>
+            <div>
+                <a href="{% url 'listar_questionarios' %}" class="btn btn-outline-secondary">Voltar aos Questionários</a>
+            </div>
+        </div>
+
+        {% for grupo in dados_turmas %}
+            <div class="card-box">
+                <h4 class="text-primary border-bottom pb-2 mb-3">Turma: {{ grupo.turma.nome }} ({{ grupo.turma.ano }})</h4>
+                
+                {% if grupo.alunos %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Aluno</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Nota Obtida</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in grupo.alunos %}
+                                    <tr>
+                                        <td><strong>{{ item.aluno }}</strong></td>
+                                        <td>
+                                            {% if item.tentativa %}
+                                                <span class="badge bg-success">Respondido</span>
+                                                <small class="text-muted ms-1">({{ item.tentativa.data_resposta|date:"d/m/Y H:i" }})</small>
+                                            {% else %}
+                                                <span class="badge bg-warning text-dark">Não respondido</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-end">
+                                            {% if item.tentativa %}
+                                                <span class="fw-bold text-primary" style="font-size: 15px;">
+                                                    {{ item.nota|floatformat:1 }} / 10.0 pts
+                                                </span>
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted fst-italic mb-0">Nenhum aluno matriculado nesta turma.</p>
+                {% endif %}
+            </div>
+        {% empty %}
+            <div class="card-box text-center text-muted py-5">
+                Nenhuma turma foi atribuída a este questionário.
+            </div>
+        {% endfor %}
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -78,43 +78,61 @@ def excluir_questao(request, pk):
 @login_required
 @user_passes_test(eh_professor)
 def criar_questionario(request):
-    disciplinas = Disciplina.objects.all()
-    questoes = []
+    disciplinas = Disciplina.objects.filter(professor=request.user)
     
-    disciplina_id = request.GET.get('disciplina')
-    tema = request.GET.get('tema', '').strip()
-    subtema = request.GET.get('subtema', '').strip()
-
-    if disciplina_id:
-        questoes = Questao.objects.filter(disciplina_id=disciplina_id, criador=request.user)
-        if tema:
-            questoes = questoes.filter(tema__icontains=tema)
-        if subtema:
-            questoes = questoes.filter(subtema__icontains=subtema)
+    # Captura os parâmetros de filtro da URL (GET)
+    param_disciplina = request.GET.get('disciplina', '')
+    param_tema = request.GET.get('tema', '')
+    param_subtema = request.GET.get('subtema', '')
+    param_tipo = request.GET.get('tipo', '')
+    
+    questoes = []
+    if param_disciplina:
+        # Corrigido de 'professor' para 'criador'
+        questoes = Questao.objects.filter(disciplina_id=param_disciplina, criador=request.user)
+        
+        if param_tema:
+            questoes = questoes.filter(tema__icontains=param_tema)
+        if param_subtema:
+            questoes = questoes.filter(subtema__icontains=param_subtema)
+        if param_tipo:
+            questoes = questoes.filter(tipo=param_tipo)
 
     if request.method == 'POST':
         titulo = request.POST.get('titulo')
-        disciplina_id_post = request.POST.get('disciplina') 
+        disciplina_id = request.POST.get('disciplina')
         questoes_ids = request.POST.getlist('questoes_selecionadas')
-        
+
+        if not titulo or not disciplina_id:
+            messages.error(request, "Preencha o título e selecione a disciplina.")
+            return redirect('criar_questionario')
+
+        if not questoes_ids:
+            messages.error(request, "Você deve selecionar ao menos uma questão para o questionário.")
+            return redirect('criar_questionario')
+
+        # Cria o questionário
         questionario = Questionario.objects.create(
             titulo=titulo,
-            disciplina_id=disciplina_id_post if disciplina_id_post else None,
+            disciplina_id=disciplina_id,
             criador=request.user
         )
-        if questoes_ids:
-            questionario.questoes.set(questoes_ids)
-        
-        messages.success(request, 'Questionário criado com sucesso!')
+
+        # Adiciona as questões selecionadas
+        questionario.questoes.set(questoes_ids)
+
+        messages.success(request, "Questionário criado com sucesso!")
         return redirect('listar_questionarios')
 
     return render(request, 'questoes/criar_questionario.html', {
         'disciplinas': disciplinas,
         'questoes': questoes,
-        'param_disciplina': disciplina_id,
-        'param_tema': tema,
-        'param_subtema': subtema,
+        'param_disciplina': param_disciplina,
+        'param_tema': param_tema,
+        'param_subtema': param_subtema,
+        'param_tipo': param_tipo,
     })
+
 
 # 6. Listar Questionários
 @login_required
@@ -344,3 +362,42 @@ def revisar_questionario(request, pk):
         'tentativa': tentativa,
         'questoes_com_respostas': questoes_com_respostas,
     })
+
+# 14. Relatório de Notas do Questionário por Turma (Professor)
+@login_required
+@user_passes_test(eh_professor)
+def notas_questionario(request, pk):
+    questionario = get_object_or_404(Questionario, pk=pk, criador=request.user)
+    
+    # Busca as turmas atribuídas a este questionário
+    turmas = questionario.turmas.all()
+    
+    # Mapeia todas as tentativas finalizadas para este questionário
+    tentativas = TentativaQuestionario.objects.filter(questionario=questionario, finalizado=True)
+    # Dicionário com chave sendo o id do usuário (aluno) e valor sendo a tentativa
+    tentativas_por_aluno = {t.aluno_id: t for t in tentativas}
+
+    # Estrutura os dados agrupando os alunos de cada turma com suas respectivas notas
+    dados_turmas = []
+    for turma in turmas:
+        alunos_turma = turma.alunos_na_turma.all() # Relacionamento definido no model Aluno
+        alunos_com_notas = []
+        for aluno_obj in alunos_turma:
+            # aluno_obj é do tipo Aluno, precisamos do User correspondente (aluno_obj.user)
+            user_aluno = aluno_obj.user
+            tentativa = tentativas_por_aluno.get(user_aluno.id)
+            alunos_com_notas.append({
+                'aluno': aluno_obj,
+                'tentativa': tentativa,
+                'nota': tentativa.nota_obtida if tentativa else None
+            })
+        dados_turmas.append({
+            'turma': turma,
+            'alunos': alunos_com_notas
+        })
+
+    return render(request, 'questoes/notas_questionario.html', {
+        'questionario': questionario,
+        'dados_turmas': dados_turmas,
+    })
+
