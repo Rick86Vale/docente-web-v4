@@ -30,9 +30,9 @@
 
         /* TRAVA DE SEGURANÇA: Impede seleção de texto e oculta na impressão */
         body {
-            -webkit-user-select: none; /* Safari */
-            -ms-user-select: none; /* IE 10+ */
-            user-select: none; /* Padrão moderno */
+            -webkit-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
         }
         @media print {
             body { display: none !important; }
@@ -51,6 +51,8 @@
 
         <form method="post" id="form-questionario">
             {% csrf_token %}
+            <!-- Campo oculto que armazena a quantidade de infrações por troca de aba -->
+            <input type="hidden" name="total_infracoes_abas" id="inputInfracoesAbas" value="0">
             
             <div class="row">
                 <!-- Coluna Esquerda: Painel de Progresso -->
@@ -58,12 +60,12 @@
                     <div class="sidebar-progresso">
                         <h6 class="fw-bold text-uppercase text-secondary mb-3" style="font-size: 13px;">Progresso da Prova</h6>
                         <div class="mb-3 text-muted" style="font-size: 13px;">
-                            Total: <strong>{{ questionario.questoes.count }}</strong> questões
+                            Total: <strong>{{ questoes_embaralhadas|length }}</strong> questões
                         </div>
                         
                         <!-- Grid de Navegação Rápida -->
                         <div class="d-flex flex-wrap gap-2">
-                            {% for q in questionario.questoes.all %}
+                            {% for q in questoes_embaralhadas %}
                                 <button type="button" class="questao-btn-nav {% if forloop.first %}atual{% endif %}" id="nav-btn-{{ forloop.counter0 }}" onclick="irParaQuestao({{ forloop.counter0 }})">
                                     {{ forloop.counter }}
                                 </button>
@@ -91,10 +93,10 @@
                     
                     <!-- Questões Individuais -->
                     <div id="container-questoes">
-                        {% for q in questionario.questoes.all %}
+                        {% for q in questoes_embaralhadas %}
                             <div class="card-questao {% if forloop.first %}ativa{% endif %}" data-index="{{ forloop.counter0 }}" data-id="{{ q.id }}" data-tipo="{{ q.tipo }}">
                                 <div class="questao-meta">
-                                    Questão {{ forloop.counter }} de {{ questionario.questoes.count }} | Tipo: {{ q.get_tipo_display }}
+                                    Questão {{ forloop.counter }} de {{ questoes_embaralhadas|length }} | Tipo: {{ q.get_tipo_display }}
                                 </div>
 
                                 <div class="fw-bold mb-3 mt-2" style="font-size: 15px; color: #212529; text-align: justify;">
@@ -106,7 +108,7 @@
                                         <textarea name="dissertativa_{{ q.id }}" id="input_dissertativa_{{ q.id }}" class="form-control" rows="4" placeholder="Digite sua resposta aqui..." oninput="marcarRespondida({{ forloop.counter0 }})"></textarea>
                                     {% else %}
                                         <div>
-                                            {% for alt in q.alternativas.all %}
+                                            {% for alt in q.alternativas_embaralhadas %}
                                                 <label class="alternativa-option" onclick="marcarRespondida({{ forloop.parentloop.counter0 }})">
                                                     <input type="radio" name="questao_{{ q.id }}" value="{{ alt.id }}" data-texto="{{ alt.texto }}">
                                                     <div>
@@ -151,35 +153,48 @@
         </form>
     </div>
 
-    <!-- Script de Segurança, Paginação e Revisão -->
+    <!-- Script de Segurança, Penalizações e Revisão -->
     <script>
         let currentIndex = 0;
         const questoes = document.querySelectorAll('.card-questao');
         const totalQuestao = questoes.length;
 
-        // --- TRAVAS DE SEGURANÇA (ANTI-COLA) ---
+        // --- TRAVAS DE SEGURANÇA E PENALIZAÇÃO (ANTI-COLA) ---
         
-        // 1. Detectar se o aluno mudou de aba ou minimizou a janela
-        let totalAlertasAbas = 0;
+        let totalInfraesAbas = 0;
+
+        // 1. Detectar se o aluno mudou de aba ou minimizou a janela (Desconto de 0.2 por infração)
         document.addEventListener("visibilitychange", function() {
             if (document.hidden) {
-                totalAlertasAbas++;
-                alert("⚠️ ATENÇÃO: Você saiu da aba da avaliação! Esta tentativa de foco externo foi registrada. Cada tentativa de abir outra aba acarretará em desconto de 0,2 décimos na nota final!");
+                totalInfraesAbas++;
+                document.getElementById('inputInfracoesAbas').value = totalInfraesAbas;
+                alert("⚠️ ATENÇÃO: Você saiu da aba da avaliação! Esta infração foi registrada e resultará em um desconto de 0,2 décimos na sua nota final.");
             }
         });
 
-        // 2. Bloquear Atalhos de Impressão (Ctrl+P / Cmd+P) e Inspeção básica
+        // 2. Bloquear Atalhos de Inspeção de Elemento, Impressão e Atalhos de Desenvolvimento
         document.addEventListener('keydown', function(e) {
+            // Bloqueia Ctrl+P / Cmd+P (Impressão)
             if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 'P')) {
                 e.preventDefault();
                 alert("A impressão desta página está estritamente proibida.");
+            }
+
+            // Bloqueia F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+Shift+C (Inspecionar / Console)
+            if (
+                e.key === 'F12' || 
+                ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'I', 'j', 'J', 'c', 'C'].includes(e.key)) ||
+                ((e.ctrlKey || e.metaKey) && ['u', 'U'].includes(e.key)) // Bloqueia Ctrl+U (Ver Código Fonte)
+            ) {
+                e.preventDefault();
+                alert("⚠️ O acesso ao código-fonte ou ferramentas de inspeção não é permitido durante a avaliação.");
             }
         });
 
         // 3. Desativar Botão Direito do Mouse (Menu Contexto)
         document.addEventListener('contextmenu', event => event.preventDefault());
 
-        // 4. Desativar Atalhos de Cópia e Corte (Ctrl+C / Ctrl+X)
+        // 4. Desativar Atalhos de Cópia e Corte
         document.addEventListener('copy', (e) => {
             e.preventDefault();
             alert("A cópia de conteúdo não é permitida durante a avaliação.");

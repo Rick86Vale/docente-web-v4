@@ -7,6 +7,7 @@ from .forms import QuestaoForm, AlternativaFormSet
 from academico.models import Disciplina
 from django.utils import timezone
 
+import random
 
 
 def eh_professor(user):
@@ -157,7 +158,6 @@ def listar_questionarios(request):
 def detalhe_questionario(request, pk):
     questionario = get_object_or_404(Questionario, pk=pk, criador=request.user)
     
-    # Busca as turmas disponíveis que possuem essa disciplina vinculada
     from academico.models import Turma
     turmas = Turma.objects.all()
     if questionario.disciplina:
@@ -167,10 +167,11 @@ def detalhe_questionario(request, pk):
         data_inicio = request.POST.get('data_inicio')
         data_fim = request.POST.get('data_fim')
         turmas_ids = request.POST.getlist('turmas_selecionadas')
+        liberar_revisao = request.POST.get('liberar_revisao') == 'on' # Captura o checkbox
         
-        # Atualiza os dados de vigência
         questionario.data_inicio = data_inicio if data_inicio else None
         questionario.data_fim = data_fim if data_fim else None
+        questionario.liberar_revisao = liberar_revisao
         
         if turmas_ids:
             questionario.turmas.set(turmas_ids)
@@ -178,16 +179,6 @@ def detalhe_questionario(request, pk):
             questionario.turmas.clear()
             
         questionario.save()
-
-        # Processa os pesos/notas de cada questão
-        for q in questionario.questoes.all():
-            peso_str = request.POST.get(f'peso_{q.id}')
-            if peso_str:
-                try:
-                    peso = float(peso_str)
-                    # Caso utilize pesos personalizados por questão, salve aqui
-                except ValueError:
-                    pass
 
         messages.success(request, "Configurações e atribuições do questionário salvas com sucesso!")
         return redirect('detalhe_questionario', pk=questionario.pk)
@@ -282,56 +273,105 @@ def listar_questionarios_aluno(request):
 def responder_questionario(request, pk):
     questionario = get_object_or_404(Questionario, pk=pk)
     
-    # Verifica se o questionário está no prazo
-    agora = timezone.now()
-    if not (questionario.data_inicio <= agora <= questionario.data_fim):
-        messages.error(request, "Este questionário não está disponível no momento.")
+    # Verifica se já existe uma tentativa finalizada
+    tentativa_finalizada = TentativaQuestionario.objects.filter(
+        questionario=questionario, 
+        aluno=request.user, 
+        finalizado=True
+    ).first()
+    
+    if tentativa_finalizada:
+        messages.warning(request, "Você já finalizou este questionário.")
         return redirect('listar_questionarios_aluno')
 
-    # Verifica se já respondeu
-    tentativa_existente = TentativaQuestionario.objects.filter(questionario=questionario, aluno=request.user, finalizado=True).first()
-    if tentativa_existente:
-        messages.info(request, "Você já respondeu a este questionário.")
+    # Busca ou cria a tentativa em andamento
+    tentativa, criado = TentativaQuestionario.objects.get_or_create(
+        questionario=questionario,
+        aluno=request.user,
+        finalizado=False,
+        defaults={'tentativas_iniciadas': 1}
+    )
+
+    if not criado:
+        if request.method == 'GET':
+            tentativa.tentativas_iniciadas += 1
+            tentativa.save()
+
+    if tentativa.tentativas_iniciadas > 2:
+        messages.error(request, "Você excedeu o limite de 2 acessos sem finalizar este questionário e foi bloqueado.")
         return redirect('listar_questionarios_aluno')
+
+    # EMBARALHAMENTO: Pega as questões e embaralha para este acesso
+    questoes_list = list(questionario.questoes.all())
+    random.shuffle(questoes_list)
+
+    # Embaralha as alternativas de cada questão de múltipla escolha / certo e errado
+    for q in questoes_list:
+        if q.tipo != 'DISSERTATIVA':
+            alternativas_list = list(q.alternativas.all())
+            random.shuffle(alternativas_list)
+            q.alternativas_embaralhadas = alternativas_list
 
     if request.method == 'POST':
-        tentativa = TentativaQuestionario.objects.create(
-            questionario=questionario,
-            aluno=request.user,
-            finalizado=True
-        )
-        
         acertos = 0
-        total_questoes = questionario.questoes.count()
+        total_questoes = len(questoes_list)
+        
+        # Captura o total de vezes que o aluno trocou de aba
+        total_infracoes_abas = int(request.POST.get('total_infracoes_abas', 0))
+        
+        tentativa.respostas.all().delete()
 
-        for q in questionario.questoes.all():
-            resposta_obj = RespostaQuestao(tentativa=tentativa, questao=q)
-            
+        for q in questoes_list:
             if q.tipo == 'DISSERTATIVA':
-                texto_resp = request.POST.get(f'dissertativa_{q.id}', '')
-                resposta_obj.resposta_dissertativa = texto_resp
-                resposta_obj.save()
+                texto_resp = request.POST.get(f'dissertativa_{q.id}')
+                RespostaQuestao.objects.create(
+                    tentativa=tentativa,
+                    questao=q,
+                    resposta_dissertativa=texto_resp,
+                    correta=False
+                )
             else:
                 alt_id = request.POST.get(f'questao_{q.id}')
                 if alt_id:
-                    alt = Alternativa.objects.filter(id=alt_id, questao=q).first()
-                    if alt:
-                        resposta_obj.alternativa_escolhida = alt
-                        if alt.correta:
-                            resposta_obj.correta = True
-                            acertos += 1
-                resposta_obj.save()
+                    alternativa = get_object_or_404(Alternativa, pk=alt_id)
+                    correta = alternativa.correta
+                    if correta:
+                        acertos += 1
+                    RespostaQuestao.objects.create(
+                        tentativa=tentativa,
+                        questao=q,
+                        alternativa_escolhida=alternativa,
+                        correta=correta
+                    )
+                else:
+                    RespostaQuestao.objects.create(
+                        tentativa=tentativa,
+                        questao=q,
+                        correta=False
+                    )
 
-        # Atribui nota proporcional simples (ex: 0 a 10 ou baseada em acertos)
-        if total_questoes > 0:
-            tentativa.nota_obtida = (acertos / total_questoes) * 10
+        # Calcula a nota base proporcional a 10.0
+        nota_base = (acertos / total_questoes) * 10 if total_questoes > 0 else 0
+        
+        # Aplica o desconto de 0.2 por infração de troca de aba
+        desconto = total_infracoes_abas * 0.2
+        nota_final = max(0.0, nota_base - desconto)
+
+        tentativa.nota_obtida = nota_final
+        tentativa.finalizado = True
         tentativa.save()
 
-        messages.success(request, "Questionário enviado com sucesso!")
-        return redirect('listar_questionarios_aluno')
+        if total_infracoes_abas > 0:
+            messages.warning(request, f"Questionário enviado! Nota base: {nota_base:.1f} | Desconto por sair da aba ({total_infracoes_abas}x): -{desconto:.1f} | Nota Final: {nota_final:.1f}")
+        else:
+            messages.success(request, "Questionário enviado com sucesso!")
+
+        return redirect('revisar_questionario', pk=questionario.pk)
 
     return render(request, 'questoes/aluno_responder_questionario.html', {
         'questionario': questionario,
+        'questoes_embaralhadas': questoes_list,
+        'tentativas_restantes': 2 - tentativa.tentativas_iniciadas,
     })
 
 # 13. Revisar Questionário Respondido (Aluno)
@@ -347,14 +387,20 @@ def revisar_questionario(request, pk):
         finalizado=True
     )
     
+    # TRAVA: Se o professor não liberou a revisão, bloqueia o acesso
+    if not questionario.liberar_revisao:
+        messages.warning(request, "A revisão deste questionário ainda não foi liberada pelo professor.")
+        return redirect('listar_questionarios_aluno')
+    
     respostas_dict = {r.questao_id: r for r in tentativa.respostas.all()}
     
-    # Cria uma lista combinada para o template iterar facilmente sem precisar de filtros customizados
     questoes_com_respostas = []
     for q in questionario.questoes.all():
+        alternativa_correta = q.alternativas.filter(correta=True).first() if q.tipo != 'DISSERTATIVA' else None
         questoes_com_respostas.append({
             'questao': q,
-            'resposta': respostas_dict.get(q.pk)
+            'resposta': respostas_dict.get(q.pk),
+            'alternativa_correta': alternativa_correta
         })
 
     return render(request, 'questoes/aluno_revisar_questionario.html', {
@@ -368,28 +414,35 @@ def revisar_questionario(request, pk):
 @user_passes_test(eh_professor)
 def notas_questionario(request, pk):
     questionario = get_object_or_404(Questionario, pk=pk, criador=request.user)
-    
-    # Busca as turmas atribuídas a este questionário
     turmas = questionario.turmas.all()
     
-    # Mapeia todas as tentativas finalizadas para este questionário
-    tentativas = TentativaQuestionario.objects.filter(questionario=questionario, finalizado=True)
-    # Dicionário com chave sendo o id do usuário (aluno) e valor sendo a tentativa
+    # Busca TODAS as tentativas (finalizadas ou em andamento/bloqueadas)
+    tentativas = TentativaQuestionario.objects.filter(questionario=questionario)
     tentativas_por_aluno = {t.aluno_id: t for t in tentativas}
 
-    # Estrutura os dados agrupando os alunos de cada turma com suas respectivas notas
     dados_turmas = []
     for turma in turmas:
-        alunos_turma = turma.alunos_na_turma.all() # Relacionamento definido no model Aluno
+        alunos_turma = turma.alunos_na_turma.all()
         alunos_com_notas = []
         for aluno_obj in alunos_turma:
-            # aluno_obj é do tipo Aluno, precisamos do User correspondente (aluno_obj.user)
             user_aluno = aluno_obj.user
             tentativa = tentativas_por_aluno.get(user_aluno.id)
+            
+            status = "Não respondido"
+            if tentativa:
+                if tentativa.finalizado:
+                    status = "Respondido"
+                elif tentativa.tentativas_iniciadas > 2:
+                    status = "Bloqueado"
+                else:
+                    status = "Em andamento"
+
             alunos_com_notas.append({
                 'aluno': aluno_obj,
                 'tentativa': tentativa,
-                'nota': tentativa.nota_obtida if tentativa else None
+                'status': status,
+                'tentativas_iniciadas': tentativa.tentativas_iniciadas if tentativa else 0,
+                'nota': tentativa.nota_obtida if tentativa and tentativa.finalizado else None
             })
         dados_turmas.append({
             'turma': turma,
@@ -401,3 +454,25 @@ def notas_questionario(request, pk):
         'dados_turmas': dados_turmas,
     })
 
+#15. Liberar nova tentativa
+@login_required
+@user_passes_test(eh_professor)
+def liberar_tentativa_aluno(request, questionario_pk, aluno_user_id):
+    questionario = get_object_or_404(Questionario, pk=questionario_pk, criador=request.user)
+    
+    # Busca a tentativa do aluno para este questionário
+    tentativa = TentativaQuestionario.objects.filter(
+        questionario=questionario, 
+        aluno_id=aluno_user_id
+    ).first()
+
+    if tentativa:
+        # Reseta os acessos e permite refazer/entrar novamente
+        tentativa.tentativas_iniciadas = 0
+        tentativa.finalizado = False
+        tentativa.save()
+        messages.success(request, f"Tentativa liberada com sucesso para o aluno!")
+    else:
+        messages.warning(request, "Nenhuma tentativa encontrada para este aluno.")
+
+    return redirect('notas_questionario', pk=questionario.pk)

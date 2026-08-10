@@ -5,7 +5,7 @@ import string
 from django.db import models
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.utils import timezone  # Certifique-se de importar o timezone
+from django.utils import timezone
 from academico.models import Disciplina
 
 User = get_user_model()
@@ -73,17 +73,15 @@ class Questao(models.Model):
             self.ano = datetime.datetime.now().year
 
         if not self.identificador:
-            # Lógica de 3 letras da disciplina idêntica ao modelo Disciplina
             prefixo = "XXX"
             if self.disciplina and self.disciplina.nome:
                 palavras = self.disciplina.nome.split()
                 prefixo = "".join([p[0].upper() for p in palavras])[:3].ljust(3, 'X')
             
-            ano_str = str(self.ano)[-2:] # Dois dígitos finais do ano
+            ano_str = str(self.ano)[-2:]
             base_prefix = f"{prefixo}{ano_str}-"
             
             while True:
-                # 4 dígitos alfanuméricos após o hífen
                 sufixo = ''.join(random.choices(string.ascii_uppercase + string.digits, k=4))
                 novo_id = f"{base_prefix}{sufixo}"
                 
@@ -113,7 +111,7 @@ class Alternativa(models.Model):
         return f"[{status}] {self.texto[:30]}"
 
 
-# 3. Modelo de Questionário
+# 3. Modelo de Questionário (Unificado com o campo de liberação de revisão)
 class Questionario(models.Model):
     titulo = models.CharField(max_length=200)
     disciplina = models.ForeignKey('academico.Disciplina', on_delete=models.CASCADE, null=True, blank=True)
@@ -124,10 +122,12 @@ class Questionario(models.Model):
     data_inicio = models.DateTimeField(null=True, blank=True)
     data_fim = models.DateTimeField(null=True, blank=True)
     turmas = models.ManyToManyField('academico.Turma', related_name='questionarios_atribuidos', blank=True)
+    
+    # Campo para controlar se a revisão está liberada para os alunos
+    liberar_revisao = models.BooleanField(default=False, verbose_name="Liberar Revisão e Gabarito")
 
     @property
     def esta_aberto(self):
-        """Retorna True se o questionário possui datas e o momento atual está no intervalo."""
         if self.data_inicio and self.data_fim:
             agora = timezone.now()
             return self.data_inicio <= agora <= self.data_fim
@@ -136,16 +136,21 @@ class Questionario(models.Model):
     def __str__(self):
         return self.titulo
 
-# 4. Resposta do Aluno a um Questionário
+
+# 4. Tentativa do Aluno em um Questionário
 class TentativaQuestionario(models.Model):
     questionario = models.ForeignKey(Questionario, on_delete=models.CASCADE, related_name='tentativas')
     aluno = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='tentativas_questionarios')
     data_resposta = models.DateTimeField(auto_now_add=True)
     nota_obtida = models.DecimalField(max_digits=5, decimal_places=2, default=0.0)
     finalizado = models.BooleanField(default=False)
+    
+    # Controle de quantas vezes o aluno abriu o questionário sem finalizar (limite de 2)
+    tentativas_iniciadas = models.PositiveIntegerField(default=1)
 
     def __str__(self):
-        return f"{self.aluno.get_full_name() or self.aluno.username} - {self.questionario.titulo}"
+        nome_aluno = self.aluno.get_full_name() or self.aluno.username
+        return f"{nome_aluno} - {self.questionario.titulo}"
 
 
 # 5. Resposta Individual por Questão na Tentativa
@@ -155,3 +160,6 @@ class RespostaQuestao(models.Model):
     alternativa_escolhida = models.ForeignKey(Alternativa, on_delete=models.SET_NULL, null=True, blank=True)
     resposta_dissertativa = models.TextField(null=True, blank=True)
     correta = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"Resposta para Q{self.questao.id} na tentativa {self.tentativa.id}"

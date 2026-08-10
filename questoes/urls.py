@@ -19,4 +19,5 @@ urlpatterns = [
 
     # Visualizar notas no aluno (Professor)
     path('questionarios/notas/<int:pk>/', views.notas_questionario, name='notas_questionario'),
+    path('questionarios/<int:questionario_pk>/liberar/<int:aluno_user_id>/', views.liberar_tentativa_aluno, name='liberar_tentativa_aluno'),
 ]

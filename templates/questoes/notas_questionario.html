@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <style>
         body { background-color: #f4f6f9; color: #333; font-family: Arial, sans-serif; margin: 0; padding-bottom: 50px; }
-        .main-container { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
+        .main-container { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
         .card-box { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 20px; border: 1px solid #e0e0e0; }
         .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
     </style>
@@ -29,6 +29,12 @@
             </div>
         </div>
 
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
         {% for grupo in dados_turmas %}
             <div class="card-box">
                 <h4 class="text-primary border-bottom pb-2 mb-3">Turma: {{ grupo.turma.nome }} ({{ grupo.turma.ano }})</h4>
@@ -40,7 +46,9 @@
                                 <tr>
                                     <th>Aluno</th>
                                     <th>Status</th>
+                                    <th class="text-center">Tentativas</th>
                                     <th class="text-end">Nota Obtida</th>
+                                    <th class="text-center">Ações</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -48,20 +56,39 @@
                                     <tr>
                                         <td><strong>{{ item.aluno }}</strong></td>
                                         <td>
-                                            {% if item.tentativa %}
+                                            {% if item.status == "Respondido" %}
                                                 <span class="badge bg-success">Respondido</span>
                                                 <small class="text-muted ms-1">({{ item.tentativa.data_resposta|date:"d/m/Y H:i" }})</small>
+                                            {% elif item.status == "Bloqueado" %}
+                                                <span class="badge bg-danger">Bloqueado (Excedeu limite)</span>
+                                            {% elif item.status == "Em andamento" %}
+                                                <span class="badge bg-info text-dark">Em andamento / Saiu</span>
                                             {% else %}
                                                 <span class="badge bg-warning text-dark">Não respondido</span>
                                             {% endif %}
                                         </td>
+                                        <td class="text-center">
+                                            <span class="badge bg-secondary">{{ item.tentativas_iniciadas }} / 2</span>
+                                        </td>
                                         <td class="text-end">
-                                            {% if item.tentativa %}
+                                            {% if item.tentativa and item.tentativa.finalizado %}
                                                 <span class="fw-bold text-primary" style="font-size: 15px;">
                                                     {{ item.nota|floatformat:1 }} / 10.0 pts
                                                 </span>
                                             {% else %}
                                                 <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="text-center">
+                                            {% if item.tentativa %}
+                                                <a href="{% url 'liberar_tentativa_aluno' questionario.pk item.aluno.user.id %}" 
+                                                   class="btn btn-sm btn-outline-warning" 
+                                                   onclick="return confirm('Deseja realmente liberar uma nova tentativa para este aluno?');"
+                                                   title="Liberar Nova Tentativa">
+                                                    🔄 Liberar Tentativa
+                                                </a>
+                                            {% else %}
+                                                <span class="text-muted" style="font-size: 12px;">N/A</span>
                                             {% endif %}
                                         </td>
                                     </tr>
