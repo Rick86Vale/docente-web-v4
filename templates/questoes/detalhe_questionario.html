@@ -13,7 +13,8 @@
         .main-container { max-width: 900px; margin: 30px auto; padding: 0 20px; }
         .card-box { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 24px; margin-bottom: 20px; border: 1px solid #e0e0e0; }
         .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .questao-item { border-left: 4px solid #0d6efd; padding: 12px 16px; background: #f8f9fa; border-radius: 4px; margin-bottom: 12px; }
+        .questao-item { border-left: 4px solid #0d6efd; padding: 14px 18px; background: #f8f9fa; border-radius: 4px; margin-bottom: 15px; }
+        .alternativas-preview { font-size: 13px; color: #555; margin-top: 8px; padding-left: 12px; border-left: 2px solid #ced4da; }
     </style>
 </head>
 <body>
@@ -94,12 +95,40 @@
             {% for q in questionario.questoes.all %}
                 <div class="questao-item">
                     <div class="d-flex justify-content-between align-items-center mb-1">
-                        <span class="badge bg-secondary">[{{ q.identificador }}] - {{ q.get_tipo_display }}</span>
+                        <div>
+                            <span class="badge bg-secondary">[{{ q.identificador }}]</span>
+                            <span class="badge bg-light text-dark border">{{ q.get_tipo_display }}</span>
+                            <span class="text-muted ms-1" style="font-size: 12px;">Disciplina: <strong>{{ q.disciplina.nome }}</strong></span>
+                        </div>
                         <span class="text-muted" style="font-size: 12px;">Criada em: {{ q.data_criacao|date:"d/m/Y" }}</span>
                     </div>
-                    <div class="fw-bold text-dark" style="font-size: 14px;">
-                        {{ q.enunciado }}
+
+                    <!-- Exibição de Tema e Subtema (quando houver) -->
+                    {% if q.tema or q.subtema %}
+                        <div class="text-secondary mb-1" style="font-size: 12px;">
+                            {% if q.tema %}Tema: <strong>{{ q.tema }}</strong>{% endif %}
+                            {% if q.subtema %} | Subtema: <strong>{{ q.subtema }}</strong>{% endif %}
+                        </div>
+                    {% endif %}
+
+                    <!-- Enunciado -->
+                    <div class="fw-bold text-dark mt-2" style="font-size: 14px;">
+                        {{ q.enunciado|linebreaksbr }}
                     </div>
+
+                    <!-- Alternativas -->
+                    {% if q.alternativas.all %}
+                        <div class="alternativas-preview">
+                            {% for alt in q.alternativas.all %}
+                                <div class="mb-1 {% if alt.correta %}text-success fw-bold{% else %}text-muted{% endif %}">
+                                    {% if q.tipo == 'MULTIPLA_ESCOLHA' %}
+                                        <span>{% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})</span>
+                                    {% endif %}
+                                    {{ alt.texto }} {% if alt.correta %}(Correta){% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
                 </div>
             {% empty %}
                 <p class="text-muted fst-italic mb-0">Nenhuma questão vinculada a este questionário.</p>
