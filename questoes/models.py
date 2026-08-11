@@ -10,6 +10,11 @@ from academico.models import Disciplina
 
 User = get_user_model()
 
+
+# ==========================================
+# SEÇÃO 1: MODELO DE QUESTÕES E ALTERNATIVAS
+# ==========================================
+
 # 1. Modelo de Questão
 class Questao(models.Model):
     TIPO_CHOICES = [
@@ -50,6 +55,14 @@ class Questao(models.Model):
         verbose_name="Tipo de Questão"
     )
     enunciado = models.TextField(verbose_name="Enunciado da Questão")
+    
+    imagem = models.ImageField(
+        upload_to='questoes_imagens/', 
+        blank=True, 
+        null=True, 
+        verbose_name="Imagem Ilustrativa do Enunciado (Opcional)"
+    )
+
     gabarito = models.TextField(
         blank=True, 
         null=True, 
@@ -103,15 +116,28 @@ class Alternativa(models.Model):
         related_name='alternativas',
         verbose_name="Questão"
     )
-    texto = models.TextField(verbose_name="Texto da Alternativa")
+    texto = models.TextField(verbose_name="Texto da Alternativa", blank=True, null=True)
+    
+    imagem = models.ImageField(
+        upload_to='alternativas_imagens/', 
+        blank=True, 
+        null=True, 
+        verbose_name="Imagem da Alternativa (Opcional)"
+    )
+    
     correta = models.BooleanField(default=False, verbose_name="Alternativa Correta?")
 
     def __str__(self):
         status = "Correta" if self.correta else "Incorreta"
-        return f"[{status}] {self.texto[:30]}"
+        txt = self.texto[:30] if self.texto else "[Apenas Imagem]"
+        return f"[{status}] {txt}"
 
 
-# 3. Modelo de Questionário (Unificado com o campo de liberação de revisão)
+# ==========================================
+# SEÇÃO 2: MODELOS DE QUESTIONÁRIOS E AVALIAÇÕES
+# ==========================================
+
+# 1. Modelo de Questionário
 class Questionario(models.Model):
     titulo = models.CharField(max_length=200)
     disciplina = models.ForeignKey('academico.Disciplina', on_delete=models.CASCADE, null=True, blank=True)
@@ -122,8 +148,6 @@ class Questionario(models.Model):
     data_inicio = models.DateTimeField(null=True, blank=True)
     data_fim = models.DateTimeField(null=True, blank=True)
     turmas = models.ManyToManyField('academico.Turma', related_name='questionarios_atribuidos', blank=True)
-    
-    # Campo para controlar se a revisão está liberada para os alunos
     liberar_revisao = models.BooleanField(default=False, verbose_name="Liberar Revisão e Gabarito")
 
     @property
@@ -137,15 +161,13 @@ class Questionario(models.Model):
         return self.titulo
 
 
-# 4. Tentativa do Aluno em um Questionário
+# 2. Tentativa do Aluno em um Questionário
 class TentativaQuestionario(models.Model):
     questionario = models.ForeignKey(Questionario, on_delete=models.CASCADE, related_name='tentativas')
     aluno = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='tentativas_questionarios')
     data_resposta = models.DateTimeField(auto_now_add=True)
     nota_obtida = models.DecimalField(max_digits=5, decimal_places=2, default=0.0)
     finalizado = models.BooleanField(default=False)
-    
-    # Controle de quantas vezes o aluno abriu o questionário sem finalizar (limite de 2)
     tentativas_iniciadas = models.PositiveIntegerField(default=1)
 
     def __str__(self):
@@ -153,7 +175,7 @@ class TentativaQuestionario(models.Model):
         return f"{nome_aluno} - {self.questionario.titulo}"
 
 
-# 5. Resposta Individual por Questão na Tentativa
+# 3. Resposta Individual por Questão na Tentativa
 class RespostaQuestao(models.Model):
     tentativa = models.ForeignKey(TentativaQuestionario, on_delete=models.CASCADE, related_name='respostas')
     questao = models.ForeignKey(Questao, on_delete=models.CASCADE)

@@ -15,7 +15,6 @@
     <link rel="stylesheet" href="{% static 'css/buttons.css' %}">
 
     <style>
-        /* Seus estilos customizados da página aqui... */
         *, ::after, ::before {
             box-sizing: border-box;
         }
@@ -114,7 +113,7 @@
             color: #495057;
             display: flex;
             justify-content: space-between;
-            align-items: center;
+            align-items: flex-start;
         }
 
         .alternativa-correta {
@@ -157,7 +156,7 @@
 </head>
 <body>
 
-    <!-- Importa a Navbar centralizada sem precisar herdar o base.html completo -->
+    <!-- Importa a Navbar centralizada -->
     {% include 'partials/navbar.html' %}
 
     <!-- Conteúdo Principal -->
@@ -176,7 +175,7 @@
         <div>
             {% for q in questoes %}
             <div class="card-questao">
-                <!-- Cabeçalho (Fonte 10px e cor laranja) -->
+                <!-- Cabeçalho -->
                 <div class="questao-meta">
                     <div style="margin-bottom: 4px;">
                         <span class="badge-id">{{ q.identificador }}</span>
@@ -192,9 +191,15 @@
                     </div>
                 </div>
 
-                <!-- Enunciado em Negrito -->
+                <!-- Enunciado e Imagem do Enunciado -->
                 <div class="questao-enunciado">
                     {{ q.enunciado|linebreaksbr }}
+                    
+                    {% if q.imagem %}
+                        <div class="mt-3">
+                            <img src="{{ q.imagem.url }}" alt="Imagem da Questão" class="img-fluid rounded border" style="max-height: 250px;">
+                        </div>
+                    {% endif %}
                 </div>
 
                 <!-- Alternativas, Certo/Errado ou Gabarito -->
@@ -208,14 +213,26 @@
                         <div>
                             {% for alt in q.alternativas.all %}
                                 <div class="alternativa-box {% if alt.correta %}alternativa-correta{% endif %}">
-                                    <div>
-                                        {% if q.tipo == 'MULTIPLA_ESCOLHA' %}
-                                            <span style="font-weight: bold; margin-right: 8px;">{% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})</span>
+                                    <div class="d-flex flex-column w-100">
+                                        <div class="d-flex align-items-center">
+                                            {% if q.tipo == 'MULTIPLA_ESCOLHA' %}
+                                                <span style="font-weight: bold; margin-right: 8px;">{% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})</span>
+                                            {% endif %}
+                                            {% if alt.texto %}
+                                                <span>{{ alt.texto }}</span>
+                                            {% endif %}
+                                        </div>
+                                        
+                                        <!-- Imagem da Alternativa -->
+                                        {% if alt.imagem %}
+                                            <div class="mt-2 {% if alt.texto %}ms-4{% endif %}">
+                                                <img src="{{ alt.imagem.url }}" alt="Imagem da Alternativa" class="img-fluid rounded border" style="max-height: 130px;">
+                                            </div>
                                         {% endif %}
-                                        {{ alt.texto }}
                                     </div>
+
                                     {% if alt.correta %}
-                                        <span style="font-size: 12px; font-weight: bold; margin-left: 10px;">✓ Correta</span>
+                                        <span style="font-size: 12px; font-weight: bold; margin-left: 10px; white-space: nowrap;">✓ Correta</span>
                                     {% endif %}
                                 </div>
                             {% empty %}

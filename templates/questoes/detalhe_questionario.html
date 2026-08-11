@@ -111,20 +111,39 @@
                         </div>
                     {% endif %}
 
-                    <!-- Enunciado -->
+                    <!-- Enunciado e Imagem do Enunciado -->
                     <div class="fw-bold text-dark mt-2" style="font-size: 14px;">
                         {{ q.enunciado|linebreaksbr }}
+                        
+                        {% if q.imagem %}
+                            <div class="mt-2">
+                                <img src="{{ q.imagem.url }}" alt="Imagem da Questão" class="img-fluid rounded border" style="max-height: 200px;">
+                            </div>
+                        {% endif %}
                     </div>
 
-                    <!-- Alternativas -->
+                    <!-- Alternativas e Imagens das Alternativas -->
                     {% if q.alternativas.all %}
                         <div class="alternativas-preview">
                             {% for alt in q.alternativas.all %}
-                                <div class="mb-1 {% if alt.correta %}text-success fw-bold{% else %}text-muted{% endif %}">
-                                    {% if q.tipo == 'MULTIPLA_ESCOLHA' %}
-                                        <span>{% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})</span>
+                                <div class="mb-2 {% if alt.correta %}text-success fw-bold{% else %}text-muted{% endif %}">
+                                    <div class="d-flex align-items-center">
+                                        {% if q.tipo == 'MULTIPLA_ESCOLHA' %}
+                                            <span class="me-1">{% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})</span>
+                                        {% endif %}
+                                        {% if alt.texto %}
+                                            <span>{{ alt.texto }}</span>
+                                        {% endif %}
+                                        {% if alt.correta %}
+                                            <span class="ms-2 badge bg-success text-white" style="font-size: 10px;">Correta</span>
+                                        {% endif %}
+                                    </div>
+
+                                    {% if alt.imagem %}
+                                        <div class="mt-1 {% if alt.texto %}ms-3{% endif %}">
+                                            <img src="{{ alt.imagem.url }}" alt="Imagem da Alternativa" class="img-fluid rounded border" style="max-height: 100px;">
+                                        </div>
                                     {% endif %}
-                                    {{ alt.texto }} {% if alt.correta %}(Correta){% endif %}
                                 </div>
                             {% endfor %}
                         </div>

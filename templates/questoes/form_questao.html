@@ -15,7 +15,6 @@
     <link rel="stylesheet" href="{% static 'css/buttons.css' %}">
 
     <style>
-        /* Seus estilos customizados da página aqui... */
         *, ::after, ::before {
             box-sizing: border-box;
         }
@@ -82,6 +81,7 @@
         }
 
         form input[type="text"],
+        form input[type="file"],
         form select,
         form textarea {
             width: 100%;
@@ -172,7 +172,8 @@
         <h2>{% if questao %}Editar Questão{% else %}Nova Questão{% endif %}</h2>
         <hr>
 
-        <form method="post" novalidate>
+        <!-- ATRIBUTO enctype ADICIONADO PARA SUPORTE A UPLOAD DE IMAGENS -->
+        <form method="post" enctype="multipart/form-data" novalidate>
             {% csrf_token %}
             
             <div class="card-custom">
@@ -193,6 +194,10 @@
                             <div style="margin-bottom: 12px;">
                                 {{ f.texto.label_tag }} 
                                 {{ f.texto }}
+                            </div>
+                            <div style="margin-bottom: 12px;">
+                                {{ f.imagem.label_tag }}
+                                {{ f.imagem }}
                             </div>
                             <div class="form-check">
                                 {{ f.correta }} {{ f.correta.label_tag }}

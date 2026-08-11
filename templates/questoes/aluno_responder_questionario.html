@@ -14,7 +14,7 @@
         .card-questao { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 24px; border: 1px solid #e0e0e0; display: none; }
         .card-questao.ativa { display: block; }
         .questao-meta { font-size: 11px; color: #fd7e14; text-transform: uppercase; font-weight: 600; margin-bottom: 8px; }
-        .alternativa-option { padding: 10px 14px; border-radius: 6px; border: 1px solid #e0e0e0; margin-bottom: 8px; font-size: 14px; background-color: #fff; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .alternativa-option { padding: 10px 14px; border-radius: 6px; border: 1px solid #e0e0e0; margin-bottom: 8px; font-size: 14px; background-color: #fff; display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
         .alternativa-option:hover { background-color: #f8f9fa; }
         
         /* Estilos do Painel Lateral de Progresso */
@@ -27,6 +27,37 @@
         /* Estilos da Tela de Revisão */
         #painel-revisao { display: none; background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 30px; border: 1px solid #e0e0e0; }
         .revisao-item { border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 15px; }
+
+        /* Estilos para Reduzir Escala das Imagens com Zoom por Clique */
+        .img-reduzida {
+            max-width: 250px;
+            max-height: 150px;
+            object-fit: contain;
+            cursor: zoom-in;
+            transition: transform 0.2s ease;
+            border-radius: 4px;
+            border: 1px solid #ced4da;
+            background: #fff;
+            padding: 4px;
+        }
+        .img-reduzida:hover {
+            transform: scale(1.02);
+        }
+
+        .img-alternativa {
+            max-width: 140px;
+            max-height: 90px;
+            object-fit: contain;
+            cursor: zoom-in;
+            transition: transform 0.2s ease;
+            border-radius: 4px;
+            border: 1px solid #ced4da;
+            background: #fff;
+            padding: 2px;
+        }
+        .img-alternativa:hover {
+            transform: scale(1.02);
+        }
 
         /* TRAVA DE SEGURANÇA: Impede seleção de texto e oculta na impressão */
         body {
@@ -99,23 +130,42 @@
                                     Questão {{ forloop.counter }} de {{ questoes_embaralhadas|length }} | Tipo: {{ q.get_tipo_display }}
                                 </div>
 
-                                <div class="fw-bold mb-3 mt-2" style="font-size: 15px; color: #212529; text-align: justify;">
+                                <!-- Enunciado -->
+                                <div class="fw-bold mb-2 mt-2" style="font-size: 15px; color: #212529; text-align: justify;">
                                     {{ q.enunciado|linebreaksbr }}
                                 </div>
 
-                                <div>
+                                <!-- Imagem do Enunciado (Reduzida com Zoom por Clique) -->
+                                {% if q.imagem %}
+                                    <div class="mb-3">
+                                        <img src="{{ q.imagem.url }}" alt="Ilustração da Questão" class="img-reduzida" onclick="window.open(this.src, '_blank')" title="Clique para ampliar a imagem">
+                                    </div>
+                                {% endif %}
+
+                                <div class="mt-3">
                                     {% if q.tipo == 'DISSERTATIVA' %}
                                         <textarea name="dissertativa_{{ q.id }}" id="input_dissertativa_{{ q.id }}" class="form-control" rows="4" placeholder="Digite sua resposta aqui..." oninput="marcarRespondida({{ forloop.counter0 }})"></textarea>
                                     {% else %}
                                         <div>
                                             {% for alt in q.alternativas_embaralhadas %}
                                                 <label class="alternativa-option" onclick="marcarRespondida({{ forloop.parentloop.counter0 }})">
-                                                    <input type="radio" name="questao_{{ q.id }}" value="{{ alt.id }}" data-texto="{{ alt.texto }}">
-                                                    <div>
-                                                        {% if q.tipo == 'MULTIPLA_ESCOLHA' %}
-                                                            <span class="fw-bold me-1">{% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})</span>
+                                                    <input type="radio" name="questao_{{ q.id }}" value="{{ alt.id }}" data-texto="{{ alt.texto|default:'[Imagem]' }}">
+                                                    <div class="w-100">
+                                                        <div class="d-flex align-items-center">
+                                                            {% if q.tipo == 'MULTIPLA_ESCOLHA' %}
+                                                                <span class="fw-bold me-1">{% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})</span>
+                                                            {% endif %}
+                                                            {% if alt.texto %}
+                                                                <span>{{ alt.texto }}</span>
+                                                            {% endif %}
+                                                        </div>
+
+                                                        <!-- Imagem da Alternativa (Reduzida com Zoom por Clique) -->
+                                                        {% if alt.imagem %}
+                                                            <div class="mt-2">
+                                                                <img src="{{ alt.imagem.url }}" alt="Opção com Imagem" class="img-alternativa" onclick="window.open(this.src, '_blank')" title="Clique para ampliar a imagem">
+                                                            </div>
                                                         {% endif %}
-                                                        {{ alt.texto }}
                                                     </div>
                                                 </label>
                                             {% endfor %}
@@ -160,10 +210,8 @@
         const totalQuestao = questoes.length;
 
         // --- TRAVAS DE SEGURANÇA E PENALIZAÇÃO (ANTI-COLA) ---
-        
         let totalInfraesAbas = 0;
 
-        // 1. Detectar se o aluno mudou de aba ou minimizou a janela (Desconto de 0.2 por infração)
         document.addEventListener("visibilitychange", function() {
             if (document.hidden) {
                 totalInfraesAbas++;
@@ -172,34 +220,28 @@
             }
         });
 
-        // 2. Bloquear Atalhos de Inspeção de Elemento, Impressão e Atalhos de Desenvolvimento
         document.addEventListener('keydown', function(e) {
-            // Bloqueia Ctrl+P / Cmd+P (Impressão)
             if ((e.ctrlKey || e.metaKey) && (e.key === 'p' || e.key === 'P')) {
                 e.preventDefault();
                 alert("A impressão desta página está estritamente proibida.");
             }
 
-            // Bloqueia F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+Shift+C (Inspecionar / Console)
             if (
                 e.key === 'F12' || 
                 ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'I', 'j', 'J', 'c', 'C'].includes(e.key)) ||
-                ((e.ctrlKey || e.metaKey) && ['u', 'U'].includes(e.key)) // Bloqueia Ctrl+U (Ver Código Fonte)
+                ((e.ctrlKey || e.metaKey) && ['u', 'U'].includes(e.key))
             ) {
                 e.preventDefault();
                 alert("⚠️ O acesso ao código-fonte ou ferramentas de inspeção não é permitido durante a avaliação.");
             }
         });
 
-        // 3. Desativar Botão Direito do Mouse (Menu Contexto)
         document.addEventListener('contextmenu', event => event.preventDefault());
 
-        // 4. Desativar Atalhos de Cópia e Corte
         document.addEventListener('copy', (e) => {
             e.preventDefault();
             alert("A cópia de conteúdo não é permitida durante a avaliação.");
         });
-
         // --- FIM DAS TRAVAS ---
 
         function marcarRespondida(index) {

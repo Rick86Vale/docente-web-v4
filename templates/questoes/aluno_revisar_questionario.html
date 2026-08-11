@@ -13,10 +13,41 @@
         .main-container { max-width: 900px; margin: 30px auto; padding: 0 20px; }
         .card-questao { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 24px; margin-bottom: 20px; border: 1px solid #e0e0e0; }
         .questao-meta { font-size: 11px; text-transform: uppercase; font-weight: 600; margin-bottom: 8px; }
-        .alternativa-option { padding: 10px 14px; border-radius: 6px; border: 1px solid #e0e0e0; margin-bottom: 8px; font-size: 14px; background-color: #fff; display: flex; align-items: center; gap: 10px; }
+        .alternativa-option { padding: 10px 14px; border-radius: 6px; border: 1px solid #e0e0e0; margin-bottom: 8px; font-size: 14px; background-color: #fff; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
         .alt-correta { background-color: #d1e7dd !important; border-color: #badbcc !important; color: #0f5132; font-weight: 500; }
         .alt-errada-escolhida { background-color: #f8d7da !important; border-color: #f5c2c7 !important; color: #842029; font-weight: 500; }
         .cabecalho-resumo { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 20px; border: 1px solid #e0e0e0; }
+
+        /* Estilos para Reduzir Escala das Imagens com Zoom por Clique */
+        .img-reduzida {
+            max-width: 250px;
+            max-height: 150px;
+            object-fit: contain;
+            cursor: zoom-in;
+            transition: transform 0.2s ease;
+            border-radius: 4px;
+            border: 1px solid #ced4da;
+            background: #fff;
+            padding: 4px;
+        }
+        .img-reduzida:hover {
+            transform: scale(1.02);
+        }
+
+        .img-alternativa {
+            max-width: 140px;
+            max-height: 90px;
+            object-fit: contain;
+            cursor: zoom-in;
+            transition: transform 0.2s ease;
+            border-radius: 4px;
+            border: 1px solid #ced4da;
+            background: #fff;
+            padding: 2px;
+        }
+        .img-alternativa:hover {
+            transform: scale(1.02);
+        }
     </style>
 </head>
 <body>
@@ -59,9 +90,17 @@
                         </div>
                     </div>
 
-                    <div class="fw-bold mb-3 mt-2" style="font-size: 15px; color: #212529; text-align: justify;">
+                    <!-- Enunciado -->
+                    <div class="fw-bold mb-2 mt-2" style="font-size: 15px; color: #212529; text-align: justify;">
                         {{ q.enunciado|linebreaksbr }}
                     </div>
+
+                    <!-- Imagem do Enunciado (Reduzida com Zoom por Clique) -->
+                    {% if q.imagem %}
+                        <div class="mb-3">
+                            <img src="{{ q.imagem.url }}" alt="Ilustração da Questão" class="img-reduzida" onclick="window.open(this.src, '_blank')" title="Clique para ampliar a imagem">
+                        </div>
+                    {% endif %}
 
                     <!-- Alternativas ou Resposta Dissertativa -->
                     <div>
@@ -83,14 +122,25 @@
                                         {% if alt.correta %}alt-correta{% endif %}
                                         {% if resp and resp.alternativa_escolhida and resp.alternativa_escolhida.id == alt.id and not alt.correta %}alt-errada-escolhida{% endif %}">
                                         
-                                        <div>
-                                            <span class="fw-bold me-1">
-                                                {% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})
-                                            </span>
-                                            {{ alt.texto }}
+                                        <div class="w-100">
+                                            <div class="d-flex align-items-center">
+                                                <span class="fw-bold me-1">
+                                                    {% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})
+                                                </span>
+                                                {% if alt.texto %}
+                                                    <span>{{ alt.texto }}</span>
+                                                {% endif %}
+                                            </div>
+
+                                            <!-- Imagem da Alternativa (Reduzida com Zoom por Clique) -->
+                                            {% if alt.imagem %}
+                                                <div class="mt-2">
+                                                    <img src="{{ alt.imagem.url }}" alt="Opção com Imagem" class="img-alternativa" onclick="window.open(this.src, '_blank')" title="Clique para ampliar a imagem">
+                                                </div>
+                                            {% endif %}
                                         </div>
 
-                                        <div class="ms-auto">
+                                        <div class="ms-auto text-nowrap">
                                             {% if resp and resp.alternativa_escolhida and resp.alternativa_escolhida.id == alt.id %}
                                                 <span class="badge bg-dark me-1">Sua Escolha</span>
                                             {% endif %}

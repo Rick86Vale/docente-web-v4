@@ -7,14 +7,10 @@ from academico.models import Disciplina
 class QuestaoForm(forms.ModelForm):
     class Meta:
         model = Questao
-        fields = ['disciplina', 'tema', 'subtema', 'tipo', 'enunciado', 'gabarito']
+        fields = ['disciplina', 'tema', 'subtema', 'tipo', 'enunciado', 'imagem', 'gabarito']
         widgets = {
-            'enunciado': forms.Textarea(attrs={'rows': 4, 'class': 'form-control'}),
-            'gabarito': forms.Textarea(attrs={'rows': 3, 'class': 'form-control', 'placeholder': 'Informe o gabarito ou resposta comentada...'}),
-            'tema': forms.TextInput(attrs={'class': 'form-control'}),
-            'subtema': forms.TextInput(attrs={'class': 'form-control'}),
-            'disciplina': forms.Select(attrs={'class': 'form-control'}),
-            'tipo': forms.Select(attrs={'class': 'form-control'}),
+            'enunciado': forms.Textarea(attrs={'rows': 4}),
+            'gabarito': forms.Textarea(attrs={'rows': 3}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -23,15 +19,14 @@ class QuestaoForm(forms.ModelForm):
         if user:
             self.fields['disciplina'].queryset = Disciplina.objects.filter(professor=user)
 
-# Configurado para exibir exatamente 5 alternativas por padrão para questões de múltipla escolha
+
 AlternativaFormSet = inlineformset_factory(
     Questao,
     Alternativa,
-    fields=['texto', 'correta'],
-    extra=5,
-    max_num=5,
+    fields=['texto', 'imagem', 'correta'],
+    extra=4,
     can_delete=True,
     widgets={
-        'texto': forms.Textarea(attrs={'rows': 2, 'class': 'form-control'}),
+        'texto': forms.Textarea(attrs={'rows': 2, 'placeholder': 'Texto da alternativa...'}),
     }
 )
