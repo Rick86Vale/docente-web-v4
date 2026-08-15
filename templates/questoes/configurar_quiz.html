@@ -1,0 +1,155 @@
+<!-- Path: templates/questoes/configurar_quiz.html -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configurar Quiz - {{ disciplina.nome }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <style>
+        body { background-color: #f4f6f9; color: #333; font-family: Arial, sans-serif; margin: 0; padding-bottom: 50px; }
+        .main-container { max-width: 900px; margin: 30px auto; padding: 0 20px; }
+        .card-box { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 24px; margin-bottom: 20px; border: 1px solid #e0e0e0; }
+        .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .questao-box { border-left: 4px solid #0d6efd; padding: 14px 18px; background: #f8f9fa; border-radius: 4px; margin-bottom: 15px; }
+        .alternativas-preview { font-size: 13px; color: #555; margin-top: 8px; padding-left: 12px; border-left: 2px solid #ced4da; }
+    </style>
+</head>
+<body>
+
+    {% include 'partials/navbar.html' %}
+
+    <div class="main-container">
+        <div class="header-top">
+            <div>
+                <h2>Configurar Quiz da Disciplina</h2>
+                <p class="text-muted mb-0">Disciplina: <strong>{{ disciplina.nome }}</strong></p>
+            </div>
+            <div>
+                <a href="{% url 'visualizar_aula' aula.pk %}" class="btn btn-outline-secondary">Voltar</a>
+            </div>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <form method="post" id="formQuiz">
+            {% csrf_token %}
+            
+            <div class="card-box">
+                <h4 class="text-primary mb-3">Parâmetros do Quiz</h4>
+                
+                <div class="mb-3">
+                    <label for="titulo" class="form-label fw-bold">Título da Aula / Capítulo</label>
+                    <input type="text" name="titulo" id="titulo" class="form-control" value="{{ quiz.titulo }}" required placeholder="Ex: Capítulo 1 - Introdução aos Algoritmos">
+                </div>
+
+                <div class="alert alert-info py-2 mb-0" style="font-size: 13px;">
+                    ℹ️ <strong>Regra do Quiz:</strong> Você deve selecionar obrigatoriamente <strong>exatamente 3 ou 5 questões</strong> para compor este quiz.
+                </div>
+            </div>
+
+            <div class="card-box">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4 class="text-primary m-0">Selecionar Questões</h4>
+                    <span class="badge bg-secondary fs-6" id="contadorSelecionadas">0 selecionadas</span>
+                </div>
+
+                {% if questoes_disponiveis %}
+                    <div style="max-height: 450px; overflow-y: auto; padding-right: 5px;">
+                        {% for q in questoes_disponiveis %}
+                            <div class="questao-box">
+                                <div class="form-check">
+                                    <input class="form-check-input checkbox-questao mt-2" type="checkbox" name="questoes_selecionadas" value="{{ q.id }}" id="q_{{ q.id }}" {% if q in quiz.questoes.all %}checked{% endif %}>
+                                    <label class="form-check-label text-dark w-100 ms-2" for="q_{{ q.id }}">
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <div>
+                                                <span class="badge bg-secondary">[{{ q.identificador }}]</span>
+                                                <span class="badge bg-light text-dark border">{{ q.get_tipo_display }}</span>
+                                            </div>
+                                            {% if q.tema %}
+                                                <span class="text-muted" style="font-size: 11px;">Tema: {{ q.tema }}</span>
+                                            {% endif %}
+                                        </div>
+
+                                        <!-- Enunciado Completo -->
+                                        <div class="fw-bold mt-2" style="font-size: 14px; color: #212529;">
+                                            {{ q.enunciado|linebreaksbr }}
+                                        </div>
+
+                                        <!-- Alternativas com Destaque na Correta -->
+                                        {% if q.alternativas.all %}
+                                            <div class="alternativas-preview mt-2">
+                                                {% for alt in q.alternativas.all %}
+                                                    <div class="mb-1 {% if alt.correta %}text-success fw-bold{% else %}text-muted{% endif %}">
+                                                        <div class="d-flex align-items-center">
+                                                            <span class="me-1">
+                                                                {% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})
+                                                            </span>
+                                                            {% if alt.texto %}
+                                                                <span>{{ alt.texto }}</span>
+                                                            {% endif %}
+                                                            {% if alt.correta %}
+                                                                <span class="ms-2 badge bg-success text-white" style="font-size: 9px;">Correta</span>
+                                                            {% endif %}
+                                                        </div>
+                                                    </div>
+                                                {% endfor %}
+                                            </div>
+                                        {% endif %}
+                                    </label>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted fst-italic mb-0">Nenhuma questão cadastrada para esta disciplina. Cadastre questões antes de configurar o quiz.</p>
+                {% endif %}
+
+                <div class="text-end mt-4">
+                    <button type="submit" class="btn btn-success px-4">Salvar Configurações do Quiz</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const checkboxes = document.querySelectorAll('.checkbox-questao');
+            const contadorBadge = document.getElementById('contadorSelecionadas');
+            const form = document.getElementById('formQuiz');
+
+            function atualizarContador() {
+                let selecionadas = document.querySelectorAll('.checkbox-questao:checked').length;
+                contadorBadge.textContent = `${selecionadas} selecionada(s)`;
+                
+                if (selecionadas === 3 || selecionadas === 5) {
+                    contadorBadge.className = "badge bg-success fs-6";
+                } else {
+                    contadorBadge.className = "badge bg-danger fs-6";
+                }
+            }
+
+            checkboxes.forEach(cb => {
+                cb.addEventListener('change', atualizarContador);
+            });
+
+            atualizarContador();
+
+            form.addEventListener('submit', function(e) {
+                let selecionadas = document.querySelectorAll('.checkbox-questao:checked').length;
+                if (selecionadas !== 3 && selecionadas !== 5) {
+                    e.preventDefault();
+                    alert('Atenção: O quiz precisa ter exatamente 3 ou 5 questões selecionadas!');
+                }
+            });
+        });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

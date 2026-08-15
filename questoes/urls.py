@@ -32,4 +32,13 @@ urlpatterns = [
     path('aluno/questionarios/', views.listar_questionarios_aluno, name='listar_questionarios_aluno'),
     path('aluno/questionarios/responder/<int:pk>/', views.responder_questionario, name='responder_questionario'),
     path('aluno/questionarios/revisar/<int:pk>/', views.revisar_questionario, name='revisar_questionario'),
+
+    # Rotas do Quiz do Aluno
+    path('aula/<int:aula_id>/quiz/configurar/', views.configurar_quiz, name='configurar_quiz'),
+    path('aluno/quiz/responder/<int:quiz_pk>/', views.responder_quiz, name='responder_quiz'),
+    path('aluno/quiz/feedback/<int:quiz_pk>/', views.quiz_feedback, name='quiz_feedback'),
 ]
+
+
+
+

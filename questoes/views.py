@@ -2,7 +2,11 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
-from .models import Questao, Questionario, Alternativa, TentativaQuestionario, RespostaQuestao, QuestaoQuestionario
+from .models import (
+    Questao, Questionario, Alternativa, TentativaQuestionario, 
+    RespostaQuestao, QuestaoQuestionario, QuizCapitulo, 
+    TentativaQuiz, RespostaQuestaoQuiz
+)
 from .forms import QuestaoForm, AlternativaFormSet
 from academico.models import Disciplina
 from django.utils import timezone
@@ -96,7 +100,7 @@ def visualizar_resposta_aluno(request, questionario_pk, aluno_user_id):
         'questionario': questionario,
         'tentativa': tentativa,
         'questoes_com_respostas': questoes_com_respostas,
-        'visualizacao_professor': True # Opcional, para identificar que é modo professor
+        'visualizacao_professor': True
     })
 
 # ==========================================
@@ -142,7 +146,6 @@ def criar_questionario(request):
             criador=request.user
         )
 
-        # Salva cada questão junto com sua nota específica informada no form
         for q_id in questoes_ids:
             nota_str = request.POST.get(f'nota_questao_{q_id}', '1.0')
             try:
@@ -211,7 +214,6 @@ def detalhe_questionario(request, pk):
             
         questionario.save()
 
-        # SALVA AS NOTAS INDIVIDUAIS DE CADA QUESTÃO NO QUESTIONÁRIO
         for qq in questionario.itens.all():
             nota_str = request.POST.get(f'nota_questao_{qq.questao.id}')
             if nota_str is not None:
@@ -353,7 +355,6 @@ def listar_questionarios_aluno(request):
     for q in questionarios:
         q.tentativa_aluno = tentativas_dict.get(q.pk)
         q.total_questoes = q.questoes.count()
-        # Exibe a nota máxima real calculada pela soma das questões
         q.nota_maxima = q.nota_total
 
     return render(request, 'questoes/aluno_listar_questionarios.html', {
@@ -406,7 +407,6 @@ def responder_questionario(request, pk):
         
         tentativa.respostas.all().delete()
 
-        # Mapeia as notas definidas para cada questão neste questionário
         mapa_notas = {item.questao_id: float(item.nota) for item in questionario.itens.all()}
 
         for q in questoes_list:
@@ -426,7 +426,7 @@ def responder_questionario(request, pk):
                     alternativa = get_object_or_404(Alternativa, pk=alt_id)
                     correta = alternativa.correta
                     if correta:
-                        nota_obtida += valor_questao  # Soma o valor específico da questão correta
+                        nota_obtida += valor_questao
                     RespostaQuestao.objects.create(
                         tentativa=tentativa,
                         questao=q,
@@ -492,4 +492,138 @@ def revisar_questionario(request, pk):
         'questionario': questionario,
         'tentativa': tentativa,
         'questoes_com_respostas': questoes_com_respostas,
+    })
+
+@login_required
+@user_passes_test(eh_professor)
+def configurar_quiz(request, aula_id):
+    from academico.models import Aula
+    aula = get_object_or_404(Aula, pk=aula_id)
+    
+    questoes_disponiveis = Questao.objects.filter(disciplina=aula.disciplina, criador=request.user)
+    
+    quiz, created = QuizCapitulo.objects.get_or_create(
+        aula=aula,
+        defaults={'titulo': f"Quiz - {aula.titulo}"}
+    )
+
+    if request.method == 'POST':
+        titulo = request.POST.get('titulo')
+        questoes_ids = request.POST.getlist('questoes_selecionadas')
+
+        if len(questoes_ids) not in [3, 5]:
+            messages.error(request, "O quiz deve conter exatamente 3 ou 5 questões.")
+            return redirect('configurar_quiz', aula_id=aula.pk)
+
+        quiz.titulo = titulo
+        quiz.save()
+        quiz.questoes.set(questoes_ids)
+
+        messages.success(request, "Quiz configurado com sucesso!")
+        return redirect('configurar_quiz', aula_id=aula.pk)
+
+    return render(request, 'questoes/configurar_quiz.html', {
+        'aula': aula,
+        'quiz': quiz,
+        'questoes_disponiveis': questoes_disponiveis
+    })
+
+
+# ==========================================
+# SEÇÃO 4: QUIZ
+# ==========================================
+
+@login_required
+@user_passes_test(eh_aluno)
+def responder_quiz(request, quiz_pk):
+    quiz = get_object_or_404(QuizCapitulo, pk=quiz_pk)
+    questoes = list(quiz.questoes.all())
+    total_questoes = len(questoes)
+
+    if total_questoes == 0:
+        messages.error(request, "Este quiz ainda não possui questões cadastradas.")
+        return redirect('listar_questionarios_aluno')
+
+    tentativa, _ = TentativaQuiz.objects.get_or_create(
+        quiz=quiz,
+        aluno=request.user,
+        finalizado=False
+    )
+
+    respostas_existentes = RespostaQuestaoQuiz.objects.filter(tentativa=tentativa)
+    respondidas_ids = list(respostas_existentes.values_list('questao_id', flat=True))
+
+    questao_atual = None
+    for q in questoes:
+        if q.id not in respondidas_ids:
+            questao_atual = q
+            break
+
+    if not questao_atual:
+        tentativa.finalizado = True
+        tentativa.acertos = respostas_existentes.filter(correta=True).count()
+        tentativa.erros = respostas_existentes.filter(correta=False).count()
+        tentativa.save()
+
+        return render(request, 'questoes/quiz_resultado.html', {
+            'quiz': quiz,
+            'tentativa': tentativa,
+            'respostas': respostas_existentes
+        })
+
+    if request.method == 'POST':
+        alt_id = request.POST.get('alternativa_id')
+        if not alt_id:
+            messages.error(request, "Você precisa selecionar uma alternativa.")
+            return redirect('responder_quiz', quiz_pk=quiz.pk)
+
+        alternativa = get_object_or_404(Alternativa, pk=alt_id)
+        correta = alternativa.correta
+
+        RespostaQuestaoQuiz.objects.create(
+            tentativa=tentativa,
+            questao=questao_atual,
+            alternativa_escolhida=alternativa,
+            correta=correta
+        )
+
+        # Salva na sessão e redireciona (padrão PRG para evitar erro 403 CSRF)
+        request.session[f'quiz_{quiz.pk}_ultima_resposta'] = {
+            'questao_id': questao_atual.pk,
+            'alternativa_id': alternativa.pk,
+            'correta': correta
+        }
+        
+        return redirect('quiz_feedback', quiz_pk=quiz.pk)
+
+    alternativas_list = list(questao_atual.alternativas.all())
+    random.shuffle(alternativas_list)
+
+    return render(request, 'questoes/quiz_responder.html', {
+        'quiz': quiz,
+        'questao': questao_atual,
+        'alternativas': alternativas_list,
+        'progresso_atual': len(respondidas_ids) + 1,
+        'total_questoes': total_questoes
+    })
+
+
+@login_required
+@user_passes_test(eh_aluno)
+def quiz_feedback(request, quiz_pk):
+    quiz = get_object_or_404(QuizCapitulo, pk=quiz_pk)
+    dados = request.session.pop(f'quiz_{quiz.pk}_ultima_resposta', None)
+    
+    if not dados:
+        return redirect('responder_quiz', quiz_pk=quiz.pk)
+        
+    questao = get_object_or_404(Questao, pk=dados['questao_id'])
+    alternativa_escolhida = get_object_or_404(Alternativa, pk=dados['alternativa_id'])
+    
+    return render(request, 'questoes/quiz_feedback_pergunta.html', {
+        'quiz': quiz,
+        'questao': questao,
+        'alternativa_escolhida': alternativa_escolhida,
+        'correta': dados['correta'],
+        'alternativa_correta': questao.alternativas.filter(correta=True).first()
     })

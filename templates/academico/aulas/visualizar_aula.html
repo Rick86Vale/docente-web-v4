@@ -7,7 +7,7 @@
 {% block extra_css %}
         <style>
             /* ==========================================================================
-            CSS SECTION 1: ESTILIZAÇÃO GERAL DE IMAGENS E MARKDOWN
+            SEÇÃO CSS 1: ESTILIZAÇÃO GERAL DE IMAGENS E MARKDOWN
             ========================================================================== */
             .markdown-body img {
                 max-width: 100% !important;
@@ -47,7 +47,7 @@
             }
 
             /* ==========================================================================
-            CSS SECTION 2: ESTILIZAÇÃO DO CÓDIGO (CODEHILITE)
+            SEÇÃO CSS 2: ESTILIZAÇÃO DO CÓDIGO (CODEHILITE)
             ========================================================================== */
             .codehilite { 
                 background: #272822 !important; 
@@ -93,7 +93,7 @@
             }
 
             /* ==========================================================================
-            CSS SECTION 3: TIPOGRAFIA E COMPONENTES VISUAIS DA AULA
+            SEÇÃO CSS 3: TIPOGRAFIA E COMPONENTES VISUAIS DA AULA
             ========================================================================== */
             .markdown-body { font-family: Arial, Helvetica, sans-serif !important; }
             .main-title { font-size: 2.5rem; color: #16ac75; margin-bottom: 30px; }
@@ -109,7 +109,6 @@
                 font-size: 0.95rem;
             }
 
-            /* Correção e padronização para listas */
             .markdown-body ul, 
             .markdown-body ol {
                 margin-top: 0;
@@ -129,8 +128,6 @@
                 text-align: left !important;
             }
             
-            /* Bloco Complementar para listas */
-            /* Força o comportamento de listas aninhadas caso o Markdown gere sub-listas */
             .markdown-body ul ul, 
             .markdown-body ol ul, 
             .markdown-body ul ol, 
@@ -147,7 +144,6 @@
             .markdown-body ul ul li {
                 list-style-type: circle;
             }
-            /* fim do bloco complementar */
             
             .markdown-body blockquote {
                 font-size: 0.85rem !important;
@@ -184,7 +180,7 @@
             .extra-card h4 { margin-top: 0; margin-bottom: 10px; color: #333; border-bottom: 1px solid #eee; padding-bottom: 5px; }
 
             /* ==========================================================================
-            CSS SECTION 4: ESTILOS DO MANUAL DO PROFESSOR (MARGEM LATERAL)
+            SEÇÃO CSS 4: ESTILOS DO MANUAL DO PROFESSOR (MARGEM LATERAL)
             ========================================================================== */
             .professor-layout-aula {
                 display: grid;
@@ -226,7 +222,7 @@
             .btn-excluir-nota { background: #fed7d7; color: #c53030; }
 
             /* ==========================================================================
-            CSS SECTION 5: CENTRAL DE CONTROLE DA IMPRESSÃO
+            SEÇÃO CSS 5: CENTRAL DE CONTROLE DA IMPRESSÃO
             ========================================================================== */
             @media print {
             aside, .actions, .header, .card, .extra-card {
@@ -244,16 +240,12 @@
                 margin: 0 !important;
             }
 
-            /* ==========================================
-            NOVO: REDUÇÃO AUTOMÁTICA DE IMAGENS NA IMPRESSÃO
-            ========================================== */
             .markdown-body img {
-                max-width: 45% !important; /* Limita a largura a 45% da página */
+                max-width: 45% !important;
                 height: auto !important;
-                margin: 15px auto !important; /* Centraliza a imagem */
+                margin: 15px auto !important;
             }
 
-            /* Reduz também as imagens em trio, se houverem */
             .img-trio {
                 display: flex;
                 justify-content: center;
@@ -270,7 +262,6 @@
             .img-trio img {
                 max-width: 100% !important;
             }
-            /* ========================================== */
 
             body.print-columns .markdown-body {
                 column-count: 2;
@@ -289,7 +280,6 @@
                 line-height: 1.4 !important;
             }
 
-            /* Impressão com o Manual do Professor */
             body.print-professor-manual .professor-layout-aula { 
                 display: block !important; 
             }
@@ -315,8 +305,9 @@
                 display: none !important; 
             }
         }
+
             /* ==========================================================================
-            CAIXAS COLORIDAS DE DESTAQUE (CALLOUTS)
+            SEÇÃO CSS 6: CAIXAS COLORIDAS DE DESTAQUE (CALLOUTS)
             ========================================================================== */
             .markdown-body .callout {
                 padding: 12px 15px;
@@ -333,7 +324,6 @@
                 text-align: justify;
             }
 
-            /* Variações de Cores */
             .callout-info {
                 background-color: #ebf8ff;
                 border-color: #3182ce;
@@ -363,7 +353,9 @@
 {% block content %}
 <div style="display: flex; gap: 20px; padding: 20px;">
     
-    <!-- HTML SECTION 1: SIDEBAR DE CAPÍTULOS -->
+    <!-- ==========================================================================
+    SEÇÃO HTML 1: SIDEBAR DE CAPÍTULOS
+    ========================================================================== -->
     <aside style="width: 250px; background: #f8f9fa; padding: 15px; border-radius: 8px;">
         <h3>Capítulos</h3>
         <ul style="list-style: none; padding: 0; font-size: 0.8em; text-align: justify;">
@@ -380,7 +372,9 @@
         </ul>
     </aside>
 
-    <!-- HTML SECTION 2: CONTEÚDO PRINCIPAL E AÇÕES -->
+    <!-- ==========================================================================
+    SEÇÃO HTML 2: CONTEÚDO PRINCIPAL E AÇÕES DO AUTOR/ALUNO
+    ========================================================================== -->
     <main style="flex: 1; min-width: 0; background: white; padding: 30px; border-radius: 8px;">
     
         <h2 style="margin: 0; color: #061c78; font-size: 1.8rem;">{{ disciplina.nome }}</h2>
@@ -391,7 +385,6 @@
                 <option value="normal">Normal</option>
                 <option value="columns">Duas Colunas</option>
                 <option value="accessibility">Acessibilidade (Fonte 24)</option>
-
             </select>
             <button onclick="executarImpressao()" class="btn btn-secondary">Imprimir Aula</button>
         </div>
@@ -402,7 +395,7 @@
                     <strong>Modo Edição:</strong> Aula em Rascunho.
                 </div>
             {% endif %}
-            <div class="actions" style="margin-bottom: 20px; display: flex; gap: 10px;">
+            <div class="actions" style="margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
                 <a href="{% url 'criar_aula' disciplina.pk %}" class="btn btn-primary">Nova Aula</a>
                 <a href="{% url 'gerenciar_aulas' disciplina.pk %}" class="btn btn-info">Gerenciar</a>
                 <a href="{% url 'editar_aula' aula.pk %}" class="btn btn-primary">Editar</a>
@@ -411,6 +404,13 @@
                 <a href="{% url 'editar_conteudo_slide' aula.pk %}" class="btn btn-info">
                     <i class="fas fa-file-powerpoint"></i> Gerar Slides (Editar)
                 </a>
+
+                <!-- ALTERAÇÃO: BOTÃO DO QUIZ COM INDICADOR VISUAL DINÂMICO -->
+                {% with quiz_existente=aula.quizzes.first %}
+                    <a href="{% url 'configurar_quiz' aula.pk %}" class="btn {% if quiz_existente %}btn-success{% else %}btn-outline-dark{% endif %}">
+                        🧠 {% if quiz_existente %}Quiz Configurado (Editar){% else %}Configurar Quiz{% endif %}
+                    </a>
+                {% endwith %}
                 
                 <form action="{% url 'alternar_publicacao' aula.pk %}" method="post" style="display: inline;">
                     {% csrf_token %}
@@ -423,7 +423,9 @@
 
         <h1 style="font-size: 2.0rem; color: #16ac75; margin-bottom: 30px; text-align: center;">{{ aula.titulo }}</h1>
         
-        <!-- HTML SECTION 3: CORPO DA AULA (COM SUPORTE A ALTERNÂNCIA DO MANUAL DO PROFESSOR) -->
+        <!-- ==========================================================================
+        SEÇÃO HTML 3: CORPO DA AULA (MARKDOWN E MANUAL DO PROFESSOR)
+        ========================================================================== -->
         {% if e_autor %}
             <div style="margin-bottom: 15px; display: flex; justify-content: flex-end; gap: 10px;">
                 <button type="button" onclick="toggleManualProfessor()" id="btn-toggle-manual" class="btn btn-sm btn-outline-secondary" style="font-size: 0.8rem;">
@@ -446,7 +448,9 @@
         {% endif %}
     </main>
 
-    <!-- HTML SECTION 4: SIDEBAR DE RECURSOS -->
+<!-- ==========================================================================
+    SEÇÃO HTML 4: SIDEBAR DE RECURSOS (VÍDEOS, PDFS, LINKS E QUIZ)
+    ========================================================================== -->
     <aside style="width: 250px; padding: 15px; border-left: 1px solid #eee;">
         <h3>Recursos</h3>
         
@@ -488,12 +492,22 @@
                 {% endfor %}
             </ul>
         </div>
+
+        <!-- Quiz da Aula (Exclusivo para Alunos quando houver quiz cadastrado) -->
+        {% if not e_autor and aula.quizzes.first %}
+            <div class="extra-card" style="background: #e8f4fd; border: 1px solid #b6d4fe; padding: 12px; border-radius: 8px; margin-top: 20px;">
+                <h4 style="color: #0d6efd; margin-bottom: 8px; border-bottom: none; padding-bottom: 0;">🧠 Quiz da Aula</h4>
+                <p style="font-size: 0.85rem; margin-bottom: 10px; color: #333; text-align: justify;">Teste seus conhecimentos sobre este capítulo.</p>
+                <a href="{% url 'responder_quiz' aula.quizzes.first.pk %}" class="btn btn-primary btn-sm w-100" style="text-decoration: none;">
+                    Responder Quiz
+                </a>
+            </div>
+        {% endif %}
     </aside>
-</div>
 
 <script>
     /* ==========================================================================
-    SCRIPT SECTION 1: CONTROLE DE MODOS DE IMPRESSÃO
+    SEÇÃO JS 1: CONTROLE DE MODOS DE IMPRESSÃO
     ========================================================================== */
     function applyPrintMode(mode) {
         document.body.classList.remove('print-columns', 'print-accessibility', 'print-professor-manual');
@@ -506,7 +520,6 @@
         const printModeSelect = document.getElementById('printMode');
         const container = document.getElementById('container-aula-professor');
         
-        // Se escolheu a opção de manual ou se o manual já está aberto na tela
         if ((printModeSelect && printModeSelect.value === 'professor-manual') || 
             (container && container.classList.contains('professor-layout-aula'))) {
             document.body.classList.add('print-professor-manual');
@@ -514,12 +527,11 @@
         
         window.print();
         
-        // Limpa os estados de impressão após fechar a janela
         document.body.classList.remove('print-professor-manual');
     }
 
     /* ==========================================================================
-    SCRIPT SECTION 2: GERENCIAMENTO E CRUD DO MANUAL DO PROFESSOR (TELA)
+    SEÇÃO JS 2: GERENCIAMENTO E CRUD DO MANUAL DO PROFESSOR (TELA)
     ========================================================================== */
     function toggleManualProfessor() {
         const container = document.getElementById('container-aula-professor');
@@ -612,7 +624,7 @@
     }
 
     /* ==========================================================================
-    SCRIPT SECTION 3: TEMPORIZADOR DE LEITURA (EXCLUSIVO PARA ALUNOS)
+    SEÇÃO JS 3: TEMPORIZADOR DE LEITURA (EXCLUSIVO PARA ALUNOS)
     ========================================================================== */
     {% if not e_autor %}
     document.addEventListener("DOMContentLoaded", function() {

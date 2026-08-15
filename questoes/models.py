@@ -199,3 +199,41 @@ class RespostaQuestao(models.Model):
 
     def __str__(self):
         return f"Resposta para Q{self.questao.id} na tentativa {self.tentativa.id}"
+
+
+
+ # ==========================================
+# SEÇÃO 3: MODELOS DE QUIZ
+# ==========================================
+
+class QuizCapitulo(models.Model):
+    titulo = models.CharField(max_length=200, verbose_name="Título do Quiz")
+    # Vínculo alterado de Disciplina para Aula
+    aula = models.ForeignKey('academico.Aula', on_delete=models.CASCADE, related_name='quizzes', null=True, blank=True)
+    questoes = models.ManyToManyField(Questao, related_name='quizzes_integrados', verbose_name="Questões do Quiz")
+    data_criacao = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Quiz: {self.titulo} (Aula: {self.aula.titulo if self.aula else 'N/A'})"
+
+class TentativaQuiz(models.Model):
+    quiz = models.ForeignKey(QuizCapitulo, on_delete=models.CASCADE, related_name='tentativas')
+    aluno = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='tentativas_quizzes')
+    data_resposta = models.DateTimeField(auto_now_add=True)
+    acertos = models.PositiveIntegerField(default=0)
+    erros = models.PositiveIntegerField(default=0)
+    finalizado = models.BooleanField(default=False)
+
+    def __str__(self):
+        nome_aluno = self.aluno.get_full_name() or self.aluno.username
+        return f"{nome_aluno} - {self.quiz.titulo}"
+
+
+class RespostaQuestaoQuiz(models.Model):
+    tentativa = models.ForeignKey(TentativaQuiz, on_delete=models.CASCADE, related_name='respostas_quiz')
+    questao = models.ForeignKey(Questao, on_delete=models.CASCADE)
+    alternativa_escolhida = models.ForeignKey(Alternativa, on_delete=models.CASCADE)
+    correta = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"Resposta Q{self.questao.id} - Tentativa {self.tentativa.id}"
