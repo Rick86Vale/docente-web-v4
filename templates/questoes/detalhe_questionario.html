@@ -27,8 +27,14 @@
                 <h2>Configurar: {{ questionario.titulo }}</h2>
                 <p class="text-muted mb-0">Disciplina: <strong>{{ questionario.disciplina.nome|default:"Geral" }}</strong></p>
             </div>
-            <div>
-                <a href="{% url 'listar_questionarios' %}" class="btn btn-outline-secondary">Voltar aos Questionários</a>
+            <div class="d-flex align-items-center gap-3">
+                <!-- EXIBIÇÃO DA NOTA MÁXIMA TOTAL AO TOPO -->
+                <div class="badge bg-success p-2" style="font-size: 0.95rem;">
+                    Nota Máxima Total: {{ questionario.nota_total|floatformat:2 }} pts
+                </div>
+                <div>
+                    <a href="{% url 'listar_questionarios' %}" class="btn btn-outline-secondary">Voltar aos Questionários</a>
+                </div>
             </div>
         </div>
 
@@ -38,11 +44,13 @@
             {% endfor %}
         {% endif %}
 
-        <!-- Formulário de Configuração e Vigência -->
-        <div class="card-box">
-            <h4 class="text-primary mb-3">Parâmetros de Aplicação</h4>
-            <form method="post">
-                {% csrf_token %}
+        <!-- FORMULÁRIO ÚNICO ENVOLVENDO CONFIGURAÇÕES E AS QUESTÕES COM SUAS RESPECTIVAS NOTAS -->
+        <form method="post">
+            {% csrf_token %}
+
+            <!-- Formulário de Configuração e Vigência -->
+            <div class="card-box">
+                <h4 class="text-primary mb-3">Parâmetros de Aplicação</h4>
                 
                 <div class="row mb-3">
                     <div class="col-md-6">
@@ -85,74 +93,90 @@
                 <div class="text-end">
                     <button type="submit" class="btn btn-success px-4">Salvar Configurações</button>
                 </div>
-            </form>
-        </div>
+            </div>
 
-        <!-- Questões Vinculadas ao Questionário -->
-        <div class="card-box">
-            <h4 class="text-primary mb-3">Questões Integradas ({{ questionario.questoes.count }})</h4>
-            
-            {% for q in questionario.questoes.all %}
-                <div class="questao-item">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <div>
-                            <span class="badge bg-secondary">[{{ q.identificador }}]</span>
-                            <span class="badge bg-light text-dark border">{{ q.get_tipo_display }}</span>
-                            <span class="text-muted ms-1" style="font-size: 12px;">Disciplina: <strong>{{ q.disciplina.nome }}</strong></span>
+            <!-- Questões Vinculadas ao Questionário e Edição de Nota -->
+            <div class="card-box">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <!-- ALTERADO DE questaoquestionario_set PARA itens -->
+                    <h4 class="text-primary m-0">Questões Integradas ({{ questionario.itens.count }})</h4>
+                    
+                </div>
+                
+                <!-- ALTERADO DE questaoquestionario_set PARA itens -->
+                {% for qq in questionario.itens.all %}
+                    {% with q=qq.questao %}
+                    <div class="questao-item">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <div>
+                                <span class="badge bg-secondary">[{{ q.identificador }}]</span>
+                                <span class="badge bg-light text-dark border">{{ q.get_tipo_display }}</span>
+                                <span class="text-muted ms-1" style="font-size: 12px;">Disciplina: <strong>{{ q.disciplina.nome }}</strong></span>
+                            </div>
+                            
+                            <!-- CAMPO PARA EDITAR A NOTA DA QUESTÃO -->
+                            <div class="d-flex align-items-center gap-2">
+                                <label for="nota_{{ q.id }}" class="form-label mb-0 fw-bold text-secondary" style="font-size: 13px;">Valor (Pts):</label>
+                                <input type="number" step="0.5" min="0" name="nota_questao_{{ q.id }}" id="nota_{{ q.id }}" value="{{ qq.nota }}" class="form-control form-control-sm text-center fw-bold" style="width: 80px;">
+                            </div>
                         </div>
-                        <span class="text-muted" style="font-size: 12px;">Criada em: {{ q.data_criacao|date:"d/m/Y" }}</span>
-                    </div>
 
-                    <!-- Exibição de Tema e Subtema (quando houver) -->
-                    {% if q.tema or q.subtema %}
-                        <div class="text-secondary mb-1" style="font-size: 12px;">
-                            {% if q.tema %}Tema: <strong>{{ q.tema }}</strong>{% endif %}
-                            {% if q.subtema %} | Subtema: <strong>{{ q.subtema }}</strong>{% endif %}
+                        <!-- Exibição de Tema e Subtema (quando houver) -->
+                        {% if q.tema or q.subtema %}
+                            <div class="text-secondary mb-1" style="font-size: 12px;">
+                                {% if q.tema %}Tema: <strong>{{ q.tema }}</strong>{% endif %}
+                                {% if q.subtema %} | Subtema: <strong>{{ q.subtema }}</strong>{% endif %}
+                            </div>
+                        {% endif %}
+
+                        <!-- Enunciado e Imagem do Enunciado -->
+                        <div class="fw-bold text-dark mt-2" style="font-size: 14px;">
+                            {{ q.enunciado|linebreaksbr }}
+                            
+                            {% if q.imagem %}
+                                <div class="mt-2">
+                                    <img src="{{ q.imagem.url }}" alt="Imagem da Questão" class="img-fluid rounded border" style="max-height: 200px;">
+                                </div>
+                            {% endif %}
                         </div>
-                    {% endif %}
 
-                    <!-- Enunciado e Imagem do Enunciado -->
-                    <div class="fw-bold text-dark mt-2" style="font-size: 14px;">
-                        {{ q.enunciado|linebreaksbr }}
-                        
-                        {% if q.imagem %}
-                            <div class="mt-2">
-                                <img src="{{ q.imagem.url }}" alt="Imagem da Questão" class="img-fluid rounded border" style="max-height: 200px;">
+                        <!-- Alternativas e Imagens das Alternativas -->
+                        {% if q.alternativas.all %}
+                            <div class="alternativas-preview">
+                                {% for alt in q.alternativas.all %}
+                                    <div class="mb-2 {% if alt.correta %}text-success fw-bold{% else %}text-muted{% endif %}">
+                                        <div class="d-flex align-items-center">
+                                            {% if q.tipo == 'MULTIPLA_ESCOLHA' %}
+                                                <span class="me-1">{% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})</span>
+                                            {% endif %}
+                                            {% if alt.texto %}
+                                                <span>{{ alt.texto }}</span>
+                                            {% endif %}
+                                            {% if alt.correta %}
+                                                <span class="ms-2 badge bg-success text-white" style="font-size: 10px;">Correta</span>
+                                            {% endif %}
+                                        </div>
+
+                                        {% if alt.imagem %}
+                                            <div class="mt-1 {% if alt.texto %}ms-3{% endif %}">
+                                                <img src="{{ alt.imagem.url }}" alt="Imagem da Alternativa" class="img-fluid rounded border" style="max-height: 100px;">
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% endfor %}
                             </div>
                         {% endif %}
                     </div>
+                    {% endwith %}
+                {% empty %}
+                    <p class="text-muted fst-italic mb-0">Nenhuma questão vinculada a este questionário.</p>
+                {% endfor %}
 
-                    <!-- Alternativas e Imagens das Alternativas -->
-                    {% if q.alternativas.all %}
-                        <div class="alternativas-preview">
-                            {% for alt in q.alternativas.all %}
-                                <div class="mb-2 {% if alt.correta %}text-success fw-bold{% else %}text-muted{% endif %}">
-                                    <div class="d-flex align-items-center">
-                                        {% if q.tipo == 'MULTIPLA_ESCOLHA' %}
-                                            <span class="me-1">{% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})</span>
-                                        {% endif %}
-                                        {% if alt.texto %}
-                                            <span>{{ alt.texto }}</span>
-                                        {% endif %}
-                                        {% if alt.correta %}
-                                            <span class="ms-2 badge bg-success text-white" style="font-size: 10px;">Correta</span>
-                                        {% endif %}
-                                    </div>
-
-                                    {% if alt.imagem %}
-                                        <div class="mt-1 {% if alt.texto %}ms-3{% endif %}">
-                                            <img src="{{ alt.imagem.url }}" alt="Imagem da Alternativa" class="img-fluid rounded border" style="max-height: 100px;">
-                                        </div>
-                                    {% endif %}
-                                </div>
-                            {% endfor %}
-                        </div>
-                    {% endif %}
+                <div class="text-end mt-3">
+                    <button type="submit" class="btn btn-success px-4">Salvar Alterações de Notas</button>
                 </div>
-            {% empty %}
-                <p class="text-muted fst-italic mb-0">Nenhuma questão vinculada a este questionário.</p>
-            {% endfor %}
-        </div>
+            </div>
+        </form>
 
     </div>
 

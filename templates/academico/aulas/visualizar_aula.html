@@ -229,59 +229,92 @@
             CSS SECTION 5: CENTRAL DE CONTROLE DA IMPRESSÃO
             ========================================================================== */
             @media print {
-                aside, .actions, .header, .card, .extra-card {
-                    display: none !important;
-                }
-
-                main {
-                    padding: 0 !important;
-                    margin: 0 !important;
-                    width: 100% !important;
-                }
-
-                .markdown-body {
-                    max-width: 100% !important;
-                    margin: 0 !important;
-                }
-
-                body.print-columns .markdown-body {
-                    column-count: 2;
-                    column-gap: 40px;
-                }
-
-                body.print-accessibility .markdown-body {
-                    font-size: 24px !important;
-                    line-height: 1.4 !important;
-                }
-
-                /* Impressão com o Manual do Professor */
-                body.print-professor-manual .professor-layout-aula { 
-                    display: block !important; 
-                }
-                
-                /* Se o manual não estava aberto na tela mas foi pedido na impressão, exibe as notas no rodapé */
-                body.print-professor-manual .margem-notas-professor {
-                    display: block !important;
-                    margin-top: 30px;
-                    border-top: 2px solid #333;
-                    padding-top: 15px;
-                }
-
-                body.print-professor-manual .nota-lateral-professor {
-                    background: #f9f9f9 !important;
-                    border: 1px solid #ccc !important;
-                    border-left: 4px solid #c53030 !important;
-                    break-inside: avoid;
-                    margin-bottom: 10px;
-                    padding: 10px;
-                }
-                
-                body.print-professor-manual .acoes-nota,
-                body.print-professor-manual form { 
-                    display: none !important; 
-                }
+            aside, .actions, .header, .card, .extra-card {
+                display: none !important;
             }
 
+            main {
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+            }
+
+            .markdown-body {
+                max-width: 100% !important;
+                margin: 0 !important;
+            }
+
+            /* ==========================================
+            NOVO: REDUÇÃO AUTOMÁTICA DE IMAGENS NA IMPRESSÃO
+            ========================================== */
+            .markdown-body img {
+                max-width: 45% !important; /* Limita a largura a 45% da página */
+                height: auto !important;
+                margin: 15px auto !important; /* Centraliza a imagem */
+            }
+
+            /* Reduz também as imagens em trio, se houverem */
+            .img-trio {
+                display: flex;
+                justify-content: center;
+                gap: 10px;
+            }
+
+            .img-trio img, 
+            .img-trio > div {
+                flex: 0 0 30% !important;
+                min-width: unset !important;
+                height: auto !important;
+            }
+
+            .img-trio img {
+                max-width: 100% !important;
+            }
+            /* ========================================== */
+
+            body.print-columns .markdown-body {
+                column-count: 2;
+                column-gap: 40px;
+            }
+
+            body.print-accessibility .markdown-body,
+            body.print-accessibility .markdown-body p,
+            body.print-accessibility .markdown-body li,
+            body.print-accessibility .markdown-body span,
+            body.print-accessibility h1,
+            body.print-accessibility h2,
+            body.print-accessibility h3,
+            body.print-accessibility h4 {
+                font-size: 24px !important;
+                line-height: 1.4 !important;
+            }
+
+            /* Impressão com o Manual do Professor */
+            body.print-professor-manual .professor-layout-aula { 
+                display: block !important; 
+            }
+            
+            body.print-professor-manual .margem-notas-professor {
+                display: block !important;
+                margin-top: 30px;
+                border-top: 2px solid #333;
+                padding-top: 15px;
+            }
+
+            body.print-professor-manual .nota-lateral-professor {
+                background: #f9f9f9 !important;
+                border: 1px solid #ccc !important;
+                border-left: 4px solid #c53030 !important;
+                break-inside: avoid;
+                margin-bottom: 10px;
+                padding: 10px;
+            }
+            
+            body.print-professor-manual .acoes-nota,
+            body.print-professor-manual form { 
+                display: none !important; 
+            }
+        }
             /* ==========================================================================
             CAIXAS COLORIDAS DE DESTAQUE (CALLOUTS)
             ========================================================================== */

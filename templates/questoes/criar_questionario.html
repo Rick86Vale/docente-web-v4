@@ -223,9 +223,12 @@
 
                     <!-- Coluna Direita: Questões Selecionadas -->
                     <div class="dropzone-column" id="coluna-selecionadas" ondragover="allowDrop(event)" ondragleave="removeDragOver(event)" ondrop="dropToSelecionadas(event)">
-                        <div class="column-title text-success">
-                            <span>Selecionadas para o Questionário</span>
-                            <span class="badge bg-success" id="contador-selecionadas">0</span>
+                        <div class="column-title text-success d-flex justify-content-between align-items-center">
+                            <span>Selecionadas</span>
+                            <div>
+                                <span class="badge bg-success" id="contador-selecionadas">0</span>
+                                <span class="badge bg-primary ms-1" id="nota-total-acumulada">Total: 0.0 pts</span>
+                            </div>
                         </div>
                         <div id="lista-selecionadas">
                             <div class="empty-hint" id="hint-vazio">Arraste as questões para cá.</div>
@@ -244,7 +247,7 @@
         </form>
     </div>
 
-    <!-- Script JavaScript para o Drag & Drop e Contadores -->
+    <!-- Script JavaScript para o Drag & Drop, Notas e Contadores -->
     <script>
         document.addEventListener("DOMContentLoaded", function () {
             atualizarContadores();
@@ -276,8 +279,21 @@
                 const hint = document.getElementById('hint-vazio');
                 if (hint) hint.style.display = 'none';
                 
+                // Insere o campo de nota se ele ainda não existir no item
+                const qId = element.getAttribute('data-id');
+                if (!element.querySelector('.input-nota-container')) {
+                    const notaDiv = document.createElement('div');
+                    notaDiv.className = 'input-nota-container mt-2 pt-2 border-top d-flex align-items-center justify-content-between bg-light p-2 rounded';
+                    notaDiv.innerHTML = `
+                        <span style="font-size: 12px; font-weight: bold;" class="text-success">Valor da Questão:</span>
+                        <input type="number" step="0.5" min="0.5" value="1.0" name="nota_questao_${qId}" class="form-control form-control-sm w-50 input-nota-questao" onchange="calcularNotaTotal()" onclick="event.stopPropagation()">
+                    `;
+                    element.appendChild(notaDiv);
+                }
+                
                 listaSelecionadas.appendChild(element);
                 atualizarContadores();
+                calcularNotaTotal();
             }
         }
 
@@ -301,6 +317,7 @@
                     if (hint) hint.style.display = 'block';
                 }
                 atualizarContadores();
+                calcularNotaTotal();
             }
         }
 
@@ -310,6 +327,17 @@
 
             document.getElementById('contador-disponiveis').innerText = qtdDisponiveis;
             document.getElementById('contador-selecionadas').innerText = qtdSelecionadas;
+        }
+
+        function calcularNotaTotal() {
+            let total = 0;
+            const inputsNotas = document.querySelectorAll('#lista-selecionadas .input-nota-questao');
+            inputsNotas.forEach(input => {
+                const val = parseFloat(input.value) || 0;
+                total += val;
+            });
+            
+            document.getElementById('nota-total-acumulada').innerText = `Total: ${total.toFixed(1)} pts`;
         }
 
         function prepararEnvio() {

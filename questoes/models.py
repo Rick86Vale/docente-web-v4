@@ -15,7 +15,6 @@ User = get_user_model()
 # SEÇÃO 1: MODELO DE QUESTÕES E ALTERNATIVAS
 # ==========================================
 
-# 1. Modelo de Questão
 class Questao(models.Model):
     TIPO_CHOICES = [
         ('MULTIPLA_ESCOLHA', 'Múltipla Escolha'),
@@ -108,7 +107,6 @@ class Questao(models.Model):
         return f"[{self.identificador}] ({self.get_tipo_display()}) - {self.enunciado[:40]}..."
 
 
-# 2. Modelo de Alternativa
 class Alternativa(models.Model):
     questao = models.ForeignKey(
         Questao, 
@@ -137,11 +135,13 @@ class Alternativa(models.Model):
 # SEÇÃO 2: MODELOS DE QUESTIONÁRIOS E AVALIAÇÕES
 # ==========================================
 
-# 1. Modelo de Questionário
 class Questionario(models.Model):
     titulo = models.CharField(max_length=200)
     disciplina = models.ForeignKey('academico.Disciplina', on_delete=models.CASCADE, null=True, blank=True)
-    questoes = models.ManyToManyField(Questao, related_name='questionarios')
+    
+    # RELAÇÃO ATUALIZADA COM TABELA INTERMEDIÁRIA
+    questoes = models.ManyToManyField(Questao, through='QuestaoQuestionario', related_name='questionarios')
+    
     criador = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     data_criacao = models.DateTimeField(auto_now_add=True)
     
@@ -157,12 +157,27 @@ class Questionario(models.Model):
             return self.data_inicio <= agora <= self.data_fim
         return False
 
+    @property
+    def nota_total(self):
+        """Retorna a soma das notas de todas as questões do questionário"""
+        return sum(item.nota for item in self.itens.all())
+
     def __str__(self):
         return self.titulo
 
 
-# 2. Tentativa do Aluno em um Questionário
+# NOVO: Tabela intermediária para armazenar a nota/peso de cada questão no questionário
+class QuestaoQuestionario(models.Model):
+    questionario = models.ForeignKey(Questionario, on_delete=models.CASCADE, related_name='itens')
+    questao = models.ForeignKey(Questao, on_delete=models.CASCADE)
+    nota = models.DecimalField(max_digits=5, decimal_places=2, default=1.00, verbose_name="Nota da Questão")
+
+    def __str__(self):
+        return f"{self.questionario.titulo} - Q{self.questao.id} (Valor: {self.nota})"
+
+
 class TentativaQuestionario(models.Model):
+
     questionario = models.ForeignKey(Questionario, on_delete=models.CASCADE, related_name='tentativas')
     aluno = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='tentativas_questionarios')
     data_resposta = models.DateTimeField(auto_now_add=True)
@@ -175,7 +190,6 @@ class TentativaQuestionario(models.Model):
         return f"{nome_aluno} - {self.questionario.titulo}"
 
 
-# 3. Resposta Individual por Questão na Tentativa
 class RespostaQuestao(models.Model):
     tentativa = models.ForeignKey(TentativaQuestionario, on_delete=models.CASCADE, related_name='respostas')
     questao = models.ForeignKey(Questao, on_delete=models.CASCADE)

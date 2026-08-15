@@ -73,23 +73,33 @@
                                         <td class="text-end">
                                             {% if item.tentativa and item.tentativa.finalizado %}
                                                 <span class="fw-bold text-primary" style="font-size: 15px;">
-                                                    {{ item.nota|floatformat:1 }} / 10.0 pts
+                                                    {{ item.nota|floatformat:1 }} / {{ questionario.nota_total|floatformat:1 }} pts
                                                 </span>
                                             {% else %}
                                                 <span class="text-muted">-</span>
                                             {% endif %}
                                         </td>
                                         <td class="text-center">
-                                            {% if item.tentativa %}
-                                                <a href="{% url 'liberar_tentativa_aluno' questionario.pk item.aluno.user.id %}" 
-                                                   class="btn btn-sm btn-outline-warning" 
-                                                   onclick="return confirm('Deseja realmente liberar uma nova tentativa para este aluno?');"
-                                                   title="Liberar Nova Tentativa">
-                                                    🔄 Liberar Tentativa
-                                                </a>
-                                            {% else %}
-                                                <span class="text-muted" style="font-size: 12px;">N/A</span>
-                                            {% endif %}
+                                            <div class="d-flex justify-content-center gap-1">
+                                                {% if item.tentativa and item.tentativa.finalizado %}
+                                                    <a href="{% url 'visualizar_resposta_aluno' questionario.pk item.aluno.user.id %}" 
+                                                       class="btn btn-sm btn-outline-info" 
+                                                       title="Visualizar Prova do Aluno">
+                                                        👁️ Ver Prova
+                                                    </a>
+                                                {% endif %}
+
+                                                {% if item.tentativa %}
+                                                    <a href="{% url 'liberar_tentativa_aluno' questionario.pk item.aluno.user.id %}" 
+                                                       class="btn btn-sm btn-outline-warning" 
+                                                       onclick="return confirm('Deseja realmente liberar uma nova tentativa para este aluno?');"
+                                                       title="Liberar Nova Tentativa">
+                                                        🔄 Liberar
+                                                    </a>
+                                                {% else %}
+                                                    <span class="text-muted" style="font-size: 12px;">N/A</span>
+                                                {% endif %}
+                                            </div>
                                         </td>
                                     </tr>
                                 {% endfor %}

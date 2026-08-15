@@ -1,0 +1,33 @@
+<!-- Path: templates/academico/notas/importar_notas.html -->
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container" style="max-width: 800px; margin: 40px auto; padding: 25px; background: #fff; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+    
+    <h2 style="color: #2c3e50; margin-bottom: 20px; font-weight: 700;">Importar Notas via CSV</h2>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="alert alert-info mb-4">
+    <h5 class="alert-heading fw-bold">Instruções de Formatação do CSV:</h5>
+    <p class="mb-2">A ordem das colunas por linha deve ser: <strong>1ª Matrícula do Aluno</strong>, <strong>2ª Nome ou Código da Disciplina</strong>, seguidas por pares de <strong>Título da Avaliação</strong> e <strong>Nota</strong>.</p>
+    <hr>
+    <p class="mb-1 text-muted" style="font-size: 13px;"><strong>Exemplo de conteúdo no arquivo .csv:</strong></p>
+    <pre class="bg-dark text-white p-2 rounded" style="font-size: 12px;">matricula123, Lógica de Programação, Prova 1, 8.5, Trabalho, 9.0
+joao_silva, Banco de Dados, Avaliação Prática, 7.5</pre>
+</div>
+
+    <form method="post" enctype="multipart/form-data" class="card p-4 border-0 bg-light">
+        {% csrf_token %}
+        <div class="mb-3">
+            <label for="arquivo_csv" class="form-label fw-bold">Selecione o arquivo CSV:</label>
+            <input type="file" name="arquivo_csv" id="arquivo_csv" accept=".csv" class="form-control" required>
+        </div>
+        <button type="submit" class="btn btn-success w-100 py-2 fw-bold">Enviar e Processar Notas</button>
+    </form>
+</div>
+{% endblock %}

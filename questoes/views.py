@@ -2,7 +2,7 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
-from .models import Questao, Questionario, Alternativa, TentativaQuestionario, RespostaQuestao
+from .models import Questao, Questionario, Alternativa, TentativaQuestionario, RespostaQuestao, QuestaoQuestionario
 from .forms import QuestaoForm, AlternativaFormSet
 from academico.models import Disciplina
 from django.utils import timezone
@@ -18,15 +18,12 @@ def eh_professor(user):
 # SEÇÃO 1: GERENCIAMENTO DE QUESTÕES (PROFESSOR)
 # ==========================================
 
-# 1. Listar Questões
 @login_required
 @user_passes_test(eh_professor)
 def listar_questoes(request):
-    # O professor vê apenas as questões criadas por ele
     questoes = Questao.objects.filter(criador=request.user).order_by('-data_criacao')
     return render(request, 'questoes/listar_questoes.html', {'questoes': questoes})
 
-# 2. Criar Questão
 @login_required
 @user_passes_test(eh_professor)
 def criar_questao(request):
@@ -49,7 +46,6 @@ def criar_questao(request):
         
     return render(request, 'questoes/form_questao.html', {'form': form, 'formset': formset})
 
-# 3. Editar Questão
 @login_required
 @user_passes_test(eh_professor)
 def editar_questao(request, pk):
@@ -69,7 +65,6 @@ def editar_questao(request, pk):
         
     return render(request, 'questoes/form_questao.html', {'form': form, 'formset': formset, 'questao': questao})
 
-# 4. Excluir Questão
 @login_required
 @user_passes_test(eh_professor)
 def excluir_questao(request, pk):
@@ -80,18 +75,39 @@ def excluir_questao(request, pk):
         return redirect('listar_questoes')
     return render(request, 'questoes/confirmar_exclusao_questao.html', {'questao': questao})
 
+@login_required
+@user_passes_test(eh_professor)
+def visualizar_resposta_aluno(request, questionario_pk, aluno_user_id):
+    questionario = get_object_or_404(Questionario, pk=questionario_pk, criador=request.user)
+    tentativa = get_object_or_404(TentativaQuestionario, questionario=questionario, aluno_id=aluno_user_id, finalizado=True)
+    
+    respostas_dict = {r.questao_id: r for r in tentativa.respostas.all()}
+    
+    questoes_com_respostas = []
+    for q in questionario.questoes.all():
+        alternativa_correta = q.alternativas.filter(correta=True).first() if q.tipo != 'DISSERTATIVA' else None
+        questoes_com_respostas.append({
+            'questao': q,
+            'resposta': respostas_dict.get(q.pk),
+            'alternativa_correta': alternativa_correta
+        })
+
+    return render(request, 'questoes/aluno_revisar_questionario.html', {
+        'questionario': questionario,
+        'tentativa': tentativa,
+        'questoes_com_respostas': questoes_com_respostas,
+        'visualizacao_professor': True # Opcional, para identificar que é modo professor
+    })
 
 # ==========================================
 # SEÇÃO 2: GERENCIAMENTO DE QUESTIONÁRIOS (PROFESSOR)
 # ==========================================
 
-# 1. Criar Questionário
 @login_required
 @user_passes_test(eh_professor)
 def criar_questionario(request):
     disciplinas = Disciplina.objects.filter(professor=request.user)
     
-    # Captura os parâmetros de filtro da URL (GET)
     param_disciplina = request.GET.get('disciplina', '')
     param_tema = request.GET.get('tema', '')
     param_subtema = request.GET.get('subtema', '')
@@ -100,7 +116,6 @@ def criar_questionario(request):
     questoes = []
     if param_disciplina:
         questoes = Questao.objects.filter(disciplina_id=param_disciplina, criador=request.user)
-        
         if param_tema:
             questoes = questoes.filter(tema__icontains=param_tema)
         if param_subtema:
@@ -121,15 +136,25 @@ def criar_questionario(request):
             messages.error(request, "Você deve selecionar ao menos uma questão para o questionário.")
             return redirect('criar_questionario')
 
-        # Cria o questionário
         questionario = Questionario.objects.create(
             titulo=titulo,
             disciplina_id=disciplina_id,
             criador=request.user
         )
 
-        # Adiciona as questões selecionadas
-        questionario.questoes.set(questoes_ids)
+        # Salva cada questão junto com sua nota específica informada no form
+        for q_id in questoes_ids:
+            nota_str = request.POST.get(f'nota_questao_{q_id}', '1.0')
+            try:
+                nota_val = float(nota_str)
+            except ValueError:
+                nota_val = 1.0
+            
+            QuestaoQuestionario.objects.create(
+                questionario=questionario,
+                questao_id=q_id,
+                nota=nota_val
+            )
 
         messages.success(request, "Questionário criado com sucesso!")
         return redirect('listar_questionarios')
@@ -143,7 +168,6 @@ def criar_questionario(request):
         'param_tipo': param_tipo,
     })
 
-# 2. Listar Questionários
 @login_required
 @user_passes_test(eh_professor)
 def listar_questionarios(request):
@@ -160,7 +184,6 @@ def listar_questionarios(request):
         'param_disciplina': disciplina_id,
     })
 
-# 3. Detalhe e Configuração de Aplicação do Questionário
 @login_required
 @user_passes_test(eh_professor)
 def detalhe_questionario(request, pk):
@@ -188,7 +211,17 @@ def detalhe_questionario(request, pk):
             
         questionario.save()
 
-        messages.success(request, "Configurações e atribuições do questionário salvas com sucesso!")
+        # SALVA AS NOTAS INDIVIDUAIS DE CADA QUESTÃO NO QUESTIONÁRIO
+        for qq in questionario.itens.all():
+            nota_str = request.POST.get(f'nota_questao_{qq.questao.id}')
+            if nota_str is not None:
+                try:
+                    qq.nota = float(nota_str.replace(',', '.'))
+                    qq.save()
+                except ValueError:
+                    pass
+
+        messages.success(request, "Configurações e notas das questões salvas com sucesso!")
         return redirect('detalhe_questionario', pk=questionario.pk)
 
     return render(request, 'questoes/detalhe_questionario.html', {
@@ -196,7 +229,6 @@ def detalhe_questionario(request, pk):
         'turmas': turmas
     })
 
-# 4. Excluir Questionário
 @login_required
 @user_passes_test(eh_professor)
 def excluir_questionario(request, pk):
@@ -207,7 +239,6 @@ def excluir_questionario(request, pk):
         return redirect('listar_questionarios')
     return render(request, 'questoes/confirmar_exclusao_questionario.html', {'questionario': questionario})
 
-# 5. Gerenciar Questionários Atribuídos
 @login_required
 @user_passes_test(eh_professor)
 def gerenciar_questionarios(request):
@@ -225,7 +256,6 @@ def gerenciar_questionarios(request):
         'param_disciplina': disciplina_id,
     })
 
-# 6. Fechar/Encerrar Questionário Imediatamente
 @login_required
 @user_passes_test(eh_professor)
 def fechar_questionario(request, pk):
@@ -236,7 +266,6 @@ def fechar_questionario(request, pk):
         messages.success(request, f"O questionário '{questionario.titulo}' foi encerrado com sucesso.")
     return redirect('listar_questionarios')
 
-# 7. Relatório de Notas do Questionário por Turma (Professor)
 @login_required
 @user_passes_test(eh_professor)
 def notas_questionario(request, pk):
@@ -280,7 +309,6 @@ def notas_questionario(request, pk):
         'dados_turmas': dados_turmas,
     })
 
-# 8. Liberar Nova Tentativa
 @login_required
 @user_passes_test(eh_professor)
 def liberar_tentativa_aluno(request, questionario_pk, aluno_user_id):
@@ -309,7 +337,6 @@ def liberar_tentativa_aluno(request, questionario_pk, aluno_user_id):
 def eh_aluno(user):
     return user.is_authenticated and getattr(user, 'tipo_usuario', None) == 'ALUNO'
 
-# 1. Listar Questionários para o Aluno
 @login_required
 @user_passes_test(eh_aluno)
 def listar_questionarios_aluno(request):
@@ -326,13 +353,13 @@ def listar_questionarios_aluno(request):
     for q in questionarios:
         q.tentativa_aluno = tentativas_dict.get(q.pk)
         q.total_questoes = q.questoes.count()
-        q.nota_maxima = float(q.total_questoes) * 2.5 if q.total_questoes > 0 else 10.0
+        # Exibe a nota máxima real calculada pela soma das questões
+        q.nota_maxima = q.nota_total
 
     return render(request, 'questoes/aluno_listar_questionarios.html', {
         'questionarios': questionarios,
     })
 
-# 2. Responder Questionário (Aluno)
 @login_required
 @user_passes_test(eh_aluno)
 def responder_questionario(request, pk):
@@ -374,14 +401,17 @@ def responder_questionario(request, pk):
             q.alternativas_embaralhadas = alternativas_list
 
     if request.method == 'POST':
-        acertos = 0
-        total_questoes = len(questoes_list)
-        
+        nota_obtida = 0.0
         total_infracoes_abas = int(request.POST.get('total_infracoes_abas', 0))
         
         tentativa.respostas.all().delete()
 
+        # Mapeia as notas definidas para cada questão neste questionário
+        mapa_notas = {item.questao_id: float(item.nota) for item in questionario.itens.all()}
+
         for q in questoes_list:
+            valor_questao = mapa_notas.get(q.id, 1.0)
+
             if q.tipo == 'DISSERTATIVA':
                 texto_resp = request.POST.get(f'dissertativa_{q.id}')
                 RespostaQuestao.objects.create(
@@ -396,7 +426,7 @@ def responder_questionario(request, pk):
                     alternativa = get_object_or_404(Alternativa, pk=alt_id)
                     correta = alternativa.correta
                     if correta:
-                        acertos += 1
+                        nota_obtida += valor_questao  # Soma o valor específico da questão correta
                     RespostaQuestao.objects.create(
                         tentativa=tentativa,
                         questao=q,
@@ -410,7 +440,7 @@ def responder_questionario(request, pk):
                         correta=False
                     )
 
-        nota_base = (acertos / total_questoes) * 10 if total_questoes > 0 else 0
+        nota_base = nota_obtida
         desconto = total_infracoes_abas * 0.2
         nota_final = max(0.0, nota_base - desconto)
 
@@ -431,7 +461,6 @@ def responder_questionario(request, pk):
         'tentativas_restantes': 2 - tentativa.tentativas_iniciadas,
     })
 
-# 3. Revisar Questionário Respondido (Aluno)
 @login_required
 @user_passes_test(eh_aluno)
 def revisar_questionario(request, pk):

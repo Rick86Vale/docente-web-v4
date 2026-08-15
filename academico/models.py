@@ -12,6 +12,10 @@ from django.contrib.auth.models import User
 # Obtém o modelo de usuário configurado no projeto
 User = get_user_model()
 
+# ==========================================
+# SEÇÃO 1: ESTRUTURA GERAL E INSTITUCIONAL
+# ==========================================
+
 # 1. Área de Conhecimento
 class AreaConhecimento(models.Model):
     nome = models.CharField(max_length=100)
@@ -114,7 +118,12 @@ class Turma(models.Model):
                     break
         super().save(*args, **kwargs)
 
-# 5. Aula
+
+# ==========================================
+# SEÇÃO 2: CONTEÚDO E RECURSOS DIDÁTICOS
+# ==========================================
+
+# 1. Aula
 class Aula(models.Model):
     disciplina = models.ForeignKey(
         Disciplina, 
@@ -145,7 +154,7 @@ class AulaLida(models.Model):
     class Meta:
         unique_together = ('aluno', 'aula')
     
-# 5.1 Recursos (Vídeos)
+# 2. Recursos (Vídeos)
 class Video(models.Model):
     aula = models.ForeignKey('Aula', related_name='videos', on_delete=models.CASCADE)
     titulo = models.CharField(max_length=200)
@@ -169,7 +178,7 @@ class Video(models.Model):
     def __str__(self):
         return self.titulo
     
-# 5.2 Recursos (PDF)
+# 3. Recursos (PDF)
 class PDF(models.Model):
     aula = models.ForeignKey('Aula', related_name='pdfs', on_delete=models.CASCADE)
     titulo = models.CharField(max_length=200)
@@ -178,7 +187,7 @@ class PDF(models.Model):
     def __str__(self):
         return self.titulo
 
-# 5.3 Recursos (Links Úteis)
+# 4. Recursos (Links Úteis)
 class LinkUtil(models.Model):
     aula = models.ForeignKey('Aula', related_name='links_uteis', on_delete=models.CASCADE)
     titulo = models.CharField(max_length=200)
@@ -187,7 +196,7 @@ class LinkUtil(models.Model):
     def __str__(self):
         return self.titulo
 
-# 5.4 Manual do Professor
+# 5. Manual do Professor
 class ComentarioContextual(models.Model):
     aula = models.ForeignKey(
         'Aula', 
@@ -217,14 +226,19 @@ class ComentarioContextual(models.Model):
     def __str__(self):
         return f"Nota de {self.professor.username} em [{self.identificador_ancora}]"
 
-# 6. Convite
+
+# ==========================================
+# SEÇÃO 3: USUÁRIOS, ACESSOS E PERFIS
+# ==========================================
+
+# 1. Convite
 class Convite(models.Model):
     email = models.EmailField(unique=True)
     token = models.CharField(max_length=64, unique=True)
     tipo_usuario = models.CharField(max_length=20, choices=[('PROFESSOR', 'Professor'), ('ALUNO', 'Aluno')])
     usado = models.BooleanField(default=False)
 
-# 7. Aluno
+# 2. Aluno
 class Aluno(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     # Mudamos o related_name para algo que NÃO existe em nenhum outro lugar
@@ -233,9 +247,13 @@ class Aluno(models.Model):
 
     def __str__(self):
         return self.user.get_full_name() or self.user.username
-    
 
-# 8. Tutoriais
+
+# ==========================================
+# SEÇÃO 4: FUNCIONALIDADES E SUPLEMENTOS
+# ==========================================
+
+# 1. Tutoriais
 class Tutorial(models.Model):
     titulo = models.CharField(max_length=200)
     slug = models.SlugField(unique=True, blank=True, null=True)
@@ -258,7 +276,7 @@ class Tutorial(models.Model):
     def __str__(self):
         return f"{self.titulo} - ({self.professor.username})"
 
-# 9. Avisos e Comunicações
+# 2. Avisos e Comunicações
 class Aviso(models.Model):
     turma = models.ForeignKey('academico.Turma', on_delete=models.CASCADE, related_name='avisos')
     titulo = models.CharField(max_length=200)
@@ -271,9 +289,7 @@ class Aviso(models.Model):
     class Meta:
         ordering = ['-fixado', '-data_criacao']
 
-
-
-
+# 3. Evento
 class Evento(models.Model):
     turma = models.ForeignKey(Turma, on_delete=models.CASCADE, related_name='eventos')
     titulo = models.CharField(max_length=100)
@@ -282,3 +298,20 @@ class Evento(models.Model):
 
     def __str__(self):
         return f"{self.titulo} - {self.data}"
+
+# 4. Notas Avulsas / Importadas por CSV
+class NotaAluno(models.Model):
+    aluno = models.ForeignKey(Aluno, on_delete=models.CASCADE, related_name='notas_avulsas')
+    disciplina = models.ForeignKey(Disciplina, on_delete=models.CASCADE, related_name='notas_disciplina', null=True, blank=True, verbose_name="Disciplina")
+    titulo = models.CharField(max_length=200, verbose_name="Título / Descrição da Nota")
+    nota = models.DecimalField(max_digits=5, decimal_places=2, verbose_name="Nota")
+    data_registro = models.DateTimeField(auto_now_add=True)
+    professor = models.ForeignKey(User, on_delete=models.CASCADE, verbose_name="Professor Responsável")
+
+    class Meta:
+        verbose_name = "Nota do Aluno"
+        verbose_name_plural = "Notas dos Alunos"
+        ordering = ['-data_registro']
+
+    def __str__(self):
+        return f"{self.aluno.user.username} - {self.disciplina} - {self.titulo}: {self.nota}"
