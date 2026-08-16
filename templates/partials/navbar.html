@@ -43,6 +43,16 @@
                         <li><a href="{% url 'listar_instituicoes' %}">Instituições</a></li>
                         <li><a href="{% url 'listar_areas' %}">Áreas</a></li>
                         <li><a href="{% url 'listar_disciplinas' %}">Disciplinas</a></li>
+                        
+                        <!-- Sub-lista com as disciplinas específicas do usuário -->
+                        {% if navbar_disciplinas %}
+                            <li><hr></li>
+                            {% for d in navbar_disciplinas %}
+                                <li><a href="{% url 'detalhes_disciplina' d.pk %}" style="padding-left: 20px; font-size: 0.95em;">↳ {{ d.nome }}</a></li>
+                            {% endfor %}
+                            <li><hr></li>
+                        {% endif %}
+
                         <li><a href="{% url 'listar_turmas' %}">Turmas</a></li>
                         <li><a href="{% url 'listar_alunos' %}">Alunos</a></li>
                         <li><hr></li>

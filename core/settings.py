@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     'academico',
     'indicadores',
     'questoes',
+    
 ]
 
 MIDDLEWARE = [
@@ -59,6 +60,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'usuarios.context_processors.user_role',
+                'usuarios.context_processors.disciplinas_navbar',
             ],
         },
     },

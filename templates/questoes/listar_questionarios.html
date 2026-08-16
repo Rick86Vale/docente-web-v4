@@ -16,6 +16,8 @@
         .card-box { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 20px; border: 1px solid #e0e0e0; }
         .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         .badge-turma { background-color: #e2e3e5; color: #383d41; font-size: 11px; padding: 2px 6px; border-radius: 4px; margin-right: 3px; display: inline-block; margin-top: 2px; }
+        .disciplina-section { margin-bottom: 30px; }
+        .disciplina-title { font-size: 1.25rem; font-weight: bold; color: #2c3e50; border-bottom: 2px solid #0d6efd; padding-bottom: 8px; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
     </style>
 </head>
 <body>
@@ -52,78 +54,82 @@
             </form>
         </div>
 
-        <!-- Lista de Questionários Unificada -->
-        <div>
-            {% for q in questionarios %}
-                <div class="card-box d-flex justify-content-between align-items-center">
-                    <div>
-                        <h4 class="text-primary mb-1">{{ q.titulo }}</h4>
-                        <p class="text-muted mb-2" style="font-size: 13px;">
-                            Disciplina: <strong>{{ q.disciplina.nome|default:"Geral" }}</strong> | 
-                            Questões: <span class="badge bg-secondary">{{ q.questoes.count }}</span> | 
-                            Criado em: {{ q.data_criacao|date:"d/m/Y H:i" }}
-                        </p>
+        <!-- Lista em Cascata por Disciplina -->
+        {% regroup questionarios by disciplina as lista_por_disciplina %}
 
-                        <!-- Informações de Atribuição (Turmas, Período e Status da Revisão) -->
-                        <div style="font-size: 12px;" class="text-secondary">
-                            <div><strong>Turmas:</strong> 
-                                {% if q.turmas.all %}
-                                    {% for turma in q.turmas.all %}
-                                        <span class="badge-turma">{{ turma.nome }}</span>
-                                    {% endfor %}
-                                {% else %}
-                                    <span class="fst-italic text-muted">Nenhuma turma atribuída</span>
-                                {% endif %}
+        {% for grupo in lista_por_disciplina %}
+            <div class="disciplina-section">
+                <div class="disciplina-title">
+                    📚 {{ grupo.grouper.nome|default:"Sem Disciplina Vinculada" }}
+                </div>
+                <div>
+                    {% for q in grupo.list %}
+                        <div class="card-box d-flex justify-content-between align-items-center">
+                            <div>
+                                <h4 class="text-primary mb-1">{{ q.titulo }}</h4>
+                                <p class="text-muted mb-2" style="font-size: 13px;">
+                                    Questões: <span class="badge bg-secondary">{{ q.questoes.count }}</span> | 
+                                    Criado em: {{ q.data_criacao|date:"d/m/Y H:i" }}
+                                </p>
+
+                                <!-- Informações de Atribuição -->
+                                <div style="font-size: 12px;" class="text-secondary">
+                                    <div><strong>Turmas:</strong> 
+                                        {% if q.turmas.all %}
+                                            {% for turma in q.turmas.all %}
+                                                <span class="badge-turma">{{ turma.nome }}</span>
+                                            {% endfor %}
+                                        {% else %}
+                                            <span class="fst-italic text-muted">Nenhuma turma atribuída</span>
+                                        {% endif %}
+                                    </div>
+                                    <div><strong>Período:</strong> 
+                                        {% if q.data_inicio and q.data_fim %}
+                                            {{ q.data_inicio|date:"d/m/Y H:i" }} até {{ q.data_fim|date:"d/m/Y H:i" }}
+                                            {% if q.esta_aberto %}
+                                                <span class="badge bg-success ms-1">Aberto</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary ms-1">Fechado/Aguardando</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="text-warning fst-italic">Não configurado</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="mt-1"><strong>Revisão para Alunos:</strong> 
+                                        {% if q.liberar_revisao %}
+                                            <span class="badge bg-success">Liberada</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Bloqueada</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
                             </div>
-                            <div><strong>Período:</strong> 
-                                {% if q.data_inicio and q.data_fim %}
-                                    {{ q.data_inicio|date:"d/m/Y H:i" }} até {{ q.data_fim|date:"d/m/Y H:i" }}
-                                    {% if q.esta_aberto %}
-                                        <span class="badge bg-success ms-1">Aberto</span>
-                                    {% else %}
-                                        <span class="badge bg-secondary ms-1">Fechado/Aguardando</span>
-                                    {% endif %}
-                                {% else %}
-                                    <span class="text-warning fst-italic">Não configurado</span>
+
+                            <div class="d-flex flex-column gap-2 text-end">
+                                <a href="{% url 'detalhe_questionario' q.pk %}" class="btn btn-sm btn-primary">Configurar / Visualizar</a>
+                                <a href="{% url 'notas_questionario' q.pk %}" class="btn btn-sm btn-info text-white">Ver Notas</a>
+                                
+                                {% if q.esta_aberto %}
+                                    <form action="{% url 'fechar_questionario' q.pk %}" method="post">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-warning w-100" onclick="return confirm('Deseja realmente encerrar este questionário agora?');">Desativar</button>
+                                    </form>
                                 {% endif %}
-                            </div>
-                            <div class="mt-1"><strong>Revisão para Alunos:</strong> 
-                                {% if q.liberar_revisao %}
-                                    <span class="badge bg-success">Liberada</span>
-                                {% else %}
-                                    <span class="badge bg-secondary">Bloqueada</span>
-                                {% endif %}
+
+                                <form action="{% url 'excluir_questionario' q.pk %}" method="post">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-danger w-100" onclick="return confirm('Tem certeza que deseja excluir este questionário?');">Excluir</button>
+                                </form>
                             </div>
                         </div>
-                    </div>
-
-                    <div class="d-flex flex-column gap-2 text-end">
-                        <a href="{% url 'detalhe_questionario' q.pk %}" class="btn btn-sm btn-primary">Configurar / Visualizar</a>
-
-                        <!-- Botão para Relatório de Notas -->
-                        <a href="{% url 'notas_questionario' q.pk %}" class="btn btn-sm btn-info text-white">Ver Notas</a>
-                        
-                        <!-- Botão Desativar aparece apenas se o questionário estiver aberto -->
-                        {% if q.esta_aberto %}
-                            <form action="{% url 'fechar_questionario' q.pk %}" method="post">
-                                {% csrf_token %}
-                                <button type="submit" class="btn btn-sm btn-warning w-100" onclick="return confirm('Deseja realmente encerrar este questionário agora?');">Desativar</button>
-                            </form>
-                        {% endif %}
-
-                        <!-- Botão de Excluir com Confirmação -->
-                        <form action="{% url 'excluir_questionario' q.pk %}" method="post">
-                            {% csrf_token %}
-                            <button type="submit" class="btn btn-sm btn-danger w-100" onclick="return confirm('Tem certeza que deseja excluir este questionário?');">Excluir</button>
-                        </form>
-                    </div>
+                    {% endfor %}
                 </div>
-            {% empty %}
-                <div class="card-box text-center text-muted py-5">
-                    Nenhum questionário cadastrado.
-                </div>
-            {% endfor %}
-        </div>
+            </div>
+        {% empty %}
+            <div class="card-box text-center text-muted py-5">
+                Nenhum questionário cadastrado.
+            </div>
+        {% endfor %}
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
