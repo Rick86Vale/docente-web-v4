@@ -50,7 +50,7 @@
                 </div>
 
                 <div class="alert alert-info py-2 mb-0" style="font-size: 13px;">
-                    ℹ️ <strong>Regra do Quiz:</strong> Você deve selecionar obrigatoriamente <strong>exatamente 3 ou 5 questões</strong> para compor este quiz.
+                    ℹ️ <strong>Regra do Quiz:</strong> Selecione as questões que deseja integrar a esta aula. Não há limite fixo de quantidade.
                 </div>
             </div>
 
@@ -128,10 +128,11 @@
                 let selecionadas = document.querySelectorAll('.checkbox-questao:checked').length;
                 contadorBadge.textContent = `${selecionadas} selecionada(s)`;
                 
-                if (selecionadas === 3 || selecionadas === 5) {
+                // Mantém o badge verde sempre que houver pelo menos 1 questão selecionada
+                if (selecionadas > 0) {
                     contadorBadge.className = "badge bg-success fs-6";
                 } else {
-                    contadorBadge.className = "badge bg-danger fs-6";
+                    contadorBadge.className = "badge bg-secondary fs-6";
                 }
             }
 
@@ -143,9 +144,9 @@
 
             form.addEventListener('submit', function(e) {
                 let selecionadas = document.querySelectorAll('.checkbox-questao:checked').length;
-                if (selecionadas !== 3 && selecionadas !== 5) {
+                if (selecionadas === 0) {
                     e.preventDefault();
-                    alert('Atenção: O quiz precisa ter exatamente 3 ou 5 questões selecionadas!');
+                    alert('Atenção: O quiz precisa ter pelo menos 1 questão selecionada!');
                 }
             });
         });

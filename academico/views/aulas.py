@@ -5,7 +5,7 @@
 
 import json, os, io
 import logging
-from django.shortcuts import render, get_object_or_404, redirect
+from django.shortcuts import render, get_object_or_404, render, redirect
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
@@ -16,12 +16,16 @@ from django.db import transaction
 from django.views.decorators.http import require_POST
 from django.views.decorators.csrf import csrf_exempt
 from academico.utils.gerador_slides import criar_apresentacao
-
+from academico.models import Disciplina
 # Seus modelos e formulários
 from academico.models import Disciplina, Aula, Video, PDF, LinkUtil, Aluno, AulaLida
 
 from ..forms import AulaForm, VideoFormSet, PDFFormSet, LinkUtilFormSet
 from ..models import Disciplina, Aula, Video, PDF, LinkUtil, Aluno, AulaLida, ComentarioContextual
+
+
+
+
 
 # Configuração de Logger
 logger = logging.getLogger(__name__)
@@ -308,6 +312,27 @@ def gerenciar_links(request, aula_id):
         'aula': aula,
         'formset': formset
     })
+
+
+# Quiz 
+def verificar_quizzes_disciplina(request, disciplina_id):
+    disciplina = get_object_or_404(Disciplina, pk=disciplina_id)
+    
+    aulas_com_status = []
+    for aula in disciplina.aulas.all():
+        tem_quiz = aula.quizzes.exists()
+        aulas_com_status.append({
+            'aula': aula,
+            'tem_quiz': tem_quiz
+        })
+
+    context = {
+        'disciplina': disciplina,
+        'aulas_com_status': aulas_com_status,
+    }
+    return render(request, 'academico/aulas/verificar_quizzes.html', context)
+
+
 # --- Reordenação de Aulas ---
 
 @login_required

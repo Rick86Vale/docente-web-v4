@@ -511,9 +511,7 @@ def configurar_quiz(request, aula_id):
         titulo = request.POST.get('titulo')
         questoes_ids = request.POST.getlist('questoes_selecionadas')
 
-        if len(questoes_ids) not in [3, 5]:
-            messages.error(request, "O quiz deve conter exatamente 3 ou 5 questões.")
-            return redirect('configurar_quiz', aula_id=aula.pk)
+        # REMOVIDO AQUI: A restrição de [3, 5] questões foi retirada para aceitar qualquer quantidade.
 
         quiz.titulo = titulo
         quiz.save()
@@ -527,7 +525,6 @@ def configurar_quiz(request, aula_id):
         'quiz': quiz,
         'questoes_disponiveis': questoes_disponiveis
     })
-
 
 # ==========================================
 # SEÇÃO 4: QUIZ
@@ -627,3 +624,14 @@ def quiz_feedback(request, quiz_pk):
         'correta': dados['correta'],
         'alternativa_correta': questao.alternativas.filter(correta=True).first()
     })
+
+
+@login_required
+@user_passes_test(eh_professor)
+def excluir_quiz(request, quiz_pk):
+    quiz = get_object_or_404(QuizCapitulo, pk=quiz_pk)
+    disciplina_id = quiz.aula.disciplina.pk
+    if request.method == 'POST':
+        quiz.delete()
+        messages.success(request, "Quiz removido com sucesso!")
+    return redirect('verificar_quizzes_disciplina', disciplina_id=disciplina_id)

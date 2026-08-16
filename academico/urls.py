@@ -99,6 +99,9 @@ urlpatterns = [
     # 10. Criação de Slides
     path('aula/<int:aula_id>/baixar-slides/', aulas.baixar_slides, name='baixar_slides'),
     path('aula/<int:aula_id>/editar-slide/', aulas.editar_conteudo_slide, name='editar_conteudo_slide'),
+
+    path('disciplina/<int:disciplina_id>/verificar-quizzes/', aulas.verificar_quizzes_disciplina, name='verificar_quizzes_disciplina'),
+
 ]
 
 urlpatterns += [
