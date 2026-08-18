@@ -47,6 +47,7 @@ urlpatterns = [
     path('disciplina/<int:disciplina_id>/aula/nova/', aulas.criar_aula, name='criar_aula'),
     path('aula/<int:pk>/editar/', aulas.editar_aula, name='editar_aula'),
     path('aula/<int:aula_id>/alternar-publicacao/', aulas.alternar_publicacao, name='alternar_publicacao'),
+    path('aula/<int:aula_id>/alternar-sempre-ultima/', aulas.alternar_sempre_ultima, name='alternar_sempre_ultima'), # sempre última
     path('aula/<int:aula_id>/', aulas.visualizar_aula, name='visualizar_aula'),
     path('aula/selecionar-disciplina/', aulas.selecionar_disciplina_para_aula, name='selecionar_disciplina_para_aula'),
     path('aula/<int:pk>/excluir/', aulas.excluir_aula, name='excluir_aula'),
@@ -101,6 +102,8 @@ urlpatterns = [
     path('aula/<int:aula_id>/editar-slide/', aulas.editar_conteudo_slide, name='editar_conteudo_slide'),
 
     path('disciplina/<int:disciplina_id>/verificar-quizzes/', aulas.verificar_quizzes_disciplina, name='verificar_quizzes_disciplina'),
+
+    
 
 ]
 

@@ -50,11 +50,12 @@ class DisciplinaForm(forms.ModelForm):
 class AulaForm(forms.ModelForm):
     class Meta:
         model = Aula
-        fields = ['titulo', 'conteudo']
+        fields = ['titulo', 'conteudo', 'publicado', 'sempre_ultima']
         widgets = {
             'titulo': forms.TextInput(attrs={'class': 'form-control', 'style': 'width: 100%; padding: 10px;'}),
             'conteudo': forms.Textarea(attrs={'class': 'form-control', 'style': 'width: 100%; height: 400px; font-family: monospace;', 'placeholder': 'Escreva o conteúdo da aula em Markdown...'}),
         }
+
 
 # --- 6. EVENTOS (AGENDA) ---
 class EventoForm(forms.ModelForm):

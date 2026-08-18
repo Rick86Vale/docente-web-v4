@@ -53,13 +53,18 @@ def criar_aula(request, disciplina_id):
         if form.is_valid():
             aula = form.save(commit=False)
             aula.disciplina = disciplina
-            aula.ordem = Aula.objects.filter(disciplina=disciplina).count() + 1
+            
+            # Se não marcou como sempre_ultima, define temporariamente no fim
+            if not aula.sempre_ultima:
+                max_ordem = Aula.objects.filter(disciplina=disciplina).aggregate(models.Max('ordem'))['ordem__max'] or 0
+                aula.ordem = max_ordem + 1
+                
             aula.save()
-            # Em criar_aula, após salvar a aula:
             return redirect('menu_recursos', aula_id=aula.pk)
     else:
         form = AulaForm()
     return render(request, 'academico/aulas/criar_aula.html', {'form': form, 'disciplina': disciplina})
+
 
 # 3. Excluir Aula
 @login_required
@@ -349,21 +354,26 @@ def reordenar_aulas_salvar(request, pk):
         try:
             data = json.loads(request.body)
             with transaction.atomic():
-                # Deslocamento para evitar conflito de UNIQUE constraint
+                # 1. Primeiro, reseta ordens para evitar conflitos de UNIQUE constraint
                 Aula.objects.filter(disciplina_id=pk).update(ordem=models.F('ordem') + 10000)
                 
-                # Aplicar nova ordem
+                # 2. Aplica a nova ordem enviada
                 for item in data['ordem']:
-                    Aula.objects.filter(pk=item['id']).update(ordem=item['nova_ordem'])
+                    aula = Aula.objects.get(pk=item['id'])
+                    aula.ordem = item['nova_ordem']
+                    aula.save()
             
-            return JsonResponse({
-                'status': 'success', 
-                'redirect_url': reverse('reordenar_confirmacao', args=[pk])
-            })
+            # 3. Regra de Negócio: Garante que a aula marcada como 'sempre_ultima' receba a maior ordem
+            disciplina = get_object_or_404(Disciplina, pk=pk)
+            ultima_fixa = disciplina.aulas.filter(sempre_ultima=True).first()
+            if ultima_fixa:
+                max_ordem = disciplina.aulas.exclude(pk=ultima_fixa.pk).aggregate(models.Max('ordem'))['ordem__max'] or 0
+                ultima_fixa.ordem = max_ordem + 1
+                ultima_fixa.save()
+            
+            return JsonResponse({'status': 'success', 'redirect_url': reverse('reordenar_confirmacao', args=[pk])})
         except Exception as e:
-            logger.error(f"Erro ao salvar reordenação: {e}")
             return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
-    return JsonResponse({'status': 'error', 'message': 'Método inválido'}, status=400)
 
 @login_required
 def reordenar_confirmacao(request, pk):
@@ -440,3 +450,20 @@ def excluir_comentario_contextual(request, comentario_pk):
         return redirect('visualizar_aula', aula_id=aula_pk)
     
     raise PermissionDenied("Acesso negado.")
+
+
+@login_required
+@require_POST
+def alternar_sempre_ultima(request, aula_id):
+    aula = get_object_or_404(Aula, pk=aula_id)
+    if request.user == aula.disciplina.professor or request.user.is_staff:
+        novo_status = not aula.sempre_ultima
+        if novo_status:
+            Aula.objects.filter(disciplina=aula.disciplina).update(sempre_ultima=False)
+            aula.sempre_ultima = True
+            aula.save()
+        else:
+            aula.sempre_ultima = False
+            aula.save()
+            
+    return redirect('gerenciar_aulas', disciplina_id=aula.disciplina.id)

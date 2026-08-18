@@ -9,6 +9,7 @@ from django import forms
 from django.contrib.auth.models import User
 
 
+
 # Obtém o modelo de usuário configurado no projeto
 User = get_user_model()
 
@@ -135,15 +136,45 @@ class Aula(models.Model):
     conteudo = models.TextField(verbose_name="Conteúdo da Aula")
     data_criacao = models.DateTimeField(auto_now_add=True, verbose_name="Data de Criação")
     ordem = models.PositiveIntegerField(default=1, verbose_name="Ordem da Aula")
+    
+    # Campo de Publicação
+    publicado = models.BooleanField(default=False, verbose_name="Publicado")
+    
+    # Campo para fixar como última aula
+    sempre_ultima = models.BooleanField(
+        default=False, 
+        verbose_name="Manter sempre como última aula",
+        help_text="Se marcado, esta aula ficará sempre no final da lista."
+    )
 
     class Meta:
         ordering = ['ordem']
         unique_together = ['disciplina', 'ordem']
-    
-    publicado = models.BooleanField(default=False, verbose_name="Publicado")
 
-    def __str__(self):
-        return f"{self.titulo} ({'Público' if self.publicado else 'Rascunho'})"
+    def save(self, *args, **kwargs):
+        # 1. Se esta aula está sendo marcada como sempre_ultima, desmarca as outras
+        if self.sempre_ultima:
+            Aula.objects.filter(disciplina=self.disciplina).exclude(pk=self.pk).update(sempre_ultima=False)
+        
+        # Se for uma aula NOVA (ainda sem pk), vamos garantir que ela entre antes da "sempre_ultima" se ela existir
+        if not self.pk and not self.sempre_ultima:
+            ultima_fixa = Aula.objects.filter(disciplina=self.disciplina, sempre_ultima=True).first()
+            if ultima_fixa:
+                # Pega a ordem que a aula fixa tinha e atribui à nova aula
+                self.ordem = ultima_fixa.ordem
+                # Incrementa a ordem da aula fixa para que ela continue sendo a última
+                ultima_fixa.ordem += 1
+                ultima_fixa.save(update_fields=['ordem'])
+
+        super().save(*args, **kwargs)
+        
+        # 2. Garante que se esta aula é a "sempre_ultima", ela fique rigorosamente no final
+        if self.sempre_ultima:
+            max_ordem = Aula.objects.filter(disciplina=self.disciplina).exclude(pk=self.pk).aggregate(models.Max('ordem'))['ordem__max'] or 0
+            if self.ordem <= max_ordem:
+                self.ordem = max_ordem + 1
+                Aula.objects.filter(pk=self.pk).update(ordem=self.ordem)
+                
     
 class AulaLida(models.Model):
     # Use 'Aluno' e 'Aula' como strings para o Django resolver depois

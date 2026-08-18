@@ -1,3 +1,4 @@
+<!-- path: templates/academico/aulas/gerenciar_aulas.html -->
 {% extends 'base.html' %}
 {% block content %}
 <div class="header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
@@ -20,14 +21,32 @@
 
 <div id="lista-aulas" style="display: flex; flex-direction: column; gap: 12px;">
     {% for aula in aulas %}
-    <div class="aula-card" data-id="{{ aula.pk }}" style="padding: 15px; border: 1px solid #ddd; background: #fff; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+    <div class="aula-card" data-id="{{ aula.pk }}" style="padding: 15px; border: 1px solid {% if aula.sempre_ultima %}#ffc107{% else %}#ddd{% endif %}; background: {% if aula.sempre_ultima %}#fffdf8{% else %}#fff{% endif %}; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
         
         <div style="display: flex; align-items: center; gap: 15px;">
             <span style="background: #eee; padding: 5px 10px; border-radius: 4px; font-weight: bold; color: #555;">{{ aula.ordem }}</span>
-            <span style="font-weight: 500; font-size: 1.1em;">{{ aula.titulo }}</span>
+            <div style="display: flex; flex-direction: column;">
+                <span style="font-weight: 500; font-size: 1.1em;">{{ aula.titulo }}</span>
+                {% if aula.sempre_ultima %}
+                    <span style="font-size: 0.75em; color: #856404; font-weight: bold; margin-top: 2px;">
+                        <i class="fas fa-anchor"></i> Fixada como Última Aula
+                    </span>
+                {% endif %}
+            </div>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 20px;">
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <!-- Checkbox Interativo para Definir como Sempre Última -->
+            <form action="{% url 'alternar_sempre_ultima' aula.pk %}" method="post" style="display: flex; align-items: center;">
+                {% csrf_token %}
+                <div class="form-check form-switch" style="cursor: pointer; display: flex; align-items: center; gap: 8px; background: #f8f9fa; padding: 6px 12px; border-radius: 6px; border: 1px solid #dee2e6;">
+                    <input class="form-check-input" type="checkbox" role="switch" id="sempreUltima{{ aula.pk }}" {% if aula.sempre_ultima %}checked{% endif %} onchange="this.form.submit()" style="cursor: pointer; width: 2.2em; height: 1.1em;" title="Marcar para manter sempre como última aula">
+                    <label class="form-check-label" for="sempreUltima{{ aula.pk }}" style="font-size: 0.85em; font-weight: 600; color: #495057; cursor: pointer; user-select: none;">
+                        {% if aula.sempre_ultima %}Fixada como Última{% else %}Manter por Último{% endif %}
+                    </label>
+                </div>
+            </form>
+
             <form action="{% url 'alternar_publicacao' aula.pk %}" method="post">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-sm {% if aula.publicado %}btn-success{% else %}btn-warning{% endif %}">
