@@ -10,6 +10,11 @@ urlpatterns = [
     path('criar/', views.criar_questao, name='criar_questao'),
     path('editar/<int:pk>/', views.editar_questao, name='editar_questao'),
     path('excluir/<int:pk>/', views.excluir_questao, name='excluir_questao'),
+    path('dashboard/', views.dashboard_questoes, name='dashboard_questoes'),
+    #importação e exportação
+    path('importar-csv/', views.importar_questoes_csv, name='importar_questoes_csv'),
+    path('exportar-csv/', views.exportar_questoes_csv, name='exportar_questoes_csv'),
+
 
     # ==========================================
     # SEÇÃO 2: GERENCIAMENTO DE QUESTIONÁRIOS (PROFESSOR)

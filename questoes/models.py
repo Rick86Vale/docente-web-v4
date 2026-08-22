@@ -53,6 +53,18 @@ class Questao(models.Model):
         choices=TIPO_CHOICES, 
         verbose_name="Tipo de Questão"
     )
+
+    banca = models.CharField(
+        max_length=100, 
+        blank=True, 
+        null=True, 
+        verbose_name="Banca (Opcional)"
+    )
+    autoral = models.BooleanField(
+        default=False, 
+        verbose_name="Questão Autoral"
+    )
+
     enunciado = models.TextField(verbose_name="Enunciado da Questão")
     
     imagem = models.ImageField(

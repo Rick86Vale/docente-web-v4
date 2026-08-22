@@ -396,13 +396,12 @@
                 </div>
             {% endif %}
             <div class="actions" style="margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
-                <a href="{% url 'criar_aula' disciplina.pk %}" class="btn btn-primary">Nova Aula</a>
-                <a href="{% url 'gerenciar_aulas' disciplina.pk %}" class="btn btn-info">Gerenciar</a>
-                <a href="{% url 'editar_aula' aula.pk %}" class="btn btn-primary">Editar</a>
-                
-                <a href="{% url 'menu_recursos' aula.pk %}" class="btn btn-secondary">Recursos</a>
+                <a href="{% url 'criar_aula' disciplina.pk %}" class="btn btn-primary">➕ Nova Aula </a>
+                <a href="{% url 'editar_aula' aula.pk %}" class="btn btn-primary">✏️ Editar Esta Aula </a>
+                <a href="{% url 'gerenciar_aulas' disciplina.pk %}" class="btn btn-info"> Gerenciar Aulas</a>
+                <a href="{% url 'menu_recursos' aula.pk %}" class="btn btn-secondary">📁 Gerenciar Recursos</a>
                 <a href="{% url 'editar_conteudo_slide' aula.pk %}" class="btn btn-info">
-                    <i class="fas fa-file-powerpoint"></i> Gerar Slides (Editar)
+                    <i class="fas fa-file-powerpoint"></i> Gerar/Editar Slides 
                 </a>
 
                 <!-- ALTERAÇÃO: BOTÃO DO QUIZ COM INDICADOR VISUAL DINÂMICO -->
@@ -415,7 +414,7 @@
                 <form action="{% url 'alternar_publicacao' aula.pk %}" method="post" style="display: inline;">
                     {% csrf_token %}
                     <button type="submit" class="btn {% if aula.publicado %}btn-warning{% else %}btn-success{% endif %}">
-                        {% if aula.publicado %}Ocultar{% else %}Publicar{% endif %}
+                        {% if aula.publicado %}Ocultar{% else %}🌐 Publicar Aula{% endif %}
                     </button>
                 </form>
             </div>

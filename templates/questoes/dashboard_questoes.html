@@ -1,0 +1,350 @@
+<!-- Path: templates/questoes/dashboard_questoes.html -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Questões | Sistema Acadêmico</title>
+    
+    <!-- Bootstrap CSS v5.3 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome para Ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Estilos globais -->
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <link rel="stylesheet" href="{% static 'css/buttons.css' %}">
+
+    <style>
+        body {
+            background-color: #f8f9fa;
+            color: #212529;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            padding-bottom: 60px;
+        }
+
+        .main-container {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 15px;
+        }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 25px;
+        }
+
+        .page-title {
+            font-weight: 700;
+            color: #2b3035;
+            font-size: 1.8rem;
+            margin: 0;
+        }
+
+        /* Cartões de Estatísticas */
+        .stat-card {
+            background: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            padding: 20px;
+            border: 1px solid #eef0f2;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .stat-icon {
+            width: 55px;
+            height: 55px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .stat-info h3 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin: 0;
+            color: #1e293b;
+        }
+
+        .stat-info p {
+            margin: 0;
+            color: #64748b;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        /* Cards de Tabelas de Dados */
+        .dashboard-card {
+            background: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            border: 1px solid #eef0f2;
+            margin-bottom: 25px;
+            overflow: hidden;
+        }
+
+        .dashboard-card-header {
+            background: linear-gradient(135deg, #343a40 0%, #212529 100%);
+            color: #ffffff;
+            padding: 15px 20px;
+            font-weight: 600;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .dashboard-card-body {
+            padding: 20px;
+        }
+
+        .filter-card {
+            background: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            margin-bottom: 25px;
+            border: 1px solid #eef0f2;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar do Sistema -->
+    {% include 'partials/navbar.html' %}
+
+    <div class="main-container">
+        
+        <div class="page-header">
+            <h2 class="page-title">
+                <i class="fas fa-chart-pie text-primary me-2"></i> Dashboard de Questões
+            </h2>
+            <a href="{% url 'listar_questoes' %}" class="btn btn-outline-secondary btn-sm px-3">
+                <i class="fas fa-arrow-left me-1"></i> Voltar à Listagem
+            </a>
+        </div>
+
+        <!-- Filtro de Disciplina para Temas e Subtemas -->
+        <div class="filter-card mb-4">
+            <form method="get" class="row align-items-center g-3">
+                <div class="col-md-8">
+                    <label for="disciplina" class="form-label fw-bold small text-uppercase">Filtrar por Disciplina (para ver Temas e Subtemas)</label>
+                    <select name="disciplina" id="disciplina" class="form-select" onchange="this.form.submit()">
+                        <option value="">Selecione uma disciplina...</option>
+                        {% for d in disciplinas %}
+                            <option value="{{ d.pk }}" {% if disciplina_id == d.pk|stringformat:"s" %}selected{% endif %}>
+                                {{ d.nome }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4 d-flex align-items-end" style="padding-top: 24px;">
+                    {% if disciplina_id %}
+                        <a href="{% url 'dashboard_questoes' %}" class="btn btn-outline-danger btn-sm w-100">
+                            <i class="fas fa-undo me-1"></i> Limpar Filtro
+                        </a>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+
+        <!-- Cards de Visão Geral -->
+        <div class="row g-4 mb-4">
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-icon bg-primary-subtle text-primary">
+                        <i class="fas fa-question-circle"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3>{{ total_questoes }}</h3>
+                        <p>Total de Questões</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-icon bg-success-subtle text-success">
+                        <i class="fas fa-user-check"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3>{{ total_autoriais }}</h3>
+                        <p>Questões Autoriais</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="stat-card">
+                    <div class="stat-icon bg-warning-subtle text-warning">
+                        <i class="fas fa-building"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3>{{ total_bancas }}</h3>
+                        <p>Com Banca Definida</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seções Detalhadas (Gerais) -->
+        <div class="row">
+            <!-- Por Disciplina -->
+            <div class="col-md-6">
+                <div class="dashboard-card">
+                    <div class="dashboard-card-header">
+                        <i class="fas fa-book"></i> Quantitativo por Disciplina
+                    </div>
+                    <div class="dashboard-card-body">
+                        {% if por_disciplina %}
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Disciplina</th>
+                                            <th class="text-end">Quantidade</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for item in por_disciplina %}
+                                            <tr>
+                                                <td class="fw-semibold">{{ item.disciplina__nome }}</td>
+                                                <td class="text-end"><span class="badge bg-primary rounded-pill">{{ item.total }}</span></td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="text-muted text-center my-3">Nenhum dado encontrado.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Por Banca -->
+            <div class="col-md-6">
+                <div class="dashboard-card">
+                    <div class="dashboard-card-header">
+                        <i class="fas fa-landmark"></i> Quantitativo por Banca
+                    </div>
+                    <div class="dashboard-card-body">
+                        {% if por_banca %}
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Banca Organizadora</th>
+                                            <th class="text-end">Quantidade</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for item in por_banca %}
+                                            <tr>
+                                                <td class="fw-semibold">{{ item.banca }}</td>
+                                                <td class="text-end"><span class="badge bg-warning text-dark rounded-pill">{{ item.total }}</span></td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="text-muted text-center my-3">Nenhuma banca registrada (questões predominantemente autoriais).</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Seções Condicionais (Apenas quando a disciplina estiver selecionada) -->
+        {% if disciplina_id %}
+            <div class="row">
+                <!-- Por Tema -->
+                <div class="col-md-6">
+                    <div class="dashboard-card">
+                        <div class="dashboard-card-header">
+                            <i class="fas fa-tags"></i> Temas da Disciplina
+                        </div>
+                        <div class="dashboard-card-body">
+                            {% if por_tema %}
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Tema</th>
+                                                <th class="text-end">Quantidade</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for item in por_tema %}
+                                                <tr>
+                                                    <td class="fw-semibold">{{ item.tema }}</td>
+                                                    <td class="text-end"><span class="badge bg-secondary rounded-pill">{{ item.total }}</span></td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% else %}
+                                <p class="text-muted text-center my-3">Nenhum tema cadastrado para esta disciplina.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Por Subtema -->
+                <div class="col-md-6">
+                    <div class="dashboard-card">
+                        <div class="dashboard-card-header">
+                            <i class="fas fa-tag"></i> Subtemas da Disciplina
+                        </div>
+                        <div class="dashboard-card-body">
+                            {% if por_subtema %}
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Subtema</th>
+                                                <th class="text-end">Quantidade</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for item in por_subtema %}
+                                                <tr>
+                                                    <td class="fw-semibold">{{ item.subtema }}</td>
+                                                    <td class="text-end"><span class="badge bg-secondary rounded-pill">{{ item.total }}</span></td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% else %}
+                                <p class="text-muted text-center my-3">Nenhum subtema cadastrado para esta disciplina.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="alert alert-secondary text-center p-4 border shadow-sm rounded-3">
+                <i class="fas fa-info-circle fa-2x mb-2 text-primary"></i>
+                <h5 class="fw-bold">Detalhamento por Temas e Subtemas Oculto</h5>
+                <p class="text-muted mb-0">Selecione uma disciplina específica no filtro acima para visualizar o panorama detalhado de seus temas e subtemas.</p>
+            </div>
+        {% endif %}
+
+    </div>
+
+    <!-- Bootstrap JS Bundle v5 -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

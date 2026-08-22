@@ -13,21 +13,133 @@ from django.utils import timezone
 
 import random
 
+import csv
+from django.http import HttpResponse
+from io import TextIOWrapper
+from django.db.models import Count
 
 def eh_professor(user):
     return user.is_authenticated and (user.is_staff or getattr(user, 'tipo_usuario', None) == 'PROFESSOR')
 
 
-# ==========================================
-# SEÇÃO 1: GERENCIAMENTO DE QUESTÕES (PROFESSOR)
-# ==========================================
+@login_required
+@user_passes_test(eh_professor)
+def exportar_questoes_csv(request):
+    # Filtra as questões do professor
+    questoes = Questao.objects.filter(criador=request.user).prefetch_related('alternativas')
+    
+    # Cria a resposta HTTP com o tipo de conteúdo CSV
+    response = HttpResponse(content_type='text/csv; charset=utf-8-sig')
+    response['Content-Disposition'] = 'attachment; filename="minhas_questoes.csv"'
+    
+    writer = csv.writer(response, delimiter=';')
+    
+    # Cabeçalhos
+    writer.writerow([
+        'enunciado', 'tipo', 'banca', 'autoral', 'tema', 'subtema', 'gabarito',
+        'alt1', 'correta1', 'alt2', 'correta2', 'alt3', 'correta3', 'alt4', 'correta4', 'alt5', 'correta5'
+    ])
+    
+    for q in questoes:
+        alternativas = list(q.alternativas.all())
+        # Preenche dados básicos
+        row = [
+            q.enunciado, q.tipo, q.banca or '', q.autoral, q.tema or '', 
+            q.subtema or '', q.gabarito or ''
+        ]
+        
+        # Preenche alternativas (limite de 5 conforme seu modelo)
+        for i in range(5):
+            if i < len(alternativas):
+                row.append(alternativas[i].texto)
+                row.append(str(alternativas[i].correta).lower())
+            else:
+                row.append('') # alt vazia
+                row.append('') # correta vazia
+        
+        writer.writerow(row)
+        
+    return response
 
 @login_required
 @user_passes_test(eh_professor)
-def listar_questoes(request):
-    questoes = Questao.objects.filter(criador=request.user).order_by('-data_criacao')
-    return render(request, 'questoes/listar_questoes.html', {'questoes': questoes})
+def dashboard_questoes(request):
+    disciplinas = Disciplina.objects.filter(professor=request.user)
+    disciplina_id = request.GET.get('disciplina')
+    
+    # Inicia a queryset base do professor
+    questoes = Questao.objects.filter(criador=request.user)
+    
+    # Filtro opcional
+    if disciplina_id:
+        questoes = questoes.filter(disciplina_id=disciplina_id)
 
+    # Agregações
+    total_questoes = questoes.count()
+    total_autoriais = questoes.filter(autoral=True).count()
+    total_bancas = questoes.exclude(banca__isnull=True).exclude(banca="").count()
+
+    por_disciplina = questoes.values('disciplina__nome').annotate(total=Count('id')).order_by('-total')
+    por_banca = questoes.exclude(banca__isnull=True).exclude(banca="").values('banca').annotate(total=Count('id')).order_by('-total')
+    
+    # Só calcula tema/subtema se houver uma disciplina selecionada
+    por_tema = []
+    por_subtema = []
+    if disciplina_id:
+        por_tema = questoes.exclude(tema__isnull=True).exclude(tema="").values('tema').annotate(total=Count('id')).order_by('-total')
+        por_subtema = questoes.exclude(subtema__isnull=True).exclude(subtema="").values('subtema').annotate(total=Count('id')).order_by('-total')
+
+    return render(request, 'questoes/dashboard_questoes.html', {
+        'total_questoes': total_questoes,
+        'total_autoriais': total_autoriais,
+        'total_bancas': total_bancas,
+        'por_disciplina': por_disciplina,
+        'por_tema': por_tema,
+        'por_subtema': por_subtema,
+        'por_banca': por_banca,
+        'disciplinas': disciplinas,
+        'disciplina_id': disciplina_id,
+    })
+
+# ==========================================
+# SEÇÃO 1: GERENCIAMENTO DE QUESTÕES (PROFESSOR)
+# ==========================================
+#1.1 Listar questoes
+@login_required
+@user_passes_test(eh_professor)
+def listar_questoes(request):
+    # Recupera todas as disciplinas do professor logado para popular o select de filtro
+    disciplinas = Disciplina.objects.filter(professor=request.user)
+    
+    # Captura os parâmetros de filtro da URL (GET)
+    param_disciplina = request.GET.get('disciplina', '')
+    param_tema = request.GET.get('tema', '')
+    param_subtema = request.GET.get('subtema', '')
+    param_tipo = request.GET.get('tipo', '')
+
+    # Inicia a queryset filtrando apenas pelas questões criadas pelo professor logado
+    questoes = Questao.objects.filter(criador=request.user).order_by('-data_criacao')
+
+    # Aplica os filtros condicionalmente
+    if param_disciplina:
+        questoes = questoes.filter(disciplina_id=param_disciplina)
+    if param_tema:
+        questoes = questoes.filter(tema__icontains=param_tema)
+    if param_subtema:
+        questoes = questoes.filter(subtema__icontains=param_subtema)
+    if param_tipo:
+        questoes = questoes.filter(tipo=param_tipo)
+
+    return render(request, 'questoes/listar_questoes.html', {
+        'questoes': questoes,
+        'disciplinas': disciplinas,
+        'param_disciplina': param_disciplina,
+        'param_tema': param_tema,
+        'param_subtema': param_subtema,
+        'param_tipo': param_tipo,
+    })
+
+#1.2 Criar questoes
 @login_required
 @user_passes_test(eh_professor)
 def criar_questao(request):
@@ -50,6 +162,7 @@ def criar_questao(request):
         
     return render(request, 'questoes/form_questao.html', {'form': form, 'formset': formset})
 
+#1.3 Editar questoes
 @login_required
 @user_passes_test(eh_professor)
 def editar_questao(request, pk):
@@ -69,6 +182,7 @@ def editar_questao(request, pk):
         
     return render(request, 'questoes/form_questao.html', {'form': form, 'formset': formset, 'questao': questao})
 
+#1.4 excluir questoes
 @login_required
 @user_passes_test(eh_professor)
 def excluir_questao(request, pk):
@@ -103,10 +217,114 @@ def visualizar_resposta_aluno(request, questionario_pk, aluno_user_id):
         'visualizacao_professor': True
     })
 
+
+
+# 1.5 Importação de questoes a partir de arquivo CSV
+@login_required
+@user_passes_test(eh_professor)
+def importar_questoes_csv(request):
+    if request.method == 'POST':
+        csv_file = request.FILES.get('csv_file')
+        disciplina_id = request.POST.get('disciplina_id')
+
+        if not csv_file or not disciplina_id:
+            messages.error(request, "Selecione uma disciplina e envie um arquivo CSV válido.")
+            return redirect('listar_questoes')
+
+        if not csv_file.name.endswith('.csv'):
+            messages.error(request, "O arquivo enviado deve ter a extensão .csv.")
+            return redirect('listar_questoes')
+
+        disciplina = get_object_or_404(Disciplina, pk=disciplina_id, professor=request.user)
+
+        try:
+            raw_data = csv_file.read()
+            file_content = None
+            for encoding in ['utf-8-sig', 'utf-8', 'cp1252', 'latin-1', 'iso-8859-1']:
+                try:
+                    file_content = raw_data.decode(encoding)
+                    break
+                except UnicodeDecodeError:
+                    continue
+
+            if not file_content:
+                messages.error(request, "Não foi possível ler a codificação do arquivo CSV.")
+                return redirect('listar_questoes')
+
+            from io import StringIO
+            first_line = file_content.splitlines()[0] if file_content.splitlines() else ''
+            delimiter = ';' if ';' in first_line else ','
+            
+            f = StringIO(file_content)
+            reader = csv.DictReader(f, delimiter=delimiter)
+            
+            importadas = 0
+            erros_linha = []
+            
+            for index, row in enumerate(reader, start=2):
+                try:
+                    # Remove BOM das chaves e limpa espaços em branco extras
+                    row = {k.lstrip('\ufeff').strip(): v for k, v in row.items() if k}
+
+                    enunciado = row.get('enunciado')
+                    if not enunciado or not str(enunciado).strip():
+                        erros_linha.append(f"Linha {index}: Enunciado em branco.")
+                        continue
+
+                    tipo = row.get('tipo', 'MULTIPLA_ESCOLHA').upper().strip()
+                    banca = row.get('banca', '').strip()
+                    autoral_str = str(row.get('autoral', 'False')).strip().lower()
+                    autoral = autoral_str in ['true', '1', 'sim', 's', 'yes']
+                    tema = row.get('tema', '').strip()
+                    subtema = row.get('subtema', '').strip()
+                    gabarito = row.get('gabarito', '').strip()
+
+                    questao = Questao.objects.create(
+                        disciplina=disciplina,
+                        tipo=tipo if tipo in ['MULTIPLA_ESCOLHA', 'CERTO_ERRADO', 'DISSERTATIVA'] else 'MULTIPLA_ESCOLHA',
+                        enunciado=enunciado.strip(),
+                        banca=banca if banca else None,
+                        autoral=autoral,
+                        tema=tema if tema else None,
+                        subtema=subtema if subtema else None,
+                        gabarito=gabarito if gabarito else None,
+                        criador=request.user
+                    )
+
+                    for i in range(1, 6):
+                        alt_texto = row.get(f'alt{i}')
+                        if alt_texto and str(alt_texto).strip():
+                            correta_val = str(row.get(f'correta{i}', '')).strip().lower()
+                            is_correta = correta_val in ['1', 'true', 'sim', 's', 'yes']
+                            
+                            Alternativa.objects.create(
+                                questao=questao,
+                                texto=alt_texto.strip(),
+                                correta=is_correta
+                            )
+
+                    importadas += 1
+                except Exception as ex:
+                    erros_linha.append(f"Linha {index}: Erro ({str(ex)})")
+
+            if importadas > 0:
+                messages.success(request, f"Importação concluída com sucesso! {importadas} questão(ões) cadastrada(s).")
+            
+            if erros_linha:
+                detalhes_erros = " | ".join(erros_linha[:3])
+                messages.warning(request, f"Atenção: {len(erros_linha)} linha(s) ignorada(s). {detalhes_erros}")
+            elif importadas == 0:
+                messages.error(request, "Nenhuma questão foi importada. Verifique se as colunas correspondem ao modelo.")
+                
+        except Exception as e:
+            messages.error(request, f"Erro crítico ao processar o arquivo CSV: {e}")
+
+    return redirect('listar_questoes')
+
 # ==========================================
 # SEÇÃO 2: GERENCIAMENTO DE QUESTIONÁRIOS (PROFESSOR)
 # ==========================================
-
+#2.1 criar questionário
 @login_required
 @user_passes_test(eh_professor)
 def criar_questionario(request):
@@ -171,6 +389,7 @@ def criar_questionario(request):
         'param_tipo': param_tipo,
     })
 
+#2.2 Listagem de questionários
 @login_required
 @user_passes_test(eh_professor)
 def listar_questionarios(request):
@@ -187,6 +406,7 @@ def listar_questionarios(request):
         'param_disciplina': disciplina_id,
     })
 
+#2.3 Detalhes do questionário
 @login_required
 @user_passes_test(eh_professor)
 def detalhe_questionario(request, pk):
@@ -231,6 +451,7 @@ def detalhe_questionario(request, pk):
         'turmas': turmas
     })
 
+#2.5 excluir questionário
 @login_required
 @user_passes_test(eh_professor)
 def excluir_questionario(request, pk):
@@ -241,6 +462,7 @@ def excluir_questionario(request, pk):
         return redirect('listar_questionarios')
     return render(request, 'questoes/confirmar_exclusao_questionario.html', {'questionario': questionario})
 
+#2.6 Gerenciar questionários
 @login_required
 @user_passes_test(eh_professor)
 def gerenciar_questionarios(request):
@@ -258,6 +480,7 @@ def gerenciar_questionarios(request):
         'param_disciplina': disciplina_id,
     })
 
+#2.7 Fechar/Cancelar questionário
 @login_required
 @user_passes_test(eh_professor)
 def fechar_questionario(request, pk):
@@ -268,6 +491,7 @@ def fechar_questionario(request, pk):
         messages.success(request, f"O questionário '{questionario.titulo}' foi encerrado com sucesso.")
     return redirect('listar_questionarios')
 
+#2.8 Exibir notas do aluno no questionário
 @login_required
 @user_passes_test(eh_professor)
 def notas_questionario(request, pk):
@@ -311,6 +535,7 @@ def notas_questionario(request, pk):
         'dados_turmas': dados_turmas,
     })
 
+#2.9 Liberar nova tentativa de resposta do questionário
 @login_required
 @user_passes_test(eh_professor)
 def liberar_tentativa_aluno(request, questionario_pk, aluno_user_id):
@@ -335,10 +560,11 @@ def liberar_tentativa_aluno(request, questionario_pk, aluno_user_id):
 # ==========================================
 # SEÇÃO 3: QUESTIONÁRIOS E AVALIAÇÕES (ALUNO)
 # ==========================================
-
+#3.1 Garante que apenas o aluno logado responda ao questionário
 def eh_aluno(user):
     return user.is_authenticated and getattr(user, 'tipo_usuario', None) == 'ALUNO'
 
+#3.2 Listagem de questionários para os alunos
 @login_required
 @user_passes_test(eh_aluno)
 def listar_questionarios_aluno(request):
@@ -361,6 +587,7 @@ def listar_questionarios_aluno(request):
         'questionarios': questionarios,
     })
 
+#3.3 Responder questionário
 @login_required
 @user_passes_test(eh_aluno)
 def responder_questionario(request, pk):
@@ -461,6 +688,7 @@ def responder_questionario(request, pk):
         'tentativas_restantes': 2 - tentativa.tentativas_iniciadas,
     })
 
+#3.4 Revisar Questionário (aluno)
 @login_required
 @user_passes_test(eh_aluno)
 def revisar_questionario(request, pk):
@@ -494,6 +722,10 @@ def revisar_questionario(request, pk):
         'questoes_com_respostas': questoes_com_respostas,
     })
 
+# ==========================================
+# SEÇÃO 4: QUIZ
+# ==========================================
+#4.1 Configurar Quiz
 @login_required
 @user_passes_test(eh_professor)
 def configurar_quiz(request, aula_id):
@@ -511,7 +743,6 @@ def configurar_quiz(request, aula_id):
         titulo = request.POST.get('titulo')
         questoes_ids = request.POST.getlist('questoes_selecionadas')
 
-        # REMOVIDO AQUI: A restrição de [3, 5] questões foi retirada para aceitar qualquer quantidade.
 
         quiz.titulo = titulo
         quiz.save()
@@ -526,10 +757,8 @@ def configurar_quiz(request, aula_id):
         'questoes_disponiveis': questoes_disponiveis
     })
 
-# ==========================================
-# SEÇÃO 4: QUIZ
-# ==========================================
 
+#4.2 Login de aluno para quiz
 @login_required
 @user_passes_test(eh_aluno)
 def responder_quiz(request, quiz_pk):
@@ -604,7 +833,7 @@ def responder_quiz(request, quiz_pk):
         'total_questoes': total_questoes
     })
 
-
+#4.3 Resultado do Quiz (aluno)
 @login_required
 @user_passes_test(eh_aluno)
 def quiz_feedback(request, quiz_pk):
@@ -625,7 +854,7 @@ def quiz_feedback(request, quiz_pk):
         'alternativa_correta': questao.alternativas.filter(correta=True).first()
     })
 
-
+#4.4 Excluir Quiz
 @login_required
 @user_passes_test(eh_professor)
 def excluir_quiz(request, quiz_pk):

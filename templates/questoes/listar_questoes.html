@@ -5,254 +5,336 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Banco de Questões</title>
+    <title>Gerenciamento de Questões | Sistema Acadêmico</title>
     
-    <!-- Bootstrap CSS v5 -->
+    <!-- Bootstrap CSS v5.3 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome para Ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <!-- Estilos globais do sistema (onde fica o CSS da navbar) -->
+    <!-- Estilos globais -->
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <link rel="stylesheet" href="{% static 'css/buttons.css' %}">
 
     <style>
-        *, ::after, ::before {
-            box-sizing: border-box;
-        }
-
         body {
-            background-color: #f4f6f9;
-            color: #333;
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding-bottom: 50px;
+            background-color: #f8f9fa;
+            color: #212529;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            padding-bottom: 60px;
         }
 
         .main-container {
-            max-width: 900px;
-            margin: 30px auto;
-            padding: 0 20px;
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 0 15px;
         }
 
-        .header-top {
+        .page-header {
             display: flex;
-            justify-content: space-between;
             align-items: center;
-            margin-bottom: 24px;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
         }
 
-        .header-top h2 {
-            color: #212529;
-            font-size: 24px;
+        .page-title {
+            font-weight: 700;
+            color: #2b3035;
+            font-size: 1.8rem;
             margin: 0;
         }
 
-        .btn-custom {
-            padding: 8px 16px;
-            text-decoration: none;
-            border-radius: 4px;
-            font-weight: bold;
-            font-size: 14px;
-            display: inline-block;
-            cursor: pointer;
-            border: none;
-            transition: background-color 0.2s;
+        /* Card de Filtros */
+        .filter-card {
+            background: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            margin-bottom: 25px;
+            border: 1px solid #eef0f2;
+            padding: 20px;
         }
 
-        .btn-success-custom { background-color: #28a745; color: white; }
-        .btn-success-custom:hover { background-color: #218838; color: white; }
-        
-        .btn-outline-secondary-custom { background: transparent; border: 1px solid #6c757d; color: #6c757d; }
-        .btn-outline-secondary-custom:hover { background-color: #6c757d; color: white; }
-        
-        .btn-outline-danger-custom { background: transparent; border: 1px solid #dc3545; color: #dc3545; }
-        .btn-outline-danger-custom:hover { background-color: #dc3545; color: white; }
-
-        .card-questao {
-            background: white;
+        /* Card de Questão Individual */
+        .question-card {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
             border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
-            padding: 24px;
+            padding: 20px;
             margin-bottom: 20px;
-            border: 1px solid #e0e0e0;
-        }
-
-        .questao-meta {
-            font-size: 10px;
-            color: #fd7e14;
-            text-transform: uppercase;
-            font-weight: 600;
-            line-height: 1.4;
-            margin-bottom: 12px;
-        }
-
-        .badge-id {
-            background-color: #343a40;
-            color: white;
-            padding: 2px 6px;
-            border-radius: 3px;
-            font-size: 9px;
-            font-weight: bold;
-        }
-
-        .questao-enunciado {
-            font-size: 15px;
-            font-weight: bold;
-            color: #212529;
-            text-align: justify;
-            margin-bottom: 16px;
-            line-height: 1.5;
-        }
-
-        .alternativa-box {
-            padding: 12px 16px;
-            border-radius: 6px;
-            border: 1px solid #e0e0e0;
-            margin-bottom: 8px;
-            font-size: 14px;
-            background-color: #fff;
-            color: #495057;
+            transition: all 0.2s ease;
             display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
         }
 
-        .alternativa-correta {
-            background-color: #28a745 !important;
-            color: white !important;
-            border-color: #28a745 !important;
-            font-weight: bold;
+        .question-card:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.04);
         }
 
-        .gabarito-box {
-            padding: 14px 16px;
-            background-color: #e9ecef;
-            border-left: 4px solid #28a745;
-            border-radius: 4px;
-            font-size: 14px;
+        /* Informações da Questão em letras pequenas e cor laranja acima do enunciado */
+        .question-info-orange {
+            font-size: 0.8rem;
+            color: #fd7e14;
+            font-weight: 600;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            border-bottom: 1px solid #ffe8d6;
+            padding-bottom: 6px;
         }
 
-        .acoes {
+        .question-text {
+            font-size: 1rem;
+            color: #334155;
+            line-height: 1.5;
+            margin: 0;
+        }
+
+        .question-footer {
             display: flex;
             justify-content: flex-end;
             gap: 10px;
-            margin-top: 16px;
+            border-top: 1px dashed #e2e8f0;
             padding-top: 12px;
-            border-top: 1px solid #eee;
+            margin-top: 5px;
         }
 
-        .alert-success { background: #d4edda; color: #155724; padding: 12px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-        .alert-danger { background: #f8d7da; color: #721c24; padding: 12px; border-radius: 4px; margin-bottom: 20px; font-size: 14px; }
-        
-        .empty-card {
+        .empty-state {
             text-align: center;
-            color: #6c757d;
-            padding: 40px;
-            font-size: 15px;
+            padding: 50px;
             background: white;
-            border-radius: 8px;
-            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+            border: 2px dashed #dee2e6;
+            color: #6c757d;
         }
     </style>
 </head>
 <body>
 
-    <!-- Importa a Navbar centralizada -->
+    <!-- Navbar do Sistema -->
     {% include 'partials/navbar.html' %}
 
-    <!-- Conteúdo Principal -->
     <div class="main-container">
-        <div class="header-top">
-            <h2>Banco de Questões</h2>
-            <a href="{% url 'criar_questao' %}" class="btn-custom btn-success-custom">Nova Questão</a>
-        </div>
-
+        
+        <!-- Bloco de Mensagens / Avisos do Sistema -->
         {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
-            {% endfor %}
+            <div class="mb-4">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">
+                        <i class="fas {% if message.tags == 'success' %}fa-check-circle text-success{% elif message.tags == 'warning' %}fa-exclamation-triangle text-warning{% else %}fa-times-circle text-danger{% endif %} me-2"></i>
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                    </div>
+                {% endfor %}
+            </div>
         {% endif %}
 
-        <div>
+        <div class="page-header">
+            <h2 class="page-title">
+                <i class="fas fa-question-circle text-primary me-2"></i> Banco de Questões
+            </h2>
+            <div class="d-flex gap-2">
+                <!-- Botão Exportar CSV -->
+                <a href="{% url 'exportar_questoes_csv' %}" class="btn btn-outline-primary px-3 py-2 fw-semibold">
+                    <i class="fas fa-file-export me-1"></i> Exportar CSV
+                </a>
+                <!-- Botão Importar CSV -->
+                <button type="button" class="btn btn-outline-success px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#modalImportarCSV">
+                    <i class="fas fa-file-csv me-1"></i> Importar CSV
+                </button>
+                <!-- Botão Nova Questão -->
+                <a href="{% url 'criar_questao' %}" class="btn btn-primary px-3 py-2 fw-semibold">
+                    <i class="fas fa-plus me-1"></i> Nova Questão
+                </a>
+            </div>
+        </div>
+
+        <!-- Formulário de Filtros -->
+        <div class="filter-card">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label for="disciplina" class="form-label fw-bold small text-uppercase">Disciplina</label>
+                    <select name="disciplina" id="disciplina" class="form-select form-select-sm">
+                        <option value="">Todas as Disciplinas</option>
+                        {% for d in disciplinas %}
+                            <option value="{{ d.pk }}" {% if param_disciplina == d.pk|stringformat:"s" %}selected{% endif %}>
+                                {{ d.nome }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label for="tema" class="form-label fw-bold small text-uppercase">Tema</label>
+                    <input type="text" name="tema" id="tema" class="form-control form-control-sm" value="{{ param_tema }}" placeholder="Filtrar por tema...">
+                </div>
+
+                <div class="col-md-3">
+                    <label for="subtema" class="form-label fw-bold small text-uppercase">Subtema</label>
+                    <input type="text" name="subtema" id="subtema" class="form-control form-control-sm" value="{{ param_subtema }}" placeholder="Filtrar por subtema...">
+                </div>
+
+                <div class="col-md-3">
+                    <label for="tipo" class="form-label fw-bold small text-uppercase">Tipo de Questão</label>
+                    <select name="tipo" id="tipo" class="form-select form-select-sm">
+                        <option value="">Todos os Tipos</option>
+                        <option value="MULTIPLA_ESCOLHA" {% if param_tipo == "MULTIPLA_ESCOLHA" %}selected{% endif %}>Múltipla Escolha</option>
+                        <option value="CERTO_ERRADO" {% if param_tipo == "CERTO_ERRADO" %}selected{% endif %}>Certo ou Errado</option>
+                        <option value="DISSERTATIVA" {% if param_tipo == "DISSERTATIVA" %}selected{% endif %}>Dissertativa</option>
+                    </select>
+                </div>
+
+                <div class="col-12 d-flex justify-content-end gap-2 mt-3">
+                    <a href="{% url 'listar_questoes' %}" class="btn btn-outline-secondary btn-sm px-3">
+                        <i class="fas fa-undo me-1"></i> Limpar Filtros
+                    </a>
+                    <button type="submit" class="btn btn-dark btn-sm px-4">
+                        <i class="fas fa-filter me-1"></i> Filtrar Questões
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Listagem de Questões -->
+        {% if questoes %}
+            <div class="mb-3 text-muted small fw-semibold">
+                Exibindo {{ questoes.count }} questão(ões) encontrada(s).
+            </div>
+            
             {% for q in questoes %}
-            <div class="card-questao">
-                <!-- Cabeçalho -->
-                <div class="questao-meta">
-                    <div style="margin-bottom: 4px;">
-                        <span class="badge-id">{{ q.identificador }}</span>
-                        {{ q.disciplina.nome }}
-                    </div>
-                    {% if q.tema or q.subtema %}
-                        <div style="margin-bottom: 4px;">
-                            {{ q.tema|default:"" }}{% if q.tema and q.subtema %} - {% endif %}{{ q.subtema|default:"" }}
-                        </div>
-                    {% endif %}
-                    <div>
-                        ANO: {{ q.ano }} | TIPO: {{ q.get_tipo_display }} | PROFESSOR: {{ q.criador.username }}
-                    </div>
-                </div>
+                <div class="question-card">
+                    <!-- Informações da Questão em letras pequenas e cor laranja acima do enunciado -->
+                    <div class="question-info-orange">
+                        <span><i class="fas fa-fingerprint me-1"></i> ID: {{ q.identificador }}</span>
+                        <span><i class="fas fa-list me-1"></i> Tipo: {{ q.get_tipo_display }}</span>
+                        <span><i class="fas fa-book me-1"></i> Disc: {{ q.disciplina.nome }}</span>
+                        
+                        {% if q.autoral %}
+                            <span><i class="fas fa-user-check me-1"></i> Autoral</span>
+                        {% elif q.banca %}
+                            <span><i class="fas fa-building me-1"></i> Banca: {{ q.banca }}</span>
+                        {% endif %}
 
-                <!-- Enunciado e Imagem do Enunciado -->
-                <div class="questao-enunciado">
-                    {{ q.enunciado|linebreaksbr }}
-                    
-                    {% if q.imagem %}
-                        <div class="mt-3">
-                            <img src="{{ q.imagem.url }}" alt="Imagem da Questão" class="img-fluid rounded border" style="max-height: 250px;">
-                        </div>
-                    {% endif %}
-                </div>
+                        {% if q.tema %}
+                            <span><i class="fas fa-tag me-1"></i> Tema: {{ q.tema }}</span>
+                        {% endif %}
 
-                <!-- Alternativas, Certo/Errado ou Gabarito -->
-                <div>
-                    {% if q.tipo == 'DISSERTATIVA' %}
-                        <div class="gabarito-box">
-                            <strong style="color: #155724; display: block; margin-bottom: 4px; text-transform: uppercase; font-size: 12px;">Gabarito / Resposta Esperada:</strong>
-                            <p style="margin: 0; color: #333; line-height: 1.4;">{{ q.gabarito|default:"Nenhum gabarito cadastrado."|linebreaksbr }}</p>
-                        </div>
-                    {% else %}
-                        <div>
-                            {% for alt in q.alternativas.all %}
-                                <div class="alternativa-box {% if alt.correta %}alternativa-correta{% endif %}">
-                                    <div class="d-flex flex-column w-100">
-                                        <div class="d-flex align-items-center">
-                                            {% if q.tipo == 'MULTIPLA_ESCOLHA' %}
-                                                <span style="font-weight: bold; margin-right: 8px;">{% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})</span>
-                                            {% endif %}
-                                            {% if alt.texto %}
-                                                <span>{{ alt.texto }}</span>
-                                            {% endif %}
-                                        </div>
-                                        
-                                        <!-- Imagem da Alternativa -->
-                                        {% if alt.imagem %}
-                                            <div class="mt-2 {% if alt.texto %}ms-4{% endif %}">
-                                                <img src="{{ alt.imagem.url }}" alt="Imagem da Alternativa" class="img-fluid rounded border" style="max-height: 130px;">
+                        {% if q.subtema %}
+                            <span><i class="fas fa-tags me-1"></i> Subtema: {{ q.subtema }}</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Enunciado Completo -->
+                    <div class="question-content mt-1">
+                        <p class="question-text fw-medium" style="white-space: pre-line;">{{ q.enunciado }}</p>
+                        
+                        {% if q.imagem %}
+                            <div class="mt-2 mb-3">
+                                <img src="{{ q.imagem.url }}" alt="Imagem da Questão" class="img-fluid rounded border" style="max-height: 200px;">
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Bloco de Alternativas -->
+                    {% if q.tipo != 'DISSERTATIVA' and q.alternativas.exists %}
+                        <div class="alternatives-list mt-2 p-3 bg-light rounded border">
+                            <div class="d-flex flex-column gap-2">
+                                {% for alt in q.alternativas.all %}
+                                    <div class="p-2 rounded border {% if alt.correta %}bg-success-subtle border-success text-success-emphasis fw-semibold{% else %}bg-white{% endif %}" style="font-size: 0.9rem;">
+                                        <div class="d-flex align-items-start gap-2">
+                                            <div class="flex-grow-1">
+                                                {% if alt.texto %}{{ alt.texto }}{% endif %}
+                                                {% if alt.imagem %}
+                                                    <div class="mt-2">
+                                                        <img src="{{ alt.imagem.url }}" alt="Imagem Alternativa" class="img-fluid rounded border" style="max-height: 100px;">
+                                                    </div>
+                                                {% endif %}
                                             </div>
-                                        {% endif %}
+                                        </div>
                                     </div>
-
-                                    {% if alt.correta %}
-                                        <span style="font-size: 12px; font-weight: bold; margin-left: 10px; white-space: nowrap;">✓ Correta</span>
-                                    {% endif %}
-                                </div>
-                            {% empty %}
-                                <span style="color: #6c757d; font-size: 13px; font-style: italic;">Nenhuma alternativa cadastrada.</span>
-                            {% endfor %}
+                                {% endfor %}
+                            </div>
                         </div>
                     {% endif %}
-                </div>
 
-                <!-- Ações -->
-                <div class="acoes">
-                    <a href="{% url 'editar_questao' q.pk %}" class="btn-custom btn-outline-secondary-custom" style="padding: 6px 12px; font-size: 13px;">Editar</a>
-                    <a href="{% url 'excluir_questao' q.pk %}" class="btn-custom btn-outline-danger-custom" style="padding: 6px 12px; font-size: 13px;">Excluir</a>
+                    {% if q.gabarito %}
+                        <div class="mt-2 p-2 bg-info-subtle text-info-emphasis rounded small border border-info-subtle">
+                            <strong>Gabarito Comentado:</strong> {{ q.gabarito }}
+                        </div>
+                    {% endif %}
+
+                    <div class="question-footer">
+                        <a href="{% url 'editar_questao' q.pk %}" class="btn btn-sm btn-outline-primary px-3">
+                            <i class="fas fa-edit me-1"></i> Editar
+                        </a>
+                        <a href="{% url 'excluir_questao' q.pk %}" class="btn btn-sm btn-outline-danger px-3">
+                            <i class="fas fa-trash me-1"></i> Excluir
+                        </a>
+                    </div>
                 </div>
-            </div>
-            {% empty %}
-            <div class="empty-card">
-                Nenhuma questão cadastrada ainda.
-            </div>
             {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <i class="fas fa-search fa-3x mb-3 text-muted"></i>
+                <h4>Nenhuma questão encontrada</h4>
+                <p class="mb-3">Tente ajustar os filtros de busca ou cadastre uma nova questão.</p>
+                <a href="{% url 'criar_questao' %}" class="btn btn-primary">Criar Nova Questão</a>
+            </div>
+        {% endif %}
+
+    </div>
+
+    <!-- Modal de Importação CSV -->
+    <div class="modal fade" id="modalImportarCSV" tabindex="-1" aria-labelledby="modalImportarCSVLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="{% url 'importar_questoes_csv' %}" method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold" id="modalImportarCSVLabel">
+                            <i class="fas fa-file-csv text-success me-2"></i> Importar Questões via CSV
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="text-muted small">
+                            Selecione a disciplina de destino e envie um arquivo formatado em <code>.csv</code> (separado por ponto e vírgula <code>;</code>).
+                        </p>
+
+                        <div class="mb-3">
+                            <label for="disciplina_id" class="form-label fw-bold small text-uppercase">Disciplina de Destino</label>
+                            <select name="disciplina_id" id="disciplina_id" class="form-select" required>
+                                <option value="">Selecione uma disciplina...</option>
+                                {% for d in disciplinas %}
+                                    <option value="{{ d.pk }}">{{ d.nome }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="csv_file" class="form-label fw-bold small text-uppercase">Arquivo CSV</label>
+                            <input type="file" name="csv_file" id="csv_file" class="form-control" accept=".csv" required>
+                        </div>
+
+                        <div class="alert alert-light border small text-muted mb-0">
+                            <strong>Cabeçalho esperado:</strong><br>
+                            <code>enunciado;tipo;banca;autoral;tema;subtema;gabarito;alt1;correta1;alt2;correta2...</code>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-success btn-sm px-4">
+                            <i class="fas fa-upload me-1"></i> Enviar e Importar
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 
