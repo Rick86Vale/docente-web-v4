@@ -13,6 +13,12 @@ from django.urls import reverse
 from django.conf import settings
 from academico.forms import EventoForm
 
+# Importações do ReportLab para geração do PDF de Recursos
+from reportlab.lib.pagesizes import letter
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib import colors
+
 # Importações dos seus módulos locais
 from ..models import Disciplina, Aula, Aluno, Turma, Aviso, Evento, AreaConhecimento
 from ..forms import DisciplinaForm
@@ -340,3 +346,75 @@ def excluir_evento(request, pk):
         evento.delete()
         return redirect('listar_avisos', pk=turma.pk)
     return render(request, 'academico/confirmar_exclusao_evento.html', {'evento': evento, 'turma': turma})
+
+
+@login_required
+def exportar_resumo_recursos_pdf(request, disciplina_pk):
+    disciplina = get_object_or_404(Disciplina, pk=disciplina_pk, professor=request.user)
+    
+    response = HttpResponse(content_type='application/pdf')
+    filename = f"recursos_disciplina_{disciplina.codigo or 'geral'}.pdf"
+    response['Content-Disposition'] = f'attachment; filename="{filename}"'
+
+    doc = SimpleDocTemplate(response, pagesize=letter, rightMargin=40, leftMargin=40, topMargin=40, bottomMargin=40)
+    story = []
+    
+    styles = getSampleStyleSheet()
+    title_style = ParagraphStyle(
+        'TitleStyle',
+        parent=styles['Heading1'],
+        fontSize=18,
+        textColor=colors.HexColor('#14046a'),
+        spaceAfter=15
+    )
+    heading_style = ParagraphStyle(
+        'HeadingStyle',
+        parent=styles['Heading2'],
+        fontSize=13,
+        textColor=colors.HexColor('#2a34bc'),
+        spaceBefore=12,
+        spaceAfter=6
+    )
+    body_style = ParagraphStyle(
+        'BodyStyle',
+        parent=styles['Normal'],
+        fontSize=10,
+        textColor=colors.HexColor('#333333'),
+        spaceAfter=4
+    )
+
+    story.append(Paragraph(f"Resumo de Recursos: {disciplina.nome}", title_style))
+    story.append(Paragraph(f"<b>Código:</b> {disciplina.codigo} | <b>Área:</b> {disciplina.area.nome if disciplina.area else 'N/A'}", body_style))
+    story.append(Spacer(1, 15))
+
+    for aula in disciplina.aulas.all().order_by('ordem'):
+        story.append(Paragraph(f"Capítulo {aula.ordem}: {aula.titulo}", heading_style))
+        
+        tem_recursos = False
+        
+       # Vídeos
+        for v in aula.videos.all():
+            tem_recursos = True
+            # Tenta pegar a thumbnail do vídeo, se o método existir
+            thumb_url = v.get_thumbnail() if hasattr(v, 'get_thumbnail') else getattr(v, 'thumbnail', '')
+            
+            story.append(Paragraph(f"&nbsp;&nbsp;&nbsp;&nbsp;• <b>Vídeo:</b> {v.titulo}", body_style))
+            story.append(Paragraph(f"&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Link: <font color='blue'>{v.url}</font>", body_style))
+            if thumb_url:
+                story.append(Paragraph(f"&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Miniatura: <font color='blue'>{thumb_url}</font>", body_style))
+            
+        for p in aula.pdfs.all():
+            tem_recursos = True
+            story.append(Paragraph(f"&nbsp;&nbsp;&nbsp;&nbsp;• <b>PDF:</b> {p.titulo} (<font color='blue'>{p.link}</font>)", body_style))
+            
+        for l in aula.links_uteis.all():
+            tem_recursos = True
+            story.append(Paragraph(f"&nbsp;&nbsp;&nbsp;&nbsp;• <b>Link:</b> {l.titulo} (<font color='blue'>{l.url}</font>)", body_style))
+            
+        if not tem_recursos:
+            story.append(Paragraph("&nbsp;&nbsp;&nbsp;&nbsp;<i>Nenhum recurso extra cadastrado para esta aula.</i>", body_style))
+            
+        story.append(Spacer(1, 8))
+
+    doc.build(story)
+    return response

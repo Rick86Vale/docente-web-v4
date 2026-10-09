@@ -5,6 +5,7 @@ from .views import academico, admin, aluno, aulas, disciplinas, tutoriais
 from .views import admin as admin_views
 from .views.alunos import listar_alunos_professor, importar_notas_csv
 
+
 urlpatterns = [
     # 0. Index
     path('', academico.index, name='index'),
@@ -41,6 +42,9 @@ urlpatterns = [
     path('disciplina/<int:pk>/', disciplinas.detalhes_disciplina, name='detalhes_disciplina'),
     path('disciplina/<int:disciplina_id>/exportar/', disciplinas.exportar_disciplina, name='exportar_disciplina'),
     path('disciplina/importar/', disciplinas.importar_disciplina, name='importar_disciplina'),
+
+    path('disciplinas/<int:disciplina_pk>/exportar-recursos-pdf/', disciplinas.exportar_resumo_recursos_pdf, name='exportar_recursos_pdf'),
+    
 
     # 6. Aulas (views/academico.py)
     path('disciplina/<int:disciplina_id>/aulas/', aulas.gerenciar_aulas, name='gerenciar_aulas'),

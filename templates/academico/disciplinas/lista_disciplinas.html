@@ -64,6 +64,11 @@
                             <a href="{% url 'excluir_disciplina' d.pk %}" class="btn btn-sm btn-danger" title="Excluir">
                                 <i class="fas fa-trash"></i>
                             </a>
+
+                            <!-- NOVO BOTÃO: PDF de Recursos -->
+                            <a href="{% url 'exportar_recursos_pdf' d.pk %}" class="btn btn-sm btn-secondary" title="Baixar Resumo de Recursos (PDF)" style="background-color: #6c757d; border-color: #6c757d;">
+                                <i class="fas fa-file-pdf"></i>
+                            </a>
                             
                             <a href="{% url 'exportar_disciplina' d.pk %}" class="btn btn-sm btn-info" style="margin-left: auto;" title="Exportar">
                                 <i class="fas fa-file-export"></i>

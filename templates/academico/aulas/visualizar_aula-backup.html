@@ -1,0 +1,664 @@
+<!-- path: templates/academico/disciplinas/visualizar_aula.html -->
+
+{% extends 'base.html' %}
+{% load static %}
+{% load markdown_extras %}
+
+{% block extra_css %}
+        <style>
+            /* ==========================================================================
+            SEÇÃO CSS 1: ESTILIZAÇÃO GERAL DE IMAGENS E MARKDOWN
+            ========================================================================== */
+            .markdown-body img {
+                max-width: 100% !important;
+                height: auto !important;
+                display: block;
+                margin: 20px auto;
+                border-radius: 4px;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            }
+            
+            .img-trio {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 15px;
+                margin: 20px 0;
+            }
+
+            .img-trio img {
+                flex: 1 1 calc(33.333% - 15px);
+                min-width: 200px;
+                height: 200px !important;
+                object-fit: cover;
+                margin: 0 !important;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+                border-radius: 4px;
+            }
+
+            .img-trio > div {
+                flex: 1 1 calc(33.333% - 15px);
+                min-width: 200px;
+                text-align: center;
+            }
+
+            .img-trio > div p {
+                margin-top: 8px;
+                font-weight: bold;
+            }
+
+            /* ==========================================================================
+            SEÇÃO CSS 2: ESTILIZAÇÃO DO CÓDIGO (CODEHILITE)
+            ========================================================================== */
+            .codehilite { 
+                background: #272822 !important; 
+                color: #f8f8f2 !important; 
+                padding: 5px; 
+                border-radius: 6px; 
+                overflow-x: auto; 
+                font-family: 'Consolas', 'Monaco', monospace; 
+                margin: 10px 0; 
+            }
+            
+            .codehilite .k, .codehilite .kd, .codehilite .kn { color: #f92672 !important; }
+            .codehilite .nf { color: #a6e22e !important; }
+            .codehilite .s, .codehilite .s1, .codehilite .s2 { color: #e6db74 !important; }
+            .codehilite .c, .codehilite .c1 { color: #75715e !important; font-style: italic; }
+            .codehilite .o { color: #f92672 !important; }
+            .codehilite .m { color: #ae81ff !important; }
+            .codehilite .n { color: #f8f8f2 !important; }
+            .codehilite .p { color: #f8f8f2 !important; }
+
+            .codehilite table {
+                border-spacing: 0;
+                width: 100%;
+                margin: 0;
+            }
+
+            .codehilite .linenos {
+                color: #75715e !important;
+                padding-right: 15px;
+                border-right: 1px solid #2a53e6;
+                text-align: right;
+                user-select: none;
+                width: 30px;
+            }
+
+            .codehilite .code {
+                padding-left: 10px;
+            }
+
+            .codehilite table td {
+                padding: 0;
+                border: none;
+            }
+
+            /* ==========================================================================
+            SEÇÃO CSS 3: TIPOGRAFIA E COMPONENTES VISUAIS DA AULA
+            ========================================================================== */
+            .markdown-body { font-family: Arial, Helvetica, sans-serif !important; }
+            .main-title { font-size: 2.1rem; color: #14046a; margin-bottom: 30px; }
+            .markdown-body h1 { font-size: 1.6rem !important; color: #2a34bc; margin-top: 25px; margin-bottom: 15px; line-height: 1.3; }
+            .markdown-body h2 { font-size: 1.3rem !important; color: #4019be; margin-top: 25px; margin-bottom: 15px; line-height: 1.35; }
+            .markdown-body h3 { font-size: 1rem !important; color: #454646; margin-top: 25px; margin-bottom: 15px; line-height: 1.35; }
+            .markdown-body h4 { font-size: 0.85rem !important; color: #9fc2ad; margin-top: 25px; margin-bottom: 15px; line-height: 1.35; }
+            
+            .markdown-body p { 
+                text-align: justify; 
+                line-height: 1.35; 
+                margin-bottom: 13px; 
+                font-size: 0.95rem;
+            }
+
+            .markdown-body ul, 
+            .markdown-body ol {
+                margin-top: 0;
+                margin-bottom: 15px;
+                padding-left: 30px;
+                text-align: left !important;
+            }
+
+            .markdown-body li {
+                margin-bottom: 6px;
+                line-height: 1.4;
+                text-align: left !important;
+            }
+
+            .markdown-body li p {
+                margin-bottom: 6px;
+                text-align: left !important;
+            }
+            
+            .markdown-body ul ul, 
+            .markdown-body ol ul, 
+            .markdown-body ul ol, 
+            .markdown-body ol ol {
+                margin-top: 5px;
+                margin-bottom: 5px;
+                padding-left: 20px;
+            }
+
+            .markdown-body ul li {
+                list-style-type: disc;
+            }
+
+            .markdown-body ul ul li {
+                list-style-type: circle;
+            }
+            
+            .markdown-body blockquote {
+                font-size: 0.85rem !important;
+                font-family: Arial, sans-serif !important;
+                color: #555;
+                border-left: 4px solid #16ac75;
+                padding: 5px 15px;
+                margin: 10px 0;
+                background-color: #fdfdfd;
+                text-align: justify;
+            }
+
+            .video-item { 
+                margin-bottom: 15px; 
+                border: 1px solid #ddd; 
+                border-radius: 8px; 
+                padding: 8px; 
+                background: #fff; 
+            }
+            .video-item a { text-decoration: none; color: #333; display: block; }
+            .video-item img { 
+                width: 100% !important; 
+                height: auto !important; 
+                display: block; 
+                border-radius: 4px; 
+            }
+            .video-item p { 
+                margin: 8px 0 0 0; 
+                font-size: 0.85em; 
+                font-weight: bold; 
+                text-align: center; 
+            }
+            .extra-card { margin-bottom: 25px; }
+            .extra-card h4 { margin-top: 0; margin-bottom: 10px; color: #333; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+
+            /* ==========================================================================
+            SEÇÃO CSS 4: ESTILOS DO MANUAL DO PROFESSOR (MARGEM LATERAL)
+            ========================================================================== */
+            .professor-layout-aula {
+                display: grid;
+                grid-template-columns: 1fr 280px;
+                gap: 30px;
+                align-items: start;
+            }
+
+            .nota-lateral-professor {
+                position: relative;
+                background: #fffdf0;
+                border: 1px solid #e2e8f0;
+                border-left: 4px solid #e53e3e;
+                padding: 12px 15px;
+                border-radius: 6px;
+                font-size: 0.85rem;
+                color: #2d3748;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+                margin-bottom: 15px;
+            }
+
+            .nota-lateral-professor .titulo-nota {
+                font-weight: bold;
+                color: #c53030;
+                margin-bottom: 6px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+
+            .acoes-nota a {
+                font-size: 0.75rem;
+                text-decoration: none;
+                margin-left: 6px;
+                padding: 2px 6px;
+                border-radius: 3px;
+            }
+            .btn-editar-nota { background: #edf2f7; color: #4a5568; }
+            .btn-excluir-nota { background: #fed7d7; color: #c53030; }
+
+            /* ==========================================================================
+            SEÇÃO CSS 5: CENTRAL DE CONTROLE DA IMPRESSÃO
+            ========================================================================== */
+            @media print {
+            aside, .actions, .header, .card, .extra-card {
+                display: none !important;
+            }
+
+            main {
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+            }
+
+            .markdown-body {
+                max-width: 100% !important;
+                margin: 0 !important;
+            }
+
+            .markdown-body img {
+                max-width: 45% !important;
+                height: auto !important;
+                margin: 15px auto !important;
+            }
+
+            .img-trio {
+                display: flex;
+                justify-content: center;
+                gap: 10px;
+            }
+
+            .img-trio img, 
+            .img-trio > div {
+                flex: 0 0 30% !important;
+                min-width: unset !important;
+                height: auto !important;
+            }
+
+            .img-trio img {
+                max-width: 100% !important;
+            }
+
+            body.print-columns .markdown-body {
+                column-count: 2;
+                column-gap: 40px;
+            }
+
+            body.print-accessibility .markdown-body,
+            body.print-accessibility .markdown-body p,
+            body.print-accessibility .markdown-body li,
+            body.print-accessibility .markdown-body span,
+            body.print-accessibility h1,
+            body.print-accessibility h2,
+            body.print-accessibility h3,
+            body.print-accessibility h4 {
+                font-size: 24px !important;
+                line-height: 1.4 !important;
+            }
+
+            body.print-professor-manual .professor-layout-aula { 
+                display: block !important; 
+            }
+            
+            body.print-professor-manual .margem-notas-professor {
+                display: block !important;
+                margin-top: 30px;
+                border-top: 2px solid #333;
+                padding-top: 15px;
+            }
+
+            body.print-professor-manual .nota-lateral-professor {
+                background: #f9f9f9 !important;
+                border: 1px solid #ccc !important;
+                border-left: 4px solid #c53030 !important;
+                break-inside: avoid;
+                margin-bottom: 10px;
+                padding: 10px;
+            }
+            
+            body.print-professor-manual .acoes-nota,
+            body.print-professor-manual form { 
+                display: none !important; 
+            }
+        }
+
+            /* ==========================================================================
+            SEÇÃO CSS 6: CAIXAS COLORIDAS DE DESTAQUE (CALLOUTS)
+            ========================================================================== */
+            .markdown-body .callout {
+                padding: 12px 15px;
+                margin: 15px 0;
+                border-radius: 6px;
+                font-size: 0.9rem;
+                line-height: 1.4;
+                border-left: 5px solid;
+                text-align: justify;
+            }
+
+            .markdown-body .callout p {
+                margin-bottom: 0;
+                text-align: justify;
+            }
+
+            .callout-info {
+                background-color: #ebf8ff;
+                border-color: #3182ce;
+                color: #2b6cb0;
+            }
+
+            .callout-success {
+                background-color: #f0fff4;
+                border-color: #38a169;
+                color: #276749;
+            }
+
+            .callout-warning {
+                background-color: #fffaf0;
+                border-color: #dd6b20;
+                color: #c05621;
+            }
+
+            .callout-danger {
+                background-color: #fff5f5;
+                border-color: #e53e3e;
+                color: #c53030;
+            }
+        </style>
+{% endblock %}
+
+{% block content %}
+<div style="display: flex; gap: 20px; padding: 20px;">
+    
+    <!-- ==========================================================================
+    SEÇÃO HTML 1: SIDEBAR DE CAPÍTULOS
+    ========================================================================== -->
+    <aside style="width: 250px; background: #f8f9fa; padding: 15px; border-radius: 8px;">
+        <h3>Capítulos</h3>
+        <ul style="list-style: none; padding: 0; font-size: 0.8em; text-align: justify;">
+            {% for a in disciplina.aulas.all %}
+                {% if a.publicado or e_autor %}
+                    <li style="margin-bottom: 10px;">
+                        <a href="{% url 'visualizar_aula' a.pk %}" style="text-decoration: none; color: {% if a == aula %}#007bff{% else %}#333{% endif %}; font-weight: bold;">
+                            {{ a.ordem }}. {{ a.titulo }}
+                        </a>
+                        {% if not a.publicado %}<br><span style="font-size: 0.7em; color: orange;">(Rascunho)</span>{% endif %}
+                    </li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+    </aside>
+
+    <!-- ==========================================================================
+    SEÇÃO HTML 2: CONTEÚDO PRINCIPAL E AÇÕES DO AUTOR/ALUNO
+    ========================================================================== -->
+    <main style="flex: 1; min-width: 0; background: white; padding: 30px; border-radius: 8px;">
+    
+        <h2 style="margin: 0; color: #061c78; font-size: 1.8rem;">{{ disciplina.nome }}</h2>
+
+        <div class="actions" style="margin-bottom: 20px; padding: 15px; background: #e9ecef; border-radius: 8px; display: flex; align-items: center; gap: 10px;">
+            <label><strong>Modo de Impressão:</strong></label>
+            <select id="printMode" onchange="applyPrintMode(this.value)">
+                <option value="normal">Normal</option>
+                <option value="columns">Duas Colunas</option>
+                <option value="accessibility">Acessibilidade (Fonte 24)</option>
+            </select>
+            <button onclick="executarImpressao()" class="btn btn-secondary">Imprimir Aula</button>
+        </div>
+
+        {% if e_autor %}
+            {% if not aula.publicado %}
+                <div style="background: #fff3cd; padding: 10px; border-radius: 4px; margin-bottom: 10px;">
+                    <strong>Modo Edição:</strong> Aula em Rascunho.
+                </div>
+            {% endif %}
+            <div class="actions" style="margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
+                <a href="{% url 'criar_aula' disciplina.pk %}" class="btn btn-primary">➕ Nova Aula </a>
+                <a href="{% url 'editar_aula' aula.pk %}" class="btn btn-primary">✏️ Editar Esta Aula </a>
+                <a href="{% url 'gerenciar_aulas' disciplina.pk %}" class="btn btn-info"> Gerenciar Aulas</a>
+                <a href="{% url 'menu_recursos' aula.pk %}" class="btn btn-secondary">📁 Gerenciar Recursos</a>
+                <a href="{% url 'editar_conteudo_slide' aula.pk %}" class="btn btn-info">
+                    <i class="fas fa-file-powerpoint"></i> Gerar/Editar Slides 
+                </a>
+
+                <!-- ALTERAÇÃO: BOTÃO DO QUIZ COM INDICADOR VISUAL DINÂMICO -->
+                {% with quiz_existente=aula.quizzes.first %}
+                    <a href="{% url 'configurar_quiz' aula.pk %}" class="btn {% if quiz_existente %}btn-success{% else %}btn-outline-dark{% endif %}">
+                        🧠 {% if quiz_existente %}Quiz Configurado (Editar){% else %}Configurar Quiz{% endif %}
+                    </a>
+                {% endwith %}
+                
+                <form action="{% url 'alternar_publicacao' aula.pk %}" method="post" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn {% if aula.publicado %}btn-warning{% else %}btn-success{% endif %}">
+                        {% if aula.publicado %}Ocultar{% else %}🌐 Publicar Aula{% endif %}
+                    </button>
+                </form>
+            </div>
+        {% endif %}
+
+        <h1 style="font-size: 2.0rem; color: #16ac75; margin-bottom: 30px; text-align: center;">{{ aula.titulo }}</h1>
+        
+        <!-- ==========================================================================
+        SEÇÃO HTML 3: CORPO DA AULA (MARKDOWN E MANUAL DO PROFESSOR)
+        ========================================================================== -->
+        {% if e_autor %}
+            <div style="margin-bottom: 15px; display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" onclick="toggleManualProfessor()" id="btn-toggle-manual" class="btn btn-sm btn-outline-secondary" style="font-size: 0.8rem;">
+                    📖 Exibir Manual do Professor (Margem)
+                </button>
+            </div>
+
+            <div id="container-aula-professor" class="markdown-body" style="width: 100%; box-sizing: border-box;">
+                {{ conteudo_html|markdown }}
+            </div>
+        {% else %}
+            <article class="markdown-body" style="width: 100%; box-sizing: border-box;">
+                {{ conteudo_html|markdown }}
+            </article>
+
+            <div id="timer-box" style="margin-top: 40px; padding: 25px; border-top: 2px solid #eee; text-align: center; background: #fafafa; border-radius: 8px;">
+                <p id="timer-text" style="color: #666; font-weight: 500;">Leia o conteúdo com atenção. O botão será liberado em 30 segundos.</p>
+                <button id="btn-marcar-lida" class="btn btn-success" disabled>Aguardando leitura...</button>
+            </div>
+        {% endif %}
+    </main>
+
+<!-- ==========================================================================
+    SEÇÃO HTML 4: SIDEBAR DE RECURSOS (VÍDEOS, PDFS, LINKS E QUIZ)
+    ========================================================================== -->
+    <aside style="width: 250px; padding: 15px; border-left: 1px solid #eee;">
+        <h3>Recursos</h3>
+        
+        <!-- Vídeos -->
+        <div class="extra-card">
+            <h4>🎥 Vídeos</h4>
+            <div class="video-list">
+                {% for video in aula.videos.all %}
+                    <div class="video-item">
+                        <a href="{{ video.url }}" target="_blank">
+                            <img src="{{ video.get_thumbnail }}" alt="{{ video.titulo }}">
+                            <p>{{ video.titulo }}</p>
+                        </a>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- PDFs -->
+        <div class="extra-card">
+            <h4>📄 PDFs</h4>
+            <ul style="list-style: none; padding: 0; font-size: 0.9em;">
+                {% for pdf in aula.pdfs.all %}
+                    <li style="margin-bottom: 5px;">
+                        <a href="{{ pdf.link }}" target="_blank">{{ pdf.titulo }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Links Úteis -->
+        <div class="extra-card">
+            <h4>🔗 Links</h4>
+            <ul style="list-style: none; padding: 0; font-size: 0.9em;">
+                {% for link in aula.links_uteis.all %}
+                    <li style="margin-bottom: 5px;">
+                        <a href="{{ link.url }}" target="_blank">{{ link.titulo }}</a>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Quiz da Aula (Exclusivo para Alunos quando houver quiz cadastrado) -->
+        {% if not e_autor and aula.quizzes.first %}
+            <div class="extra-card" style="background: #e8f4fd; border: 1px solid #b6d4fe; padding: 12px; border-radius: 8px; margin-top: 20px;">
+                <h4 style="color: #0d6efd; margin-bottom: 8px; border-bottom: none; padding-bottom: 0;">🧠 Quiz da Aula</h4>
+                <p style="font-size: 0.85rem; margin-bottom: 10px; color: #333; text-align: justify;">Teste seus conhecimentos sobre este capítulo.</p>
+                <a href="{% url 'responder_quiz' aula.quizzes.first.pk %}" class="btn btn-primary btn-sm w-100" style="text-decoration: none;">
+                    Responder Quiz
+                </a>
+            </div>
+        {% endif %}
+    </aside>
+
+<script>
+    /* ==========================================================================
+    SEÇÃO JS 1: CONTROLE DE MODOS DE IMPRESSÃO
+    ========================================================================== */
+    function applyPrintMode(mode) {
+        document.body.classList.remove('print-columns', 'print-accessibility', 'print-professor-manual');
+        if (mode !== 'normal') {
+            document.body.classList.add('print-' + mode);
+        }
+    }
+
+    function executarImpressao() {
+        const printModeSelect = document.getElementById('printMode');
+        const container = document.getElementById('container-aula-professor');
+        
+        if ((printModeSelect && printModeSelect.value === 'professor-manual') || 
+            (container && container.classList.contains('professor-layout-aula'))) {
+            document.body.classList.add('print-professor-manual');
+        }
+        
+        window.print();
+        
+        document.body.classList.remove('print-professor-manual');
+    }
+
+    /* ==========================================================================
+    SEÇÃO JS 2: GERENCIAMENTO E CRUD DO MANUAL DO PROFESSOR (TELA)
+    ========================================================================== */
+    function toggleManualProfessor() {
+        const container = document.getElementById('container-aula-professor');
+        const btn = document.getElementById('btn-toggle-manual');
+        
+        if (container.classList.contains('professor-layout-aula')) {
+            container.classList.remove('professor-layout-aula');
+            container.innerHTML = `{{ conteudo_html|markdown|escapejs }}`;
+            btn.innerText = "📖 Exibir Manual do Professor (Margem)";
+            btn.classList.replace('btn-secondary', 'btn-outline-secondary');
+        } else {
+            container.classList.add('professor-layout-aula');
+            container.innerHTML = `
+                <article class="markdown-body" style="width: 100%; box-sizing: border-box;">
+                    {{ conteudo_html|markdown|escapejs }}
+                </article>
+
+                <aside class="margem-notas-professor">
+                    <h4 style="font-size: 0.9rem; color: #718096; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 15px; border-bottom: 2px solid #e2e8f0; padding-bottom: 5px;">
+                        Manual do Professor
+                    </h4>
+
+                    {% for comentario in aula.comentarios_contextuais.all %}
+                        <div class="nota-lateral-professor">
+                            <div class="titulo-nota">
+                                <span>📍 {{ comentario.identificador_ancora }}</span>
+                                <span class="acoes-nota">
+                                    <a href="#" onclick="preencherEdicao('{{ comentario.pk }}', '{{ comentario.identificador_ancora|escapejs }}', '{{ comentario.texto|escapejs }}')" class="btn-editar-nota" title="Editar">✏️</a>
+                                    <a href="{% url 'excluir_comentario_contextual' comentario.pk %}" onclick="return confirm('Deseja excluir esta nota?')" class="btn-excluir-nota" title="Excluir">🗑️</a>
+                                </span>
+                            </div>
+                            <p style="margin: 0; line-height: 1.3; text-align: justify;">{{ comentario.texto }}</p>
+                        </div>
+                    {% empty %}
+                        <p style="color: #a0aec0; font-size: 0.85rem; font-style: italic; margin-bottom: 15px;">
+                            Nenhuma nota cadastrada.
+                        </p>
+                    {% endfor %}
+
+                    <div style="background: #fff; padding: 12px; border-radius: 6px; border: 1px solid #cbd5e0; margin-top: 20px;">
+                        <h5 id="form-titulo-nota" style="font-size: 0.85rem; color: #2d3748; margin-top: 0; margin-bottom: 10px; font-weight: bold;">
+                            + Nova Nota Manual
+                        </h5>
+                        <form method="post" action="{% url 'adicionar_comentario_contextual' aula.pk %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="comentario_id" id="comentario_id" value="">
+                            <div style="margin-bottom: 8px;">
+                                <input type="text" name="identificador_ancora" id="identificador_ancora" placeholder="Identificador (ex: Introdução)" required
+                                       style="width: 100%; padding: 6px; font-size: 0.8rem; border: 1px solid #cbd5e0; border-radius: 4px; box-sizing: border-box;">
+                            </div>
+                            <div style="margin-bottom: 8px;">
+                                <textarea name="texto" id="texto_nota" placeholder="Comentário do professor..." rows="3" required
+                                          style="width: 100%; padding: 6px; font-size: 0.8rem; border: 1px solid #cbd5e0; border-radius: 4px; box-sizing: border-box; resize: vertical;"></textarea>
+                            </div>
+                            <div style="display: flex; gap: 5px;">
+                                <button type="submit" id="btn-salvar-nota" style="flex: 1; background: #e53e3e; color: white; border: none; padding: 6px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; font-weight: bold;">
+                                    Salvar Nota
+                                </button>
+                                <button type="button" id="btn-cancelar-edicao" onclick="limparEdicao()" style="display: none; background: #cbd5e0; color: #2d3748; border: none; padding: 6px; border-radius: 4px; cursor: pointer; font-size: 0.8rem;">
+                                    Cancelar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </aside>
+            `;
+            btn.innerText = "👁️ Ocultar Manual (Modo Aluno)";
+            btn.classList.replace('btn-outline-secondary', 'btn-secondary');
+        }
+    }
+
+    function preencherEdicao(id, ancora, texto) {
+        document.getElementById('comentario_id').value = id;
+        document.getElementById('identificador_ancora').value = ancora;
+        document.getElementById('texto_nota').value = texto;
+        document.getElementById('form-titulo-nota').innerText = '✏️ Editar Nota Manual';
+        document.getElementById('btn-salvar-nota').innerText = 'Atualizar Nota';
+        document.getElementById('btn-salvar-nota').style.background = '#3182ce';
+        document.getElementById('btn-cancelar-edicao').style.display = 'block';
+    }
+
+    function limparEdicao() {
+        document.getElementById('comentario_id').value = '';
+        document.getElementById('identificador_ancora').value = '';
+        document.getElementById('texto_nota').value = '';
+        document.getElementById('form-titulo-nota').innerText = '+ Nova Nota Manual';
+        document.getElementById('btn-salvar-nota').innerText = 'Salvar Nota';
+        document.getElementById('btn-salvar-nota').style.background = '#e53e3e';
+        document.getElementById('btn-cancelar-edicao').style.display = 'none';
+    }
+
+    /* ==========================================================================
+    SEÇÃO JS 3: TEMPORIZADOR DE LEITURA (EXCLUSIVO PARA ALUNOS)
+    ========================================================================== */
+    {% if not e_autor %}
+    document.addEventListener("DOMContentLoaded", function() {
+        const btn = document.getElementById('btn-marcar-lida');
+        const timerText = document.getElementById('timer-text');
+        
+        if (btn && timerText) {
+            let timeLeft = 30;
+
+            const countdown = setInterval(() => {
+                timeLeft--;
+                if (timeLeft > 0) {
+                    timerText.innerText = `O botão será liberado em ${timeLeft} segundos.`;
+                } else {
+                    clearInterval(countdown);
+                    timerText.innerText = "Conteúdo lido? Marque abaixo.";
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-check"></i> Marcar como Lida';
+                    btn.classList.replace('btn-success', 'btn-primary');
+                }
+            }, 1000);
+
+            btn.onclick = function() {
+                fetch("{% url 'marcar_aula_lida' aula.pk %}", {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json' }
+                }).then(r => r.json()).then(() => {
+                    btn.disabled = true;
+                    btn.innerText = "Aula Concluída!";
+                    btn.classList.replace('btn-primary', 'btn-success');
+                    timerText.innerText = "✅ Você concluiu esta aula.";
+                });
+            };
+        }
+    });
+    {% endif %}
+</script>
+{% endblock %}
