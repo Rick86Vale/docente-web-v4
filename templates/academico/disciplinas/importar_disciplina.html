@@ -28,13 +28,13 @@
     <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
 
-        <!-- Seleção do Arquivo JSON -->
+        <!-- Seleção do Arquivo (JSON ou ZIP) -->
         <div style="margin-bottom: 20px;">
             <label style="display: block; font-weight: bold; color: #333; margin-bottom: 8px;">
-                Arquivo de Backup (JSON):
+                Arquivo de Backup (JSON ou Pacote ZIP):
             </label>
-            <input type="file" name="arquivo_json" accept=".json" required class="form-control" style="padding: 8px; border: 1px solid #cbd5e0; border-radius: 6px; width: 100%; box-sizing: border-box; background: #fdfdfd;">
-            <small style="color: #666; display: block; margin-top: 5px;">Selecione o arquivo `.json` exportado anteriormente de outra disciplina.</small>
+            <input type="file" name="arquivo_json" accept=".json,.zip" required class="form-control" style="padding: 8px; border: 1px solid #cbd5e0; border-radius: 6px; width: 100%; box-sizing: border-box; background: #fdfdfd;">
+            <small style="color: #666; display: block; margin-top: 5px;">Selecione um arquivo `.json` individual ou um pacote compactado `.zip` completo contendo dados e imagens.</small>
         </div>
 
         <!-- Atribuir à Área de Conhecimento -->

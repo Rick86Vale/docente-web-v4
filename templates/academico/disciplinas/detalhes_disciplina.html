@@ -1,4 +1,4 @@
-<!-- templates/academico/disciplinas/detalhes_disciplina.html -->
+<!-- path: templates/academico/disciplinas/detalhes_disciplina.html -->
 {% extends 'base.html' %}
 
 {% block content %}
@@ -30,7 +30,7 @@
 
     <!-- Painel do Professor -->
     {% if e_autor %}
-        <div style="display: flex; gap: 10px; margin-bottom: 40px; flex-wrap: wrap;">
+        <div style="display: flex; gap: 10px; margin-bottom: 40px; flex-wrap: wrap; align-items: center;">
             {% with primeira_aula=disciplina.aulas.all.first %}
                 {% if primeira_aula %}
                 <a href="{% url 'visualizar_aula' primeira_aula.pk %}" class="btn btn-primary">
@@ -39,22 +39,24 @@
                 {% endif %}
             {% endwith %}
 
-            <a href="{% url 'gerenciar_aulas' disciplina.pk %}" class="btn btn-secondary">
-                <i class="fas fa-list"></i> Gerenciar Aulas
-            </a>
-            <a href="{% url 'criar_aula' disciplina.pk %}" class="btn btn-success">
-                <i class="fas fa-plus"></i> Nova Aula
-            </a>
             
-            <!-- Botão de Verificação de Quizzes Mantido -->
+            <!-- Botão de Verificação de Quizzes -->
             <a href="{% url 'verificar_quizzes_disciplina' disciplina.pk %}" class="btn btn-info text-white">
                 <i class="fas fa-tasks"></i> Verificar Quizzes
             </a>
-            <!-- Botão para gestão de pdf -->
+            
+            <!-- Botão de Gestão de Exportação e Impressão -->
             <a href="{% url 'gerenciar_pdfs_disciplina' disciplina.pk %}" class="btn btn-secondary" style="background-color: #6c757d; border-color: #6c757d;">
-                <i class="fas fa-print"></i> Gerenciar PDFs / Impressão
+                <i class="fas fa-print"></i> Gestão de Exportação e Impressão
             </a>
 
+            <!-- Botões de Editar e Excluir Disciplina -->
+            <a href="{% url 'editar_disciplina' disciplina.pk %}" class="btn btn-warning" title="Editar Disciplina">
+                <i class="fas fa-edit"></i> Editar Disciplina
+            </a>
+            <a href="{% url 'excluir_disciplina' disciplina.pk %}" class="btn btn-danger" title="Excluir Disciplina">
+                <i class="fas fa-trash"></i> Excluir Disciplina
+            </a>
         </div>
     {% endif %}
 

@@ -401,27 +401,43 @@
                     <strong>Modo Edição:</strong> Aula em Rascunho.
                 </div>
             {% endif %}
-            <div class="actions" style="margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
-                <a href="{% url 'criar_aula' disciplina.pk %}" class="btn btn-primary">➕ Nova Aula </a>
-                <a href="{% url 'editar_aula' aula.pk %}" class="btn btn-primary">✏️ Editar Esta Aula </a>
-                <a href="{% url 'gerenciar_aulas' disciplina.pk %}" class="btn btn-info"> Gerenciar Aulas</a>
-                <a href="{% url 'menu_recursos' aula.pk %}" class="btn btn-secondary">📁 Gerenciar Recursos</a>
-                <a href="{% url 'editar_conteudo_slide' aula.pk %}" class="btn btn-info">
-                    <i class="fas fa-file-powerpoint"></i> Gerar/Editar Slides 
-                </a>
-
-                {% with quiz_existente=aula.quizzes.first %}
-                    <a href="{% url 'configurar_quiz' aula.pk %}" class="btn {% if quiz_existente %}btn-success{% else %}btn-outline-dark{% endif %}">
-                        🧠 {% if quiz_existente %}Quiz Configurado (Editar){% else %}Configurar Quiz{% endif %}
-                    </a>
-                {% endwith %}
+            
+            <!-- PAINEL DE BOTÕES ORGANIZADO POR ÁREAS -->
+            <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 25px; padding: 15px; background: #f8f9fa; border: 1px solid #e1e8ed; border-radius: 8px;">
                 
-                <form action="{% url 'alternar_publicacao' aula.pk %}" method="post" style="display: inline;">
-                    {% csrf_token %}
-                    <button type="submit" class="btn {% if aula.publicado %}btn-warning{% else %}btn-success{% endif %}">
-                        {% if aula.publicado %}Ocultar{% else %}🌐 Publicar Aula{% endif %}
-                    </button>
-                </form>
+                <!-- Área 1: Gestão e Edição da Aula -->
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0;">
+                    <span style="font-size: 0.8rem; font-weight: bold; color: #4a5568; min-width: 130px;"><i class="fas fa-edit me-1"></i> GESTÃO DA AULA:</span>
+                    <a href="{% url 'criar_aula' disciplina.pk %}" class="btn btn-sm btn-primary">➕ Nova Aula</a>
+                    <a href="{% url 'editar_aula' aula.pk %}" class="btn btn-sm btn-primary">✏️ Editar Aula</a>
+                    <a href="{% url 'gerenciar_aulas' disciplina.pk %}" class="btn btn-sm btn-info text-white">📋 Gerenciar Aulas</a>
+                </div>
+
+                <!-- Área 2: Recursos, Slides e Avaliações -->
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0;">
+                    <span style="font-size: 0.8rem; font-weight: bold; color: #4a5568; min-width: 130px;"><i class="fas fa-tools me-1"></i> RECURSOS E QUIZ:</span>
+                    <a href="{% url 'menu_recursos' aula.pk %}" class="btn btn-sm btn-secondary">📁 Gerenciar Recursos</a>
+                    <a href="{% url 'editar_conteudo_slide' aula.pk %}" class="btn btn-sm btn-info text-white">
+                        <i class="fas fa-file-powerpoint"></i> Slides
+                    </a>
+                    {% with quiz_existente=aula.quizzes.first %}
+                        <a href="{% url 'configurar_quiz' aula.pk %}" class="btn btn-sm {% if quiz_existente %}btn-success{% else %}btn-outline-dark{% endif %}">
+                            🧠 {% if quiz_existente %}Quiz (Editar){% else %}Configurar Quiz{% endif %}
+                        </a>
+                    {% endwith %}
+                </div>
+
+                <!-- Área 3: Status e Publicação -->
+                <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                    <span style="font-size: 0.8rem; font-weight: bold; color: #4a5568; min-width: 130px;"><i class="fas fa-globe me-1"></i> PUBLICAÇÃO:</span>
+                    <form action="{% url 'alternar_publicacao' aula.pk %}" method="post" style="display: inline; margin: 0;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm {% if aula.publicado %}btn-warning{% else %}btn-success{% endif %}">
+                            {% if aula.publicado %}Ocultar Aula{% else %}🌐 Publicar Aula{% endif %}
+                        </button>
+                    </form>
+                </div>
+
             </div>
         {% endif %}
 

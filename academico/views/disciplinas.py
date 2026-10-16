@@ -1,12 +1,13 @@
 # Path: views/disciplinas.py
 # Módulo responsável pelo gerenciamento de disciplinas, incluindo CRUD completo, controle de acesso de alunos e professores, exportação/importação via JSON com backup de segurança, monitoramento de progresso individual e gestão do quadro de avisos e eventos das turmas.
 
-import json, os
+import json, os, zipfile
 import logging
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.http import HttpResponse, JsonResponse
 from django.core.exceptions import PermissionDenied
+from django.core.serializers import serialize
 from django.contrib import messages
 from django.db import transaction
 from django.urls import reverse
@@ -27,6 +28,12 @@ from .academico import verificar_senha_e_executar
 
 
 logger = logging.getLogger(__name__)
+
+
+
+
+
+
 
 # --- Disciplinas ---
 
@@ -450,3 +457,60 @@ def imprimir_todas_aulas_disciplina(request, disciplina_pk):
         'aulas': aulas,
     }
     return render(request, 'academico/disciplinas/imprimir_todas_aulas.html', context)
+
+
+
+#Importação NOVA (importa conteúdo e imagens em arquivo ZIP)
+
+@login_required
+def exportar_disciplina_zip(request, disciplina_pk):
+    disciplina = get_object_or_404(Disciplina, pk=disciplina_pk)
+    
+    if not request.user.is_staff and disciplina.professor != request.user:
+        raise PermissionDenied("Você não tem permissão para exportar esta disciplina.")
+
+    # 1. Cria um arquivo ZIP em memória usando BytesIO
+    import io
+    zip_buffer = io.BytesIO()
+
+    with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
+        
+        # Coleta dados da disciplina e suas aulas para o JSON
+        dados_disciplina = {
+            'nome': disciplina.nome,
+            'codigo': disciplina.codigo,
+            'descricao': disciplina.descricao,
+            'area': str(disciplina.area) if disciplina.area else '',
+            'aulas': []
+        }
+
+        for aula in disciplina.aulas.all():
+            dados_aula = {
+                'ordem': aula.ordem,
+                'titulo': aula.titulo,
+                'conteudo': aula.conteudo,
+                'publicado': aula.publicado,
+                'recursos_pdfs': [pdf.link for pdf in aula.pdfs.all()],
+                'recursos_videos': [v.url for v in aula.videos.all()]
+            }
+            dados_disciplina['aulas'].append(dados_aula)
+
+        # Adiciona o JSON estruturado dentro do ZIP
+        json_str = json.dumps(dados_disciplina, ensure_ascii=False, indent=4)
+        zip_file.writestr(f"disciplina_{disciplina.codigo}_dados.json", json_str)
+
+        # 2. Varre e adiciona arquivos de imagem físicos encontrados no diretório media
+        # (Verifica imagens de aulas, recursos, etc., se existirem no campo file/image)
+        for aula in disciplina.aulas.all():
+            # Exemplo caso haja campos de imagem no modelo Aula ou Recursos
+            if hasattr(aula, 'imagem') and aula.imagem and aula.imagem.name:
+                caminho_abs = aula.imagem.path
+                if os.path.exists(caminho_abs):
+                    # Adiciona mantendo uma pasta 'media/' dentro do zip
+                    zip_file.write(caminho_abs, arcname=f"media/{os.path.basename(caminho_abs)}")
+
+    # Prepara a resposta HTTP com o arquivo ZIP para download
+    zip_buffer.seek(0)
+    response = HttpResponse(zip_buffer.read(), content_type='application/zip')
+    response['Content-Disposition'] = f'attachment; filename="disciplina_{disciplina.codigo}_completa.zip"'
+    return response

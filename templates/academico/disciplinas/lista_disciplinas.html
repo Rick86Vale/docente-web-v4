@@ -5,14 +5,16 @@
 {% block content %}
 <div style="max-width: 1000px; margin: 0 auto; padding: 20px;">
     
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 15px;">
         <h1>📚 Minhas Disciplinas</h1>
-        <div style="display: flex; gap: 10px;">
-            <!-- Botão de Importar Disciplina -->
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <!-- Botão de Importar Disciplina (Topo) -->
             <a href="{% url 'importar_disciplina' %}" class="btn btn-success" title="Importar Disciplina">
-                <i class="fas fa-file-import"></i> Importar Disciplina
+                <i class="fas fa-file-import me-1"></i> Importar Disciplina
             </a>
-            <a href="{% url 'criar_disciplina' %}" class="btn btn-primary">Nova Disciplina</a>
+            <a href="{% url 'criar_disciplina' %}" class="btn btn-primary">
+                <i class="fas fa-plus me-1"></i> Nova Disciplina
+            </a>
         </div>
     </div>
 
@@ -51,17 +53,10 @@
                                 <i class="fas fa-info-circle"></i> Detalhes
                             </a>
 
-                            <!-- Botões de Edição e Exclusão -->
-                            <a href="{% url 'editar_disciplina' d.pk %}" class="btn btn-sm btn-warning" title="Editar">
-                                <i class="fas fa-edit"></i>
-                            </a>
-                            <a href="{% url 'excluir_disciplina' d.pk %}" class="btn btn-sm btn-danger" title="Excluir">
-                                <i class="fas fa-trash"></i>
-                            </a>
                             
-                            <!-- Botão de Exportar JSON da Disciplina -->
-                            <a href="{% url 'exportar_disciplina' d.pk %}" class="btn btn-sm btn-info" style="margin-left: auto;" title="Exportar Backup (JSON)">
-                                <i class="fas fa-file-export"></i>
+                            <!-- Botão de Download do Pacote ZIP da Disciplina (no rodapé) -->
+                            <a href="{% url 'exportar_disciplina_zip' d.pk %}" class="btn btn-sm btn-secondary ms-auto" title="Baixar Pacote ZIP Completo (Dados + Imagens)">
+                                <i class="fas fa-file-archive"></i> ZIP
                             </a>
                         </div>
                     </div>
