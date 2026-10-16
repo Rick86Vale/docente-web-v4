@@ -5,99 +5,266 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Notas - {{ questionario.titulo }}</title>
+    <title>Notas - {{ questionario.titulo }} | Sistema Acadêmico</title>
+    
+    <!-- Bootstrap CSS v5.3 -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome para Ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Estilos globais -->
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <link rel="stylesheet" href="{% static 'css/buttons.css' %}">
+
     <style>
-        body { background-color: #f4f6f9; color: #333; font-family: Arial, sans-serif; margin: 0; padding-bottom: 50px; }
-        .main-container { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
-        .card-box { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 20px; border: 1px solid #e0e0e0; }
-        .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        body {
+            background-color: #f8f9fa;
+            color: #212529;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            padding-bottom: 60px;
+        }
+
+        .main-container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 15px;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .page-title {
+            font-weight: 700;
+            color: #2b3035;
+            font-size: 1.8rem;
+            margin: 0;
+        }
+
+        /* Cartão de Turma Moderno com Tarja Lateral Azul */
+        .card-box {
+            background: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+            padding: 24px;
+            margin-bottom: 25px;
+            border: 1px solid #d0d7de;
+            border-left: 5px solid #0d6efd;
+        }
+
+        .turma-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #eef2f6;
+            padding-bottom: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .turma-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .table-custom {
+            font-size: 0.95rem;
+        }
+
+        .table-custom th {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background-color: #f8fafc !important;
+            color: #475569;
+            font-weight: 700;
+            padding: 12px 15px;
+        }
+
+        .table-custom td {
+            padding: 14px 15px;
+            vertical-align: middle;
+            color: #334155;
+        }
+
+        .aluno-info-container {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .aluno-nome {
+            font-weight: 600;
+            color: #0f172a;
+            font-size: 0.98rem;
+        }
+
+        .aluno-detalhes {
+            font-size: 0.8rem;
+            color: #64748b;
+            display: flex;
+            gap: 12px;
+            margin-top: 2px;
+        }
     </style>
 </head>
 <body>
+
+    <!-- Navbar do Sistema -->
     {% include 'partials/navbar.html' %}
+
     <div class="main-container">
         
         <div class="header-top">
             <div>
-                <h2>Notas: {{ questionario.titulo }}</h2>
-                <p class="text-muted mb-0">Disciplina: <strong>{{ questionario.disciplina.nome|default:"Geral" }}</strong></p>
+                <h2 class="page-title">
+                    <i class="fas fa-chart-bar text-primary me-2"></i> Notas: {{ questionario.titulo }}
+                </h2>
+                <p class="text-muted mb-0 mt-1">Disciplina: <strong>{{ questionario.disciplina.nome|default:"Geral" }}</strong></p>
             </div>
             <div>
-                <a href="{% url 'listar_questionarios' %}" class="btn btn-outline-secondary">Voltar aos Questionários</a>
+                <a href="{% url 'listar_questionarios' %}" class="btn btn-outline-secondary px-3 py-2 fw-semibold">
+                    <i class="fas fa-arrow-left me-1"></i> Voltar aos Questionários
+                </a>
             </div>
         </div>
 
         {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
-            {% endfor %}
+            <div class="mb-4">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">
+                        <i class="fas {% if message.tags == 'success' %}fa-check-circle text-success{% elif message.tags == 'warning' %}fa-exclamation-triangle text-warning{% else %}fa-times-circle text-danger{% endif %} me-2"></i>
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                    </div>
+                {% endfor %}
+            </div>
         {% endif %}
 
         {% for grupo in dados_turmas %}
-            <div class="card-box">
-                <h4 class="text-primary border-bottom pb-2 mb-3">Turma: {{ grupo.turma.nome }} ({{ grupo.turma.ano }})</h4>
+            <div class="card-box" data-turma-container>
+                <div class="turma-header">
+                    <h3 class="turma-title">
+                        <i class="fas fa-users text-primary"></i> 
+                        <span>Turma: {{ grupo.turma.nome }} {% if grupo.turma.ano %}({{ grupo.turma.ano }}){% endif %}</span>
+                    </h3>
+                    
+                    {% if grupo.alunos %}
+                        <!-- Botões de Ordenação -->
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-muted small fw-semibold me-1">Ordenar por:</span>
+                            <button type="button" class="btn btn-sm btn-primary active-sort" data-sort="nome" onclick="ordenarTabela(this, 'nome')">
+                                <i class="fas fa-sort-alpha-down me-1"></i> Alfabética (A-Z)
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-sort="status" onclick="ordenarTabela(this, 'status')">
+                                <i class="fas fa-filter me-1"></i> Status
+                            </button>
+                        </div>
+                    {% endif %}
+                </div>
                 
                 {% if grupo.alunos %}
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light">
+                        <table class="table table-hover align-middle mb-0 table-custom">
+                            <thead>
                                 <tr>
-                                    <th>Aluno</th>
-                                    <th>Status</th>
+                                    <th>Estudante / Identificação</th>
+                                    <th>Status da Avaliação</th>
                                     <th class="text-center">Tentativas</th>
                                     <th class="text-end">Nota Obtida</th>
                                     <th class="text-center">Ações</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody class="tabela-alunos">
                                 {% for item in grupo.alunos %}
-                                    <tr>
-                                        <td><strong>{{ item.aluno }}</strong></td>
+                                    <tr data-nome="{% if item.aluno.user.get_full_name %}{{ item.aluno.user.get_full_name|lower }}{% else %}{{ item.aluno|lower }}{% endif %}" 
+                                        data-status="{% if item.status == 'Respondido' %}1{% elif item.status == 'Em andamento' %}2{% elif item.status == 'Não respondido' %}3{% else %}4{% endif %}">
+                                        
+                                        <!-- Coluna com Nome Completo e Login -->
+                                        <td>
+                                            <div class="aluno-info-container">
+                                                <span class="aluno-nome">
+                                                    {% if item.aluno.user.get_full_name %}
+                                                        {{ item.aluno.user.get_full_name }}
+                                                    {% else %}
+                                                        {{ item.aluno }}
+                                                    {% endif %}
+                                                </span>
+                                                <div class="aluno-detalhes">
+                                                    <span><i class="fas fa-user-tag me-1"></i> Login: <code>{{ item.aluno.user.username }}</code></span>
+                                                    {% if item.aluno.matricula %}
+                                                        <span>• Matrícula: {{ item.aluno.matricula }}</span>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </td>
+                                        
+                                        <!-- Coluna Status -->
                                         <td>
                                             {% if item.status == "Respondido" %}
-                                                <span class="badge bg-success">Respondido</span>
-                                                <small class="text-muted ms-1">({{ item.tentativa.data_resposta|date:"d/m/Y H:i" }})</small>
+                                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Respondido</span>
+                                                {% if item.tentativa.data_resposta %}
+                                                    <div class="text-muted" style="font-size: 0.75rem; margin-top: 2px;">
+                                                        Entregue em: {{ item.tentativa.data_resposta|date:"d/m/Y H:i" }}
+                                                    </div>
+                                                {% endif %}
                                             {% elif item.status == "Bloqueado" %}
-                                                <span class="badge bg-danger">Bloqueado (Excedeu limite)</span>
+                                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">Bloqueado (Limite excedido)</span>
                                             {% elif item.status == "Em andamento" %}
-                                                <span class="badge bg-info text-dark">Em andamento / Saiu</span>
+                                                <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1">Em andamento / Saiu</span>
                                             {% else %}
-                                                <span class="badge bg-warning text-dark">Não respondido</span>
+                                                <span class="badge bg-warning-subtle text-warning border border-warning-subtle px-2 py-1">Não respondido</span>
                                             {% endif %}
                                         </td>
+                                        
+                                        <!-- Tentativas -->
                                         <td class="text-center">
-                                            <span class="badge bg-secondary">{{ item.tentativas_iniciadas }} / 2</span>
+                                            <span class="badge bg-secondary-subtle text-secondary border px-2 py-1 fw-semibold">
+                                                {{ item.tentativas_iniciadas }} / {{ questionario.max_tentativas|default:"2" }}
+                                            </span>
                                         </td>
+                                        
+                                        <!-- Nota Obtida -->
                                         <td class="text-end">
                                             {% if item.tentativa and item.tentativa.finalizado %}
-                                                <span class="fw-bold text-primary" style="font-size: 15px;">
-                                                    {{ item.nota|floatformat:1 }} / {{ questionario.nota_total|floatformat:1 }} pts
+                                                <span class="fw-bold text-primary" style="font-size: 1.05rem;">
+                                                    {{ item.nota|floatformat:1 }} <span class="text-muted fw-normal fs-6">/ {{ questionario.nota_total|floatformat:1 }} pts</span>
                                                 </span>
                                             {% else %}
                                                 <span class="text-muted">-</span>
                                             {% endif %}
                                         </td>
+                                        
+                                        <!-- Ações -->
                                         <td class="text-center">
-                                            <div class="d-flex justify-content-center gap-1">
+                                            <div class="d-flex justify-content-center gap-2">
                                                 {% if item.tentativa and item.tentativa.finalizado %}
                                                     <a href="{% url 'visualizar_resposta_aluno' questionario.pk item.aluno.user.id %}" 
-                                                       class="btn btn-sm btn-outline-info" 
+                                                       class="btn btn-sm btn-outline-info px-2 py-1" 
                                                        title="Visualizar Prova do Aluno">
-                                                        👁️ Ver Prova
+                                                        <i class="fas fa-eye me-1"></i> Ver Prova
                                                     </a>
                                                 {% endif %}
 
                                                 {% if item.tentativa %}
                                                     <a href="{% url 'liberar_tentativa_aluno' questionario.pk item.aluno.user.id %}" 
-                                                       class="btn btn-sm btn-outline-warning" 
+                                                       class="btn btn-sm btn-outline-warning px-2 py-1" 
                                                        onclick="return confirm('Deseja realmente liberar uma nova tentativa para este aluno?');"
                                                        title="Liberar Nova Tentativa">
-                                                        🔄 Liberar
+                                                        <i class="fas fa-redo me-1"></i> Liberar
                                                     </a>
                                                 {% else %}
-                                                    <span class="text-muted" style="font-size: 12px;">N/A</span>
+                                                    <span class="text-muted small fst-italic">Sem tentativas</span>
                                                 {% endif %}
                                             </div>
                                         </td>
@@ -112,10 +279,55 @@
             </div>
         {% empty %}
             <div class="card-box text-center text-muted py-5">
-                Nenhuma turma foi atribuída a este questionário.
+                <i class="fas fa-folder-open fa-3x mb-3 text-secondary"></i>
+                <h5>Nenhuma turma vinculada</h5>
+                <p class="mb-0">Nenhuma turma foi atribuída a este questionário.</p>
             </div>
         {% endfor %}
     </div>
+
+    <!-- Script de Ordenação Dinâmica -->
+    <script>
+        function ordenarTabela(botao, criterio) {
+            const cardTurma = botao.closest('[data-turma-container]');
+            if (!cardTurma) return;
+            
+            const tbody = cardTurma.querySelector('.tabela-alunos');
+            if (!tbody) return;
+
+            const linhas = Array.from(tbody.querySelectorAll('tr'));
+
+            // Alterna a classe visual ativa dos botões do grupo
+            const botoes = cardTurma.querySelectorAll('.turma-header button');
+            botoes.forEach(b => {
+                b.classList.remove('btn-primary', 'active-sort');
+                b.classList.add('btn-outline-secondary');
+            });
+            botao.classList.remove('btn-outline-secondary');
+            botao.classList.add('btn-primary', 'active-sort');
+
+            // Ordena as linhas com base no critério
+            linhas.sort((a, b) => {
+                if (criterio === 'nome') {
+                    const nomeA = a.getAttribute('data-nome') || '';
+                    const nomeB = b.getAttribute('data-nome') || '';
+                    return nomeA.localeCompare(nomeB, 'pt-BR');
+                } else if (criterio === 'status') {
+                    const statusA = parseInt(a.getAttribute('data-status')) || 99;
+                    const statusB = parseInt(b.getAttribute('data-status')) || 99;
+                    if (statusA === statusB) {
+                        return (a.getAttribute('data-nome') || '').localeCompare(b.getAttribute('data-nome') || '', 'pt-BR');
+                    }
+                    return statusA - statusB;
+                }
+            });
+
+            // Reinsere as linhas ordenadas na tabela
+            linhas.forEach(linha => tbody.appendChild(linha));
+        }
+    </script>
+
+    <!-- Bootstrap JS Bundle v5 -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

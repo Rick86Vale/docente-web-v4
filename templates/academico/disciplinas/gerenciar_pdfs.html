@@ -1,0 +1,88 @@
+<!-- path: templates/academico/disciplinas/gerenciar_pdfs.html -->
+{% extends 'base.html' %}
+
+{% block content %}
+<div style="max-width: 900px; margin: 0 auto; padding: 20px;">
+    
+    <!-- Cabeçalho -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 2px solid #f0f0f0; padding-bottom: 20px; flex-wrap: wrap; gap: 15px;">
+        <div>
+            <h1 style="margin: 0; color: #2c3e50;">Gerenciar Versão de Impressão / PDFs</h1>
+            <p style="color: #7f8c8d; margin-top: 5px; margin-bottom: 0;">
+                Disciplina: <strong>{{ disciplina.nome }}</strong>
+            </p>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <!-- Botão de PDF de Recursos da Disciplina (Geral) -->
+            <a href="{% url 'exportar_recursos_pdf' disciplina.pk %}" class="btn btn-primary" title="Exportar Resumo de Recursos de Todas as Aulas">
+                <i class="fas fa-file-pdf me-1"></i> PDF da Disciplina (Resumo)
+            </a>
+            <a href="{% url 'detalhes_disciplina' disciplina.pk %}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left me-1"></i> Voltar
+            </a>
+        </div>
+    </div>
+
+    <!-- Barra de Controles de Impressão Geral / Lote -->
+    <div class="actions" style="margin-bottom: 25px; padding: 15px; background: #e9ecef; border-radius: 8px; display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
+        <label><strong>Modo de Impressão Geral:</strong></label>
+        <select id="printModeGlobal" class="form-select form-select-sm" style="width: auto;" onchange="applyPrintModeGlobal(this.value)">
+            <option value="normal">Normal</option>
+            <option value="columns">Duas Colunas</option>
+            <option value="accessibility">Acessibilidade (Fonte 24)</option>
+        </select>
+        <button onclick="executarImpressaoEmLote()" class="btn btn-secondary btn-sm">
+            <i class="fas fa-print me-1"></i> Imprimir Todas as Aulas (Lote)
+        </button>
+    </div>
+
+    <!-- Lista de Aulas -->
+    <div style="background: #ffffff; border: 1px solid #e1e8ed; border-radius: 8px; padding: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+        <h3 style="color: #2c3e50; font-size: 1.2rem; margin-bottom: 20px;">
+            <i class="fas fa-list me-2"></i> Aulas Cadastradas
+        </h3>
+
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+            {% for aula in aulas %}
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 15px; border: 1px solid #eef2f6; border-radius: 6px; background: #fdfdfd; flex-wrap: wrap; gap: 10px;">
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <span style="background: #eef2f7; color: #34495e; padding: 6px 12px; border-radius: 6px; font-weight: bold; font-size: 0.9rem;">
+                            #{{ aula.ordem }}
+                        </span>
+                        <div>
+                            <span style="font-weight: 600; color: #1e293b; font-size: 1rem;">{{ aula.titulo }}</span>
+                            <div style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">
+                                Status: {% if aula.publicado %}<span class="text-success fw-semibold">Publicado</span>{% else %}<span class="text-muted">Rascunho</span>{% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <!-- Botão para visualizar/imprimir aula individualmente -->
+                        <a href="{% url 'visualizar_aula' aula.pk %}" class="btn btn-sm btn-outline-primary" title="Abrir Aula para Impressão Individual">
+                            <i class="fas fa-print me-1"></i> Imprimir Aula
+                        </a>
+                    </div>
+                </div>
+            {% empty %}
+                <div style="padding: 40px; text-align: center; border: 2px dashed #e1e8ed; border-radius: 8px; color: #95a5a6;">
+                    Nenhuma aula cadastrada nesta disciplina.
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Scripts de suporte para o modo de impressão em lote -->
+<script>
+    function applyPrintModeGlobal(mode) {
+        // Se houver lógica específica de estilos globais de impressão, aplica aqui
+        console.log("Modo de impressão aplicado: ", mode);
+    }
+
+    function executarImpressaoEmLote() {
+        // Aqui você pode disparar a abertura de uma página consolidada ou chamar a impressão padrão do navegador
+        window.print();
+    }
+</script>
+{% endblock %}

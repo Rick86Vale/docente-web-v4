@@ -418,3 +418,20 @@ def exportar_resumo_recursos_pdf(request, disciplina_pk):
 
     doc.build(story)
     return response
+
+
+@login_required
+def gerenciar_pdfs_disciplina(request, disciplina_pk):
+    disciplina = get_object_or_404(Disciplina, pk=disciplina_pk)
+    
+    if not request.user.is_staff and disciplina.professor != request.user:
+        raise PermissionDenied("Você não tem permissão para gerenciar os PDFs desta disciplina.")
+        
+    # Ordena as aulas por ordem para evitar chamadas de métodos complexos no template
+    aulas = disciplina.aulas.all().order_by('ordem')
+    
+    context = {
+        'disciplina': disciplina,
+        'aulas': aulas,
+    }
+    return render(request, 'academico/disciplinas/gerenciar_pdfs.html', context)

@@ -44,33 +44,23 @@
                         </div>
 
                         <!-- Rodapé com Botões Alinhados -->
-                        <div style="padding: 15px 20px; border-top: 1px solid #eee; display: flex; gap: 5px; background: #fcfcfc;">
+                        <div style="padding: 15px 20px; border-top: 1px solid #eee; display: flex; flex-wrap: wrap; gap: 6px; background: #fcfcfc; align-items: center;">
                             
-                            {% with primeira_aula=d.aulas.all.first %}
-                                {% if primeira_aula %}
-                                    <a href="{% url 'visualizar_aula' primeira_aula.pk %}" class="btn btn-sm btn-primary" title="Iniciar Curso">
-                                        <i class="fas fa-play"></i>
-                                    </a>
-                                {% else %}
-                                    <button class="btn btn-sm btn-outline-secondary" disabled title="Sem aulas">
-                                        <i class="fas fa-play"></i>
-                                    </button>
-                                {% endif %}
-                            {% endwith %}
+                            <!-- Botão Detalhes da Disciplina -->
+                            <a href="{% url 'detalhes_disciplina' d.pk %}" class="btn btn-sm btn-dark" title="Ver Detalhes da Disciplina">
+                                <i class="fas fa-info-circle"></i> Detalhes
+                            </a>
 
+                            <!-- Botões de Edição e Exclusão -->
                             <a href="{% url 'editar_disciplina' d.pk %}" class="btn btn-sm btn-warning" title="Editar">
                                 <i class="fas fa-edit"></i>
                             </a>
                             <a href="{% url 'excluir_disciplina' d.pk %}" class="btn btn-sm btn-danger" title="Excluir">
                                 <i class="fas fa-trash"></i>
                             </a>
-
-                            <!-- NOVO BOTÃO: PDF de Recursos -->
-                            <a href="{% url 'exportar_recursos_pdf' d.pk %}" class="btn btn-sm btn-secondary" title="Baixar Resumo de Recursos (PDF)" style="background-color: #6c757d; border-color: #6c757d;">
-                                <i class="fas fa-file-pdf"></i>
-                            </a>
                             
-                            <a href="{% url 'exportar_disciplina' d.pk %}" class="btn btn-sm btn-info" style="margin-left: auto;" title="Exportar">
+                            <!-- Botão de Exportar JSON da Disciplina -->
+                            <a href="{% url 'exportar_disciplina' d.pk %}" class="btn btn-sm btn-info" style="margin-left: auto;" title="Exportar Backup (JSON)">
                                 <i class="fas fa-file-export"></i>
                             </a>
                         </div>

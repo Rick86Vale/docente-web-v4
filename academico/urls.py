@@ -44,7 +44,9 @@ urlpatterns = [
     path('disciplina/importar/', disciplinas.importar_disciplina, name='importar_disciplina'),
 
     path('disciplinas/<int:disciplina_pk>/exportar-recursos-pdf/', disciplinas.exportar_resumo_recursos_pdf, name='exportar_recursos_pdf'),
-    
+
+    #5.1 Exportação de Informções da disciplina
+    path('disciplina/<int:disciplina_pk>/gerenciar-pdfs/', disciplinas.gerenciar_pdfs_disciplina, name='gerenciar_pdfs_disciplina'),
 
     # 6. Aulas (views/academico.py)
     path('disciplina/<int:disciplina_id>/aulas/', aulas.gerenciar_aulas, name='gerenciar_aulas'),

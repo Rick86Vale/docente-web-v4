@@ -50,6 +50,11 @@
             <a href="{% url 'verificar_quizzes_disciplina' disciplina.pk %}" class="btn btn-info text-white">
                 <i class="fas fa-tasks"></i> Verificar Quizzes
             </a>
+            <!-- Botão para gestão de pdf -->
+            <a href="{% url 'gerenciar_pdfs_disciplina' disciplina.pk %}" class="btn btn-secondary" style="background-color: #6c757d; border-color: #6c757d;">
+                <i class="fas fa-print"></i> Gerenciar PDFs / Impressão
+            </a>
+
         </div>
     {% endif %}
 
