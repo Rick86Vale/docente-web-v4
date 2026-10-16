@@ -435,3 +435,18 @@ def gerenciar_pdfs_disciplina(request, disciplina_pk):
         'aulas': aulas,
     }
     return render(request, 'academico/disciplinas/gerenciar_pdfs.html', context)
+
+@login_required
+def imprimir_todas_aulas_disciplina(request, disciplina_pk):
+    disciplina = get_object_or_404(Disciplina, pk=disciplina_pk)
+    
+    if not request.user.is_staff and disciplina.professor != request.user:
+        raise PermissionDenied("Você não tem permissão para acessar esta página.")
+        
+    aulas = disciplina.aulas.filter(publicado=True).order_by('ordem') if not request.user.is_staff else disciplina.aulas.all().order_by('ordem')
+    
+    context = {
+        'disciplina': disciplina,
+        'aulas': aulas,
+    }
+    return render(request, 'academico/disciplinas/imprimir_todas_aulas.html', context)

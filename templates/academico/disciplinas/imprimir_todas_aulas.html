@@ -1,0 +1,101 @@
+<!-- path: templates/academico/disciplinas/imprimir_todas_aulas.html -->
+{% load static %}
+{% load markdown_extras %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Impressão em Lote - {{ disciplina.nome }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            color: #212529;
+            background: #fff;
+            margin: 0;
+            padding: 20px;
+        }
+        .aula-print-block {
+            page-break-after: always;
+            break-after: page;
+            margin-bottom: 40px;
+            padding-bottom: 40px;
+            border-bottom: 2px dashed #ccc;
+        }
+        .aula-print-block:last-child {
+            border-bottom: none;
+            page-break-after: avoid;
+            break-after: avoid;
+        }
+        .disciplina-capa {
+            text-align: center;
+            padding: 60px 20px;
+            page-break-after: always;
+            break-after: page;
+        }
+        .markdown-body img {
+            max-width: 100% !important;
+            height: auto !important;
+            display: block;
+            margin: 15px auto;
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Botões de Ação na Tela (Ocultos na Impressão) -->
+    <div class="no-print mb-4 p-3 bg-light border rounded d-flex justify-content-between align-items: center;">
+        <div>
+            <h5 class="mb-0">Modo de Impressão em Lote ({{ disciplina.nome }})</h5>
+            <small class="text-muted">Cada aula está configurada para iniciar em uma nova página impressa.</small>
+        </div>
+        <div class="d-flex gap-2">
+            <button onclick="window.print()" class="btn btn-primary">
+                <i class="fas fa-print me-1"></i> Imprimir Agora
+            </button>
+            <a href="{% url 'gerenciar_pdfs_disciplina' disciplina.pk %}" class="btn btn-outline-secondary">
+                Voltar
+            </a>
+        </div>
+    </div>
+
+    <!-- Capa da Disciplina para Impressão -->
+    <div class="disciplina-capa">
+        <h1 class="display-4 fw-bold text-primary">{{ disciplina.nome }}</h1>
+        <p class="lead text-muted">Código: {{ disciplina.codigo }} | Área: {{ disciplina.area|default:"Geral" }}</p>
+        <hr class="w-25 mx-auto my-4">
+        <p class="text-secondary">Material Consolidado de Aulas para Impressão</p>
+    </div>
+
+    <!-- Iteração de Todas as Aulas -->
+    {% for aula in aulas %}
+        <div class="aula-print-block">
+            <div class="mb-4 pb-2 border-bottom">
+                <span class="badge bg-secondary mb-2">Aula {{ aula.ordem }}</span>
+                <h2 class="text-dark fw-bold">{{ aula.titulo }}</h2>
+            </div>
+
+            <div class="markdown-body">
+                {{ aula.conteudo|markdown }}
+            </div>
+        </div>
+    {% empty %}
+        <div class="text-center text-muted py-5">
+            <h4>Nenhuma aula disponível para impressão nesta disciplina.</h4>
+        </div>
+    {% endfor %}
+
+    <script>
+        // Dispara automaticamente a caixa de diálogo de impressão ao carregar, se desejado
+        window.onload = function() {
+            // Descomente a linha abaixo se quiser abrir a janela de impressão automaticamente:
+            // window.print();
+        };
+    </script>
+</body>
+</html>
