@@ -38,6 +38,8 @@ urlpatterns = [
     path('aluno/questionarios/responder/<int:pk>/', views.responder_questionario, name='responder_questionario'),
     path('aluno/questionarios/revisar/<int:pk>/', views.revisar_questionario, name='revisar_questionario'),
 
+    path('questionarios/<int:pk>/publico/', views.configurar_publico_questionario, name='configurar_publico_questionario'),
+
     # Rotas do Quiz
     path('aula/<int:aula_id>/configurar-quiz/', views.configurar_quiz, name='configurar_quiz'),
     path('quiz/<int:quiz_pk>/responder/', views.responder_quiz, name='responder_quiz'),

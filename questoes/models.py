@@ -212,6 +212,14 @@ class RespostaQuestao(models.Model):
     def __str__(self):
         return f"Resposta para Q{self.questao.id} na tentativa {self.tentativa.id}"
 
+## Novos ajustes: Definição de quais alunos irão fazer o questionário
+class ExcecaoAlunoQuestionario(models.Model):
+    questionario = models.ForeignKey(Questionario, on_delete=models.CASCADE, related_name='excecoes_alunos')
+    aluno = models.ForeignKey('academico.Aluno', on_delete=models.CASCADE, related_name='questionarios_individuais')
+    ativo = models.BooleanField(default=True, verbose_name="Ativo para este aluno")
+
+    def __str__(self):
+        return f"{self.aluno} - {self.questionario.titulo}"
 
 
 # ==========================================

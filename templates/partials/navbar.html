@@ -6,7 +6,7 @@
     
     <ul class="nav-links">
         {% if user.is_authenticated %}
-            <li><a href="{% url 'listar_tutoriais' %}">Tutoriais</a></li>
+            
 
             <!-- Seção de Questões exclusiva para Professores / Equipe -->
             {% if user.is_staff or user.tipo_usuario == 'PROFESSOR' %}

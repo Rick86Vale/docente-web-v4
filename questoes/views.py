@@ -5,7 +5,7 @@ from django.contrib import messages
 from .models import (
     Questao, Questionario, Alternativa, TentativaQuestionario, 
     RespostaQuestao, QuestaoQuestionario, QuizCapitulo, 
-    TentativaQuiz, RespostaQuestaoQuiz
+    TentativaQuiz, RespostaQuestaoQuiz, ExcecaoAlunoQuestionario
 )
 from .forms import QuestaoForm, AlternativaFormSet
 from academico.models import Disciplina
@@ -668,7 +668,7 @@ def responder_questionario(request, pk):
                     )
 
         nota_base = nota_obtida
-        desconto = total_infracoes_abas * 0.2
+        desconto = total_infracoes_abas * 0.8 #Ao mudar de aba o usuário perde 0.8 décimos da nota
         nota_final = max(0.0, nota_base - desconto)
 
         tentativa.nota_obtida = nota_final
@@ -721,6 +721,47 @@ def revisar_questionario(request, pk):
         'tentativa': tentativa,
         'questoes_com_respostas': questoes_com_respostas,
     })
+
+@login_required
+@user_passes_test(eh_professor)
+def configurar_publico_questionario(request, pk):
+    questionario = get_object_or_404(Questionario, pk=pk, criador=request.user)
+    from academico.models import Aluno
+
+    # Coleta todas as turmas associadas ao questionário
+    turmas_questionario = questionario.turmas.all()
+    
+    # Filtra os alunos que pertencem a pelo menos uma das turmas do questionário
+    alunos_disponiveis = Aluno.objects.filter(turmas__in=turmas_questionario).distinct().select_related('user')
+
+    if request.method == 'POST':
+        modo_aplicacao = request.POST.get('modo_aplicacao', 'turma')
+        
+        if modo_aplicacao == 'turma':
+            questionario.excecoes_alunos.all().delete()
+            messages.success(request, "Questionário configurado para toda a turma.")
+        else:
+            alunos_selecionados = request.POST.getlist('alunos_selecionados')
+            questionario.excecoes_alunos.all().delete()
+            for aluno_id in alunos_selecionados:
+                ExcecaoAlunoQuestionario.objects.create(
+                    questionario=questionario,
+                    aluno_id=aluno_id
+                )
+            messages.success(request, "Alunos específicos configurados com sucesso!")
+
+        return redirect('detalhe_questionario', pk=questionario.pk)
+
+    excecoes_atuais = list(questionario.excecoes_alunos.values_list('aluno_id', flat=True))
+    modo_atual = 'aluno' if excecoes_atuais else 'turma'
+
+    return render(request, 'questoes/configurar_publico.html', {
+        'questionario': questionario,
+        'alunos_disponiveis': alunos_disponiveis,
+        'excecoes_atuais': excecoes_atuais,
+        'modo_atual': modo_atual,
+    })
+
 
 # ==========================================
 # SEÇÃO 4: QUIZ
