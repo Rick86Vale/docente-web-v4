@@ -39,6 +39,8 @@ urlpatterns = [
     path('aluno/questionarios/revisar/<int:pk>/', views.revisar_questionario, name='revisar_questionario'),
 
     path('questionarios/<int:pk>/publico/', views.configurar_publico_questionario, name='configurar_publico_questionario'),
+    path('questionarios/<int:pk>/visualizar/', views.visualizar_questionario_completo, name='visualizar_questionario_completo'),
+
 
     # Rotas do Quiz
     path('aula/<int:aula_id>/configurar-quiz/', views.configurar_quiz, name='configurar_quiz'),

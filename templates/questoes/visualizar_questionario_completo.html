@@ -1,0 +1,181 @@
+<!-- Path: templates/questoes/visualizar_questionario_completo.html -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visualizar Questionário - {{ questionario.titulo }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <style>
+        body { background-color: #f4f6f9; color: #333; font-family: Arial, sans-serif; margin: 0; padding-bottom: 50px; }
+        .main-container { max-width: 950px; margin: 40px auto; padding: 0 20px; }
+        .card-header-custom { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: white; border-radius: 12px 12px 0 0; padding: 25px; }
+        .card-body-custom { background: white; border-radius: 0 0 12px 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); padding: 30px; border: 1px solid #e0e0e0; border-top: none; }
+        .questao-box { background: #f8fafc; border: 1px solid #e2e8f0; border-left: 5px solid #3b82f6; border-radius: 8px; padding: 20px; margin-bottom: 25px; }
+        .alternativa-item { padding: 10px 14px; border-radius: 6px; margin-bottom: 8px; border: 1px solid #e2e8f0; background: #ffffff; }
+        .alternativa-correta { background-color: #f0fdf4 !important; border-color: #22c55e !important; color: #166534; font-weight: 600; }
+        .gabarito-box { background: #fdf4ff; border: 1px solid #f0abfc; border-left: 4px solid #d946ef; padding: 15px; border-radius: 6px; margin-top: 15px; }
+        .comentario-box { background: #eff6ff; border: 1px solid #bfdbfe; border-left: 4px solid #3b82f6; padding: 15px; border-radius: 6px; margin-top: 15px; }
+
+        /* Estilo Simplificado para Impressão / PDF */
+        @media print {
+            body { background-color: #ffffff !important; color: #000000 !important; font-size: 11pt; margin: 0; padding: 0; }
+            .no-print { display: none !important; }
+            .main-container { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+            
+            .card-header-custom { background: none !important; color: #000 !important; border-bottom: 2px solid #000 !important; border-radius: 0 !important; padding: 10px 0 !important; margin-bottom: 15px; }
+            .card-header-custom h2 { font-size: 16pt; margin-bottom: 2px !important; }
+            .card-header-custom p, .card-header-custom .badge { color: #333 !important; background: none !important; font-size: 10pt; }
+
+            .card-body-custom { box-shadow: none !important; border: none !important; padding: 0 !important; }
+            .card-body-custom > h4 { font-size: 12pt; border-bottom: 1px solid #000 !important; padding-bottom: 5px; margin-bottom: 15px; }
+
+            .questao-box { background: none !important; border: none !important; border-bottom: 1px solid #ccc !important; border-left: none !important; border-radius: 0 !important; padding: 10px 0 !important; margin-bottom: 15px !important; page-break-inside: avoid; }
+            .alternativa-item { background: none !important; border: none !important; padding: 2px 0 !important; margin-bottom: 4px !important; }
+            .alternativa-correta { background: none !important; border: none !important; color: #000 !important; font-weight: bold !important; text-decoration: underline; }
+            .alternativa-correta .badge { display: none !important; }
+            .gabarito-box, .comentario-box { background: none !important; border: none !important; border-top: 1px dotted #666 !important; padding: 5px 0 !important; margin-top: 8px !important; font-size: 10pt; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="no-print">
+        {% include 'partials/navbar.html' %}
+    </div>
+
+    <div class="main-container">
+        
+        <!-- Cabeçalho do Questionário -->
+        <div class="card-header-custom d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div>
+                <span class="badge bg-primary mb-2 no-print" style="font-size: 0.8rem;">Questionário Configurado</span>
+                <h2 class="mb-1 fw-bold">{{ questionario.titulo }}</h2>
+                <p class="mb-0 text-white-50">Disciplina: <strong>{{ questionario.disciplina.nome|default:"Geral" }}</strong></p>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <div class="badge bg-success p-2 px-3 no-print" style="font-size: 1rem; border-radius: 8px;">
+                    <i class="fas fa-star me-1"></i> Nota Total: {{ questionario.nota_total|floatformat:2 }} pts
+                </div>
+                <button onclick="window.print()" class="btn btn-light btn-sm px-3 fw-bold text-dark shadow-sm no-print">
+                    <i class="fas fa-print me-1"></i> Imprimir / PDF
+                </button>
+                <a href="{% url 'listar_questionarios' %}" class="btn btn-outline-light btn-sm px-3 no-print">
+                    <i class="fas fa-arrow-left me-1"></i> Voltar
+                </a>
+            </div>
+        </div>
+
+        <!-- Corpo com a Lista de Questões -->
+        <div class="card-body-custom">
+            <h4 class="text-secondary mb-4 pb-2 border-bottom">
+                <i class="fas fa-list-check me-2"></i> Questões Integradas ({{ itens.count }})
+            </h4>
+
+            {% for item in itens %}
+                {% with q=item.questao %}
+                <div class="questao-box">
+                    
+                    <!-- Cabeçalho com Numeração Sequencial e ID Original da Questão -->
+                    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+                        <div>
+                            <span class="badge bg-dark me-1" style="font-size: 0.9rem;">Questão {{ forloop.counter }}</span>
+                            <span class="badge bg-secondary me-1">[{{ q.identificador }}]</span>
+                            <span class="badge bg-light text-dark border me-2">{{ q.get_tipo_display }}</span>
+                            {% if q.tema %}
+                                <span class="text-muted" style="font-size: 0.85rem;">Tema: <strong>{{ q.tema }}</strong></span>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <span class="badge bg-primary px-2 py-1" style="font-size: 0.85rem;">
+                                Valor: <strong>{{ item.nota|floatformat:2 }} pts</strong>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Enunciado e Imagem -->
+                    <div class="fw-bold text-dark mb-2" style="font-size: 1.05rem; line-height: 1.4;">
+                        {{ q.enunciado|linebreaksbr }}
+                        
+                        {% if q.imagem %}
+                            <div class="mt-2">
+                                <img src="{{ q.imagem.url }}" alt="Imagem da Questão" class="img-fluid rounded border shadow-sm" style="max-height: 200px;">
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Alternativas -->
+                    {% if q.tipo != 'DISSERTATIVA' %}
+                        <div class="mt-2">
+                            <span class="d-block text-muted fw-bold mb-1 no-print" style="font-size: 0.8rem; text-transform: uppercase;">Alternativas:</span>
+                            {% for alt in q.alternativas.all %}
+                                <div class="alternativa-item {% if alt.correta %}alternativa-correta{% endif %}">
+                                    <div class="d-flex align-items-center justify-content-between">
+                                        <div class="d-flex align-items-center">
+                                            {% if q.tipo == 'MULTIPLA_ESCOLHA' %}
+                                                <span class="me-2 fw-bold">{% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})</span>
+                                            {% endif %}
+                                            <span>{{ alt.texto|default:"[Apenas Imagem]" }}</span>
+                                        </div>
+                                        {% if alt.correta %}
+                                            <span class="badge bg-success text-white" style="font-size: 0.75rem;">
+                                                <i class="fas fa-check me-1"></i> Correta
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                    {% if alt.imagem %}
+                                        <div class="mt-1 {% if alt.texto %}ms-4{% endif %}">
+                                            <img src="{{ alt.imagem.url }}" alt="Imagem da Alternativa" class="img-fluid rounded border" style="max-height: 80px;">
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <!-- Gabarito Esperado para Questões Discursivas -->
+                        <div class="gabarito-box">
+                            <h6 class="text-dark fw-bold mb-1" style="font-size: 0.85rem; color: #000 !important;">
+                                <i class="fas fa-pen-nib me-1"></i> Gabarito / Resposta Esperada:
+                            </h6>
+                            <p class="mb-0 text-secondary" style="font-size: 0.9rem; color: #333 !important;">
+                                {{ q.gabarito|default:"Nenhum gabarito detalhado cadastrado para esta questão discursiva."|linebreaksbr }}
+                            </p>
+                        </div>
+                    {% endif %}
+
+                    <!-- Gabarito Comentado Geral -->
+                    {% if q.tipo != 'DISSERTATIVA' and q.gabarito %}
+                        <div class="comentario-box">
+                            <h6 class="text-primary fw-bold mb-1" style="font-size: 0.85rem; color: #000 !important;">
+                                <i class="fas fa-comment-dots me-1"></i> Resposta Comentada / Gabarito:
+                            </h6>
+                            <p class="mb-0 text-secondary" style="font-size: 0.9rem; color: #333 !important;">
+                                {{ q.gabarito|linebreaksbr }}
+                            </p>
+                        </div>
+                    {% endif %}
+
+                </div>
+                {% endwith %}
+            {% empty %}
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-folder-open fa-3x mb-3 text-secondary opacity-50"></i>
+                    <p class="mb-0">Nenhuma questão vinculada a este questionário.</p>
+                </div>
+            {% endfor %}
+
+            <div class="text-end mt-4 no-print">
+                <a href="{% url 'detalhe_questionario' questionario.pk %}" class="btn btn-primary px-4">
+                    <i class="fas fa-cog me-1"></i> Configurar Parâmetros / Notas
+                </a>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

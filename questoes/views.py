@@ -556,6 +556,18 @@ def liberar_tentativa_aluno(request, questionario_pk, aluno_user_id):
 
     return redirect('notas_questionario', pk=questionario.pk)
 
+@login_required
+@user_passes_test(eh_professor)
+def visualizar_questionario_completo(request, pk):
+    questionario = get_object_or_404(Questionario, pk=pk, criador=request.user)
+    
+    # Busca apenas com select_related para evitar o erro de prefetch inválido
+    itens = questionario.itens.select_related('questao', 'questao__disciplina')
+
+    return render(request, 'questoes/visualizar_questionario_completo.html', {
+        'questionario': questionario,
+        'itens': itens,
+    })
 
 # ==========================================
 # SEÇÃO 3: QUESTIONÁRIOS E AVALIAÇÕES (ALUNO)
