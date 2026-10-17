@@ -569,6 +569,18 @@ def visualizar_questionario_completo(request, pk):
         'itens': itens,
     })
 
+@login_required
+@user_passes_test(eh_professor)
+def visualizar_questionario_aluno(request, pk):
+    questionario = get_object_or_404(Questionario, pk=pk, criador=request.user)
+    itens = questionario.itens.select_related('questao', 'questao__disciplina')
+
+    return render(request, 'questoes/visualizar_questionario_aluno.html', {
+        'questionario': questionario,
+        'itens': itens,
+    })
+
+
 # ==========================================
 # SEÇÃO 3: QUESTIONÁRIOS E AVALIAÇÕES (ALUNO)
 # ==========================================
