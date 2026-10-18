@@ -22,6 +22,15 @@
                         <li><a href="{% url 'criar_questionario' %}">Novo Questionário</a></li>
                     </ul>
                 </li>
+
+                <!-- Nova Seção de Provas e Variantes -->
+                <li class="dropdown">
+                    <a href="#">Provas ▼</a>
+                    <ul class="dropdown-menu">
+                        <li><a href="{% url 'listar_provas' %}">Listar Provas e Variantes</a></li>
+                        <li><a href="{% url 'criar_prova' %}">Nova Prova (Gerar Versões)</a></li>
+                    </ul>
+                </li>
             {% endif %}
 
             {% if user.is_staff %}

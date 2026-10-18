@@ -1,0 +1,112 @@
+<!-- Path: provas/templates/provas/listar_provas.html -->
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerenciamento de Provas | Sistema Acadêmico</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <style>
+        body { background-color: #f8f9fa; font-family: 'Segoe UI', system-ui, sans-serif; padding-bottom: 60px; }
+        .main-container { max-width: 1100px; margin: 40px auto; padding: 0 15px; }
+        .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
+        .page-title { font-weight: 700; color: #2b3035; font-size: 1.8rem; margin: 0; }
+        .card-custom { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); padding: 20px; margin-bottom: 20px; display: flex; flex-direction: column; justify-content: space-between; }
+    </style>
+</head>
+<body>
+
+    {% include 'partials/navbar.html' %}
+
+    <div class="main-container">
+        
+        {% if messages %}
+            <div class="mb-4">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">
+                        <i class="fas fa-info-circle me-2"></i>{{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="page-header">
+            <h2 class="page-title">
+                <i class="fas fa-file-alt text-primary me-2"></i> Provas e Variantes
+            </h2>
+            <a href="{% url 'criar_prova' %}" class="btn btn-primary px-4 py-2 fw-semibold">
+                <i class="fas fa-plus me-1"></i> Nova Prova (Gerar Versões)
+            </a>
+        </div>
+
+        {% if provas %}
+            <div class="row g-4">
+                {% for prova in provas %}
+                    <div class="col-md-6">
+                        <div class="card-custom h-100">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <span class="badge bg-secondary">{{ prova.disciplina.nome }}</span>
+                                    <small class="text-muted"><i class="far fa-calendar-alt me-1"></i>{{ prova.data_criacao|date:"d/m/Y H:i" }}</small>
+                                </div>
+                                <h4 class="fw-bold text-dark mb-1">{{ prova.titulo }}</h4>
+                                
+                                <!-- Exibição do Código da Prova -->
+                                <div class="mb-3">
+                                    <span class="small text-muted fw-bold">Cód. da Prova:</span> 
+                                    <span class="badge bg-dark font-monospace px-2 py-1">{{ prova.codigo_prova|default:"N/A" }}</span>
+                                </div>
+
+                                <p class="text-muted small mb-2">Opções de impressão e variantes:</p>
+                            </div>
+
+                            <div>
+                                <!-- Botões principais de Impressão em Lote e Gabarito -->
+                                <div class="mb-2 d-flex gap-2">
+                                    <a href="{% url 'imprimir_todas_versoes' prova.pk %}" class="btn btn-success btn-sm w-50 fw-bold shadow-sm py-2" title="Imprimir todas as versões cadastradas">
+                                        <i class="fas fa-print me-1"></i> Imprimir Provas
+                                    </a>
+                                    <a href="{% url 'imprimir_gabarito' prova.pk %}" class="btn btn-outline-primary btn-sm w-50 fw-bold shadow-sm py-2" title="Imprimir gabarito oficial com as respostas">
+                                        <i class="fas fa-key me-1"></i> Imprimir Gabarito
+                                    </a>
+                                </div>
+
+                                <!-- Botão da Folha de Respostas Genérica -->
+                                <div class="mb-3">
+                                    <a href="{% url 'folha_resposta_generica' prova.pk %}" class="btn btn-dark btn-sm w-100 fw-bold shadow-sm py-2" title="Imprimir folha de respostas com campo para marcação do modelo">
+                                        <i class="fas fa-th-list me-1"></i> Imprimir Folha de Respostas Genérica
+                                    </a>
+                                </div>
+
+                                <!-- Botões individuais de cada Versão -->
+                                <div class="d-flex flex-wrap gap-2 pt-2 border-top align-items-center">
+                                    <span class="small text-muted fw-bold me-1">Versões:</span>
+                                    {% for versao in prova.versoes.all %}
+                                        <a href="{% url 'detalhe_versao_prova' versao.pk %}" class="btn btn-outline-dark btn-sm px-2 fw-semibold" title="Imprimir Prova {{ versao.nome_versao }}" style="font-size: 0.8rem;">
+                                            <i class="fas fa-file-alt text-primary me-1"></i> {{ versao.nome_versao }}
+                                        </a>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-5 bg-white rounded border border-dashed text-muted">
+                <i class="fas fa-folder-open fa-3x mb-3 opacity-50"></i>
+                <h4>Nenhuma prova cadastrada</h4>
+                <p class="mb-3">Clique em "Nova Prova" para selecionar questões e gerar suas variantes automáticas.</p>
+                <a href="{% url 'criar_prova' %}" class="btn btn-primary">Criar Primeira Prova</a>
+            </div>
+        {% endif %}
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

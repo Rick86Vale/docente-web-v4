@@ -6,19 +6,24 @@ from django.conf.urls.static import static
 from django.shortcuts import redirect
 
 urlpatterns = [
+    # ==========================================
+    # SEÇÃO 1: ADMINISTRAÇÃO E RAIZ
+    # ==========================================
     path('admin/', admin.site.urls),
-    
-    # Rota raiz redirecionando para o login (ou troque para a view desejada)
     path('', lambda request: redirect('login'), name='home'),
-    
+
+    # ==========================================
+    # SEÇÃO 2: MÓDULOS DO SISTEMA
+    # ==========================================
     path('usuarios/', include('usuarios.urls')),
     path('academico/', include('academico.urls')),
     path('indicadores/', include('indicadores.urls')),
-    
-    # Nova inclusão das URLs do app questões
     path('questoes/', include('questoes.urls')),
+    path('provas/', include('provas.urls')),
 ]
 
-# configuração para inserir imagens no markdown
+# ==========================================
+# SEÇÃO 3: CONFIGURAÇÃO DE MÍDIA (DEBUG)
+# ==========================================
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

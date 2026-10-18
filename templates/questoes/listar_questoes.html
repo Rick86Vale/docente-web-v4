@@ -118,18 +118,49 @@
             border: 2px dashed #dee2e6;
             color: #6c757d;
         }
+
+        /* Estilo Simplificado para Impressão / PDF */
+        @media print {
+            @page { size: A4; margin: 1cm; }
+            body { background-color: #ffffff !important; color: #000000 !important; font-size: 11pt !important; margin: 0; }
+            .no-print { display: none !important; }
+            .main-container { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+            
+            .filter-card, .page-header { display: none !important; }
+            
+            .print-header-title {
+                display: block !important;
+                font-size: 16pt;
+                font-weight: bold;
+                border-bottom: 2px solid #000;
+                padding-bottom: 5px;
+                margin-bottom: 15px;
+            }
+
+            .question-card { background: none !important; border: none !important; border-bottom: 1px solid #ccc !important; border-left: none !important; border-radius: 0 !important; padding: 8px 0 !important; margin-bottom: 15px !important; box-shadow: none !important; page-break-inside: avoid; }
+            .question-info-orange { background: none !important; border: none !important; padding: 0 !important; color: #333 !important; font-size: 8pt !important; margin-bottom: 4px; }
+            .alternatives-list { background: none !important; border: none !important; padding: 0 !important; }
+            .alternatives-list .rounded { background: none !important; border: none !important; padding: 2px 0 !important; }
+            .bg-success-subtle { font-weight: bold !important; text-decoration: underline; color: #000 !important; }
+            .question-footer { display: none !important; }
+            .badge { border: 1px solid #333 !important; color: #000 !important; background: none !important; }
+        }
+
+        .print-header-title { display: none; }
     </style>
 </head>
 <body>
 
     <!-- Navbar do Sistema -->
-    {% include 'partials/navbar.html' %}
+    <div class="no-print">
+        {% include 'partials/navbar.html' %}
+    </div>
 
     <div class="main-container">
         
         <!-- Bloco de Mensagens / Avisos do Sistema -->
         {% if messages %}
-            <div class="mb-4">
+            <div class="mb-4 no-print">
                 {% for message in messages %}
                     <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm" role="alert">
                         <i class="fas {% if message.tags == 'success' %}fa-check-circle text-success{% elif message.tags == 'warning' %}fa-exclamation-triangle text-warning{% else %}fa-times-circle text-danger{% endif %} me-2"></i>
@@ -140,11 +171,15 @@
             </div>
         {% endif %}
 
-        <div class="page-header">
+        <div class="page-header no-print">
             <h2 class="page-title">
                 <i class="fas fa-question-circle text-primary me-2"></i> Banco de Questões
             </h2>
-            <div class="d-flex gap-2">
+            <div class="d-flex gap-2 flex-wrap">
+                <!-- Botão de Impressão -->
+                <button onclick="window.print()" class="btn btn-dark px-3 py-2 fw-semibold">
+                    <i class="fas fa-print me-1"></i> Imprimir / PDF
+                </button>
                 <!-- Botão Exportar CSV -->
                 <a href="{% url 'exportar_questoes_csv' %}" class="btn btn-outline-primary px-3 py-2 fw-semibold">
                     <i class="fas fa-file-export me-1"></i> Exportar CSV
@@ -160,8 +195,13 @@
             </div>
         </div>
 
+        <!-- Título exibido apenas na Impressão -->
+        <div class="print-header-title">
+            Banco de Questões - Relatório / Listagem
+        </div>
+
         <!-- Formulário de Filtros -->
-        <div class="filter-card">
+        <div class="filter-card no-print">
             <form method="get" class="row g-3">
                 <div class="col-md-3">
                     <label for="disciplina" class="form-label fw-bold small text-uppercase">Disciplina</label>
@@ -208,14 +248,19 @@
 
         <!-- Listagem de Questões -->
         {% if questoes %}
-            <div class="mb-3 text-muted small fw-semibold">
-                Exibindo {{ questoes.count }} questão(ões) encontrada(s).
+            <!-- Destaque Maior para a Quantidade de Questões -->
+            <div class="alert alert-primary shadow-sm border-0 d-flex align-items-center mb-4 py-3 px-4 rounded-3" role="alert" style="background-color: #e7f1ff; color: #084298;">
+                <i class="fas fa-info-circle fa-lg me-3"></i>
+                <div class="fs-6">
+                    Foram encontradas <strong class="fs-5 text-primary">{{ questoes.count }}</strong> questão(ões) com base nos filtros aplicados.
+                </div>
             </div>
             
             {% for q in questoes %}
                 <div class="question-card">
-                    <!-- Informações da Questão em letras pequenas e cor de destaque acima do enunciado -->
+                    <!-- Cabeçalho com Numeração Sequencial (1, 2, 3...) e Informações -->
                     <div class="question-info-orange">
+                        <span><i class="fas fa-list-ol me-1"></i> Questão {{ forloop.counter }}</span>
                         <span><i class="fas fa-fingerprint me-1"></i> ID: {{ q.identificador }}</span>
                         <span><i class="fas fa-list me-1"></i> Tipo: {{ q.get_tipo_display }}</span>
                         <span><i class="fas fa-book me-1"></i> Disc: {{ q.disciplina.nome }}</span>
@@ -254,6 +299,9 @@
                                     <div class="p-2 rounded border {% if alt.correta %}bg-success-subtle border-success text-success-emphasis fw-semibold{% else %}bg-white{% endif %}" style="font-size: 0.9rem;">
                                         <div class="d-flex align-items-start gap-2">
                                             <div class="flex-grow-1">
+                                                {% if q.tipo == 'MULTIPLA_ESCOLHA' %}
+                                                    <span class="me-2 fw-bold text-secondary">{% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})</span>
+                                                {% endif %}
                                                 {% if alt.texto %}{{ alt.texto }}{% endif %}
                                                 {% if alt.imagem %}
                                                     <div class="mt-2">
@@ -296,7 +344,7 @@
     </div>
 
     <!-- Modal de Importação CSV -->
-    <div class="modal fade" id="modalImportarCSV" tabindex="-1" aria-labelledby="modalImportarCSVLabel" aria-hidden="true">
+    <div class="modal fade no-print" id="modalImportarCSV" tabindex="-1" aria-labelledby="modalImportarCSVLabel" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">
                 <form action="{% url 'importar_questoes_csv' %}" method="post" enctype="multipart/form-data">
