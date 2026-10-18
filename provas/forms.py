@@ -8,6 +8,7 @@ class ProvaMestraForm(forms.ModelForm):
         initial=2, 
         min_value=1, 
         max_value=50, 
+        required=False,  # <--- ADICIONADO: Evita erro de validação ao editar a prova!
         label="Quantidade de Versões (Ex: A, B, C...)",
         widget=forms.NumberInput(attrs={'class': 'form-control'})
     )

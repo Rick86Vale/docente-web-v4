@@ -15,6 +15,8 @@
         .page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
         .page-title { font-weight: 700; color: #2b3035; font-size: 1.8rem; margin: 0; }
         .card-custom { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); padding: 20px; margin-bottom: 20px; display: flex; flex-direction: column; justify-content: space-between; }
+        /* Garante fundo branco para o menu suspenso de ações */
+        .dropdown-menu { background-color: #ffffff !important; border: 1px solid rgba(0,0,0,0.1) !important; }
     </style>
 </head>
 <body>
@@ -49,16 +51,47 @@
                     <div class="col-md-6">
                         <div class="card-custom h-100">
                             <div>
+                                <!-- Cabeçalho do Card com Disciplina, Código e Menu de Ações -->
                                 <div class="d-flex justify-content-between align-items-start mb-2">
-                                    <span class="badge bg-secondary">{{ prova.disciplina.nome }}</span>
-                                    <small class="text-muted"><i class="far fa-calendar-alt me-1"></i>{{ prova.data_criacao|date:"d/m/Y H:i" }}</small>
+                                    <div>
+                                        <span class="badge bg-secondary">{{ prova.disciplina.nome }}</span>
+                                        <span class="badge bg-light text-dark border ms-1 font-monospace" style="font-size: 0.75rem;">Cód: {{ prova.codigo_prova }}</span>
+                                    </div>
+
+                                    <!-- Menu de Ações (Editar, Duplicar e Excluir) -->
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary border-0 py-0 px-1" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Opções da Prova">
+                                            <i class="fas fa-ellipsis-v"></i>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                            <li>
+                                                <a class="dropdown-item text-dark" href="{% url 'editar_prova' prova.pk %}">
+                                                    <i class="fas fa-edit text-success me-2"></i> Editar Prova
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <form action="{% url 'duplicar_prova' prova.pk %}" method="POST" class="d-inline">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="dropdown-item text-dark">
+                                                        <i class="fas fa-copy text-primary me-2"></i> Duplicar Prova
+                                                    </button>
+                                                </form>
+                                            </li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li>
+                                                <a class="dropdown-item text-danger fw-semibold" href="{% url 'excluir_prova' prova.pk %}">
+                                                    <i class="fas fa-trash-alt me-2"></i> Excluir Prova
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
                                 </div>
+
                                 <h4 class="fw-bold text-dark mb-1">{{ prova.titulo }}</h4>
                                 
-                                <!-- Exibição do Código da Prova -->
-                                <div class="mb-3">
-                                    <span class="small text-muted fw-bold">Cód. da Prova:</span> 
-                                    <span class="badge bg-dark font-monospace px-2 py-1">{{ prova.codigo_prova|default:"N/A" }}</span>
+                                <!-- Exibição da Data de Criação -->
+                                <div class="text-muted small mb-2">
+                                    <i class="far fa-calendar-alt me-1"></i> Criada em: {{ prova.data_criacao|date:"d/m/Y às H:i" }}
                                 </div>
 
                                 <p class="text-muted small mb-2">Opções de impressão e variantes:</p>

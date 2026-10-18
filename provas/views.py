@@ -166,3 +166,91 @@ def folha_resposta_generica(request, prova_pk):
         'versoes': versoes,
         'itens': itens,
     })
+
+# ==========================================
+# 7. EXCLUIR PROVA MESTRA
+# ==========================================
+@login_required
+@user_passes_test(eh_professor)
+def excluir_prova(request, pk):
+    """Exclui permanentemente a prova mestra e todas as suas versões associadas."""
+    prova_mestra = get_object_or_404(ProvaMestra, pk=pk, criador=request.user)
+    
+    if request.method == 'POST':
+        titulo = prova_mestra.titulo
+        prova_mestra.delete()
+        messages.success(request, f"A prova '{titulo}' e suas variantes foram excluídas com sucesso.")
+        return redirect('listar_provas')
+        
+    return render(request, 'provas/confirmar_exclusao.html', {
+        'prova_mestra': prova_mestra
+    })
+
+
+# ==========================================
+# 8. DUPLICAR PROVA MESTRA (E SUAS VERSÕES/ITENS)
+# ==========================================
+@login_required
+@user_passes_test(eh_professor)
+def duplicar_prova(request, pk):
+    """Cria uma cópia idêntica da prova mestra, gerando novas versões e mantendo as questões vinculadas."""
+    prova_original = get_object_or_404(ProvaMestra, pk=pk, criador=request.user)
+    
+    if request.method == 'POST':
+        # Clona a Prova Mestra alterando o título
+        nova_prova = ProvaMestra.objects.get(pk=pk)
+        nova_prova.pk = None  # Reseta o ID para criar um novo registro
+        nova_prova.titulo = f"{prova_original.titulo} (Cópia)"
+        nova_prova.codigo_prova = None  # Força a geração de um novo hash único no save()
+        nova_prova.save()
+        
+        # Clona todas as versões e itens da prova original
+        for versao_orig in prova_original.versoes.all():
+            hash_str = hashlib.md5(f"{nova_prova.id}-{versao_orig.nome_versao}-{random.random()}".encode()).hexdigest()[:16]
+            
+            nova_versao = VersaoProva.objects.create(
+                prova_mestra=nova_prova,
+                nome_versao=versao_orig.nome_versao,
+                codigo_hash=hash_str
+            )
+            
+            for item_orig in versao_orig.itens.all():
+                ItemVersaoProva.objects.create(
+                    versao_prova=nova_versao,
+                    questao=item_orig.questao,
+                    ordem=item_orig.ordem,
+                    nota=item_orig.nota
+                )
+                
+        messages.success(request, f"Prova duplicada com sucesso! Uma nova avaliação '{nova_prova.titulo}' foi criada.")
+        return redirect('listar_provas')
+        
+    return redirect('listar_provas')
+
+
+# ==========================================
+# 9. EDITAR PROVA MESTRA
+# ==========================================
+@login_required
+@user_passes_test(eh_professor)
+def editar_prova(request, pk):
+    """Permite editar as configurações, título e cabeçalho customizado da prova mestra."""
+    prova_mestra = get_object_or_404(ProvaMestra, pk=pk, criador=request.user)
+    disciplinas = Disciplina.objects.all()
+
+    if request.method == 'POST':
+        form = ProvaMestraForm(request.POST, instance=prova_mestra, user=request.user)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"A prova '{prova_mestra.titulo}' foi atualizada com sucesso!")
+            return redirect('listar_provas')
+        else:
+            messages.error(request, "Corrija os erros abaixo para salvar as alterações.")
+    else:
+        form = ProvaMestraForm(instance=prova_mestra, user=request.user)
+
+    return render(request, 'provas/editar_prova.html', {
+        'form': form,
+        'prova_mestra': prova_mestra,
+        'disciplinas': disciplinas,
+    })

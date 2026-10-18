@@ -12,4 +12,9 @@ urlpatterns = [
     path('prova/<int:prova_pk>/gabarito/', views.imprimir_gabarito, name='imprimir_gabarito'),
 
     path('prova/<int:prova_pk>/folha-resposta-generica/', views.folha_resposta_generica, name='folha_resposta_generica'),
+
+    path('prova/<int:pk>/excluir/', views.excluir_prova, name='excluir_prova'),
+    path('prova/<int:pk>/duplicar/', views.duplicar_prova, name='duplicar_prova'),
+
+    path('prova/<int:pk>/editar/', views.editar_prova, name='editar_prova'),
 ]
