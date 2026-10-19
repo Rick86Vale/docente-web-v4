@@ -1,111 +1,236 @@
+<!-- Path: templates/academico/admin/gerenciar_imagens.html -->
 {% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Gerenciamento de Imagens{% endblock %}
 
 {% block extra_css %}
 <style>
-    /* Layout de Grade */
-    .gallery-grid {
+    /* Layout de Grade para a Galeria de Imagens */
+    .gallery-container {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
         gap: 20px;
-        padding: 20px 0;
+        margin-top: 20px;
     }
-
     .image-card {
-        background: #fff;
-        border: 1px solid #ddd;
+        border: 1px solid #dee2e6;
         border-radius: 8px;
         overflow: hidden;
-        transition: transform 0.2s;
+        background: #fff;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.05);
         display: flex;
         flex-direction: column;
+        transition: transform 0.2s;
+    }
+    .image-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .image-thumb-wrapper {
+        height: 150px;
+        background-color: #f8f9fa;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
         position: relative;
     }
-
-    .image-card:hover { transform: scale(1.02); }
-
-    .image-container {
-        width: 100%;
-        aspect-ratio: 1 / 1;
-        overflow: hidden;
-        background: #f0f0f0;
+    .image-thumb-wrapper img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
     }
-
-    .image-container img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
+    .image-info {
+        padding: 12px;
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
     }
-
-    .card-footer {
-        padding: 10px;
-        text-align: center;
-        background: #f9f9f9;
-        font-size: 0.8rem;
+    .image-name {
+        font-size: 0.9rem;
+        font-weight: 600;
+        word-break: break-all;
+        margin-bottom: 8px;
     }
-
-    .badge {
-        display: inline-block;
-        padding: 3px 8px;
+    .badge-status {
+        font-size: 0.75rem;
+        padding: 4px 8px;
         border-radius: 4px;
-        margin-top: 5px;
-        font-weight: bold;
+        display: inline-block;
+        margin-bottom: 8px;
+    }
+    .badge-in-use {
+        background-color: #d4edda;
+        color: #155724;
+    }
+    .badge-unused {
+        background-color: #f8d7da;
+        color: #721c24;
+    }
+    .action-bar {
+        background: #f1f3f5;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .selection-controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="container" style="padding: 20px;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-        <h2>Gerenciamento de Imagens</h2>
-        <div style="gap: 10px; display: flex;">
-            <button type="submit" form="form-imagens" class="btn btn-danger" id="btn-excluir-selecionados" disabled>
-                Excluir Selecionados
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-images"></i> Gerenciamento de Imagens do Sistema</h2>
+        <a href="{% url 'admin_dashboard' %}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left"></i> Voltar ao Dashboard
+        </a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Barra de Ações em Lote e Upload -->
+    <div class="action-bar shadow-sm">
+        <form action="{% url 'importar_imagens' %}" method="POST" enctype="multipart/form-data" class="d-flex align-items-center gap-2 m-0">
+            {% csrf_token %}
+            <input type="file" name="imagens_upload" id="imagens_upload" multiple accept="image/*,.zip" class="form-control form-control-sm" required>
+            <button type="submit" class="btn btn-success btn-sm text-nowrap">
+                <i class="fas fa-upload"></i> Importar
             </button>
-            <a href="{% url 'excluir_tudo_nao_usado' %}" class="btn btn-warning" 
-               onclick="return confirm('ATENÇÃO: Você tem certeza que deseja excluir TODAS as imagens não utilizadas?')">
-               Excluir Tudo (Limpeza Total)
+        </form>
+
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <!-- Formulário único para ações em lote (ZIP, PDF, Excluir Selecionados) -->
+            <form id="form-imagens" method="POST">
+                {% csrf_token %}
+            </form>
+
+            <!-- Baixar Backup em ZIP -->
+            <button type="submit" form="form-imagens" formaction="{% url 'baixar_backup_imagens_zip' %}" class="btn btn-primary btn-sm">
+                <i class="fas fa-file-archive"></i> Baixar .ZIP
+            </button>
+            
+            <!-- Gerar PDF com Detalhes (Corrigido) -->
+            <button type="submit" form="form-imagens" formaction="{% url 'gerar_pdf_detalhes_imagens' %}" class="btn btn-secondary btn-sm" style="background-color: #6c757d; color: white;">
+                <i class="fas fa-file-pdf"></i> Gerar PDF
+            </button>
+            
+            <!-- Excluir Selecionados -->
+            <button type="submit" form="form-imagens" formaction="{% url 'excluir_imagens_selecionadas' %}" class="btn btn-danger btn-sm" id="btn-excluir-selecionados" disabled onclick="return confirm('Deseja realmente excluir as imagens selecionadas (que não estejam em uso)?');">
+                <i class="fas fa-trash"></i> Excluir Selecionadas
+            </button>
+            
+            <!-- Limpeza Total de Não Utilizadas -->
+            <a href="{% url 'excluir_tudo_nao_usado' %}" class="btn btn-warning btn-sm" onclick="return confirm('Tem certeza que deseja apagar TODAS as imagens que não estão em uso em nenhuma aula?');">
+                <i class="fas fa-broom"></i> Limpar Não Usadas
             </a>
         </div>
     </div>
 
-    <form method="POST" action="{% url 'excluir_imagens_selecionadas' %}" id="form-imagens">
-        {% csrf_token %}
-        <div class="gallery-grid">
+    <!-- Controles de Seleção Geral -->
+    <div class="selection-controls mb-3">
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" id="select-all">
+            <label class="form-check-label fw-bold" for="select-all">Selecionar Todas</label>
+        </div>
+        <span class="text-muted ms-3" id="contador-selecionadas">0 imagem(ns) selecionada(s)</span>
+    </div>
+
+    <!-- Galeria de Imagens -->
+    {% if imagens %}
+        <div class="gallery-container">
             {% for img in imagens %}
-            <div class="image-card">
-                {% if not img.em_uso %}
-                    <input type="checkbox" name="imagens_selecionadas" value="{{ img.nome }}" 
-                           class="check-imagem" style="position: absolute; top: 10px; left: 10px; z-index: 10; transform: scale(1.5);">
-                {% endif %}
-                
-                <div class="image-container">
-                    <img src="{{ img.url }}" alt="{{ img.nome }}">
+                <div class="image-card">
+                    <div class="image-thumb-wrapper">
+                        <!-- Checkbox flutuante sobre a imagem -->
+                        <div class="position-absolute top-0 start-0 p-2 z-index-1">
+                            <input class="form-check-input imagem-checkbox" type="checkbox" name="imagens_selecionadas" value="{{ img.nome }}" form="form-imagens" aria-label="Selecionar imagem">
+                        </div>
+                        <a href="{% url 'detalhes_imagem' img.nome %}" target="_blank">
+                            <img src="{{ img.url }}" alt="{{ img.nome }}">
+                        </a>
+                    </div>
+                    <div class="image-info">
+                        <div>
+                            <div class="image-name text-truncate" title="{{ img.nome }}">{{ img.nome }}</div>
+                            {% if img.em_uso %}
+                                <span class="badge-status badge-in-use"><i class="fas fa-check-circle"></i> Em Uso</span>
+                            {% else %}
+                                <span class="badge-status badge-unused"><i class="fas fa-exclamation-circle"></i> Disponível</span>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <a href="{% url 'detalhes_imagem' img.nome %}" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-info-circle"></i> Detalhes
+                            </a>
+                            {% if not img.em_uso %}
+                                <a href="{% url 'excluir_imagem' img.nome %}" class="btn btn-outline-danger btn-sm" onclick="return confirm('Deseja excluir a imagem {{ img.nome }}?');">
+                                    <i class="fas fa-trash"></i>
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
                 </div>
-                
-                <div class="card-footer">
-                    <p style="margin: 0; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ img.nome }}">
-                        {{ img.nome }}
-                    </p>
-                    {% if img.em_uso %}
-                        <span class="badge" style="background:#f51111; color:white;">Em Uso</span>
-                    {% else %}
-                        <span class="badge" style="background:#28a745; color:white;"></span>
-                    {% endif %}
-                </div>
-            </div>
             {% endfor %}
         </div>
-    </form>
+    {% else %}
+        <div class="alert alert-info text-center py-5">
+            <i class="fas fa-info-circle fa-2x mb-3"></i>
+            <p class="mb-0">Nenhuma imagem encontrada no diretório de aulas.</p>
+        </div>
+    {% endif %}
 </div>
+{% endblock %}
 
+{% block extra_js %}
 <script>
-    const checkboxes = document.querySelectorAll('.check-imagem');
-    const btnExcluir = document.getElementById('btn-excluir-selecionados');
+    document.addEventListener('DOMContentLoaded', function () {
+        const selectAllCheckbox = document.getElementById('select-all');
+        const checkboxes = document.querySelectorAll('.imagem-checkbox');
+        const btnExcluirSelecionados = document.getElementById('btn-excluir-selecionados');
+        const contadorSelecionadas = document.getElementById('contador-selecionadas');
 
-    checkboxes.forEach(cb => {
-        cb.addEventListener('change', () => {
-            const algumMarcado = Array.from(checkboxes).some(c => c.checked);
-            btnExcluir.disabled = !algumMarcado;
+        function atualizarContador() {
+            const selecionadas = document.querySelectorAll('.imagem-checkbox:checked').length;
+            contadorSelecionadas.textContent = `${selecionadas} imagem(ns) selecionada(s)`;
+            if (btnExcluirSelecionados) {
+                btnExcluirSelecionados.disabled = selecionadas === 0;
+            }
+        }
+
+        if (selectAllCheckbox) {
+            selectAllCheckbox.addEventListener('change', function () {
+                checkboxes.forEach(cb => {
+                    cb.checked = selectAllCheckbox.checked;
+                });
+                atualizarContador();
+            });
+        }
+
+        checkboxes.forEach(cb => {
+            cb.addEventListener('change', function () {
+                atualizarContador();
+                if (selectAllCheckbox && !cb.checked) {
+                    selectAllCheckbox.checked = false;
+                }
+            });
         });
     });
 </script>

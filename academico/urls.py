@@ -1,9 +1,8 @@
 # Path: academico/urls.py
 from django.urls import path
-from . import views
-from .views import academico, admin, aluno, aulas, disciplinas, tutoriais
-from .views import admin as admin_views
+from .views import academico, admin, aluno, aulas, disciplinas, tutoriais, backup
 from .views.alunos import listar_alunos_professor, importar_notas_csv
+from .views.aulas import upload_imagem_ajax, adicionar_comentario_contextual, excluir_comentario_contextual
 
 urlpatterns = [
     # ==========================================
@@ -16,10 +15,6 @@ urlpatterns = [
     # ==========================================
     path('dashboard-administrativo/', admin.dashboard_administrativo, name='admin_dashboard'),
     path('gestao/excluir-turma/<int:turma_id>/', admin.excluir_turma_admin, name='excluir_turma_admin'),
-    path('admin/imagens/', admin_views.gerenciar_imagens, name='gerenciar_imagens'),
-    path('admin/imagens/excluir/<str:nome_imagem>/', admin_views.excluir_imagem, name='excluir_imagem'),
-    path('admin/imagens/excluir-selecionadas/', admin_views.excluir_imagens_selecionadas, name='excluir_imagens_selecionadas'),
-    path('admin/imagens/excluir-tudo/', admin_views.excluir_tudo_nao_usado, name='excluir_tudo_nao_usado'),
 
     # ==========================================
     # SEÇÃO 2: INSTITUIÇÕES
@@ -81,9 +76,9 @@ urlpatterns = [
     path('aula/<int:aula_id>/marcar-lida/', aulas.marcar_aula_lida, name='marcar_aula_lida'),
     
     # Comentários e Imagens (Ajax)
-    path('upload-imagem/', views.upload_imagem_ajax, name='upload_imagem_ajax'),
-    path('aula/<int:aula_pk>/comentario/adicionar/', views.adicionar_comentario_contextual, name='adicionar_comentario_contextual'),
-    path('comentario/<int:comentario_pk>/excluir/', views.excluir_comentario_contextual, name='excluir_comentario_contextual'),
+    path('upload-imagem/', upload_imagem_ajax, name='upload_imagem_ajax'),
+    path('aula/<int:aula_pk>/comentario/adicionar/', adicionar_comentario_contextual, name='adicionar_comentario_contextual'),
+    path('comentario/<int:comentario_pk>/excluir/', excluir_comentario_contextual, name='excluir_comentario_contextual'),
     
     # Recursos da Aula
     path('aula/<int:aula_id>/recursos/', aulas.menu_recursos, name='menu_recursos'),
@@ -127,4 +122,23 @@ urlpatterns = [
     path('turma/<int:turma_pk>/evento/novo/', disciplinas.criar_evento, name='criar_evento'),
     path('evento/<int:pk>/editar/', disciplinas.editar_evento, name='editar_evento'),
     path('evento/<int:pk>/excluir/', disciplinas.excluir_evento, name='excluir_evento'),
+
+    # ==========================================
+    # SEÇÃO 10: BACKUP DO PROFESSOR
+    # ==========================================
+    path('meu-backup/', backup.meu_painel_backup, name='meu_painel_backup'),
+    path('meu-backup/exportar/', backup.meu_exportar_backup_zip, name='meu_exportar_backup_zip'),
+    path('meu-backup/importar/', backup.meu_importar_backup_zip, name='meu_importar_backup_zip'),
+
+    # ==========================================
+    # SEÇÃO 11: GESTÃO DE IMAGENS (ADMIN)
+    # ==========================================
+    path('admin/imagens/', admin.gerenciar_imagens, name='gerenciar_imagens'),
+    path('admin/imagens/<str:nome_imagem>/detalhes/', admin.detalhes_imagem, name='detalhes_imagem'),
+    path('admin/imagens/backup-zip/', admin.baixar_backup_imagens_zip, name='baixar_backup_imagens_zip'),
+    path('admin/imagens/importar/', admin.importar_imagens, name='importar_imagens'),
+    path('admin/imagens/pdf/', admin.gerar_pdf_detalhes_imagens, name='gerar_pdf_detalhes_imagens'),
+    path('admin/imagens/excluir/<str:nome_imagem>/', admin.excluir_imagem, name='excluir_imagem'),
+    path('admin/imagens/excluir-selecionadas/', admin.excluir_imagens_selecionadas, name='excluir_imagens_selecionadas'),
+    path('admin/imagens/excluir-tudo/', admin.excluir_tudo_nao_usado, name='excluir_tudo_nao_usado'),
 ]
