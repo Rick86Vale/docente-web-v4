@@ -109,9 +109,16 @@
                                 </div>
 
                                 <!-- Botão da Folha de Respostas Genérica -->
-                                <div class="mb-3">
+                                <div class="mb-2">
                                     <a href="{% url 'folha_resposta_generica' prova.pk %}" class="btn btn-dark btn-sm w-100 fw-bold shadow-sm py-2" title="Imprimir folha de respostas com campo para marcação do modelo">
                                         <i class="fas fa-th-list me-1"></i> Imprimir Folha de Respostas Genérica
+                                    </a>
+                                </div>
+
+                                <!-- Botão de Correção via Celular (OCR) -->
+                                <div class="mb-3">
+                                    <a href="{% url 'corrigir_prova_celular' prova.pk %}" class="btn btn-warning btn-sm w-100 fw-bold text-dark shadow-sm py-2" title="Enviar foto da folha de respostas tirada pelo celular">
+                                        <i class="fas fa-camera me-1"></i> Corrigir via Celular (OCR)
                                     </a>
                                 </div>
 

@@ -1,10 +1,844 @@
+
 {% extends 'base.html' %}
 
+{% block extra_css %}
+<style>
+    /* =========================================
+       FUNDO DA PÁGINA
+    ========================================= */
+    .register-wrapper {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 85vh;
+        padding: 48px 32px;
+        background:
+            radial-gradient(
+                ellipse at 5% 10%,
+                rgba(59, 130, 246, .16),
+                transparent 35%
+            ),
+            radial-gradient(
+                ellipse at 95% 90%,
+                rgba(168, 85, 247, .13),
+                transparent 35%
+            ),
+            linear-gradient(
+                135deg,
+                #f0f7ff,
+                #f8f5ff 55%,
+                #fff7ed
+            );
+        box-sizing: border-box;
+    }
+
+    /* =========================================
+       CARTÃO PRINCIPAL
+    ========================================= */
+    .register-card {
+        width: 100%;
+        max-width: 1100px;
+        overflow: hidden;
+        background: #ffffff;
+        border: 1px solid #e0e7ff;
+        border-radius: 24px;
+        box-shadow: 0 24px 60px rgba(49, 46, 129, .12);
+        animation: register-appear .45s ease-out;
+        box-sizing: border-box;
+    }
+
+    /* =========================================
+       CABEÇALHO COLORIDO
+    ========================================= */
+    .register-banner {
+        position: relative;
+        overflow: hidden;
+        padding: 42px 40px 46px;
+        text-align: center;
+        color: #ffffff;
+        background: linear-gradient(
+            120deg,
+            #2563eb,
+            #4f46e5 58%,
+            #7c3aed
+        );
+    }
+
+    .register-banner::before,
+    .register-banner::after {
+        position: absolute;
+        content: "";
+        border: 1px solid rgba(255, 255, 255, .18);
+        border-radius: 50%;
+        pointer-events: none;
+    }
+
+    .register-banner::before {
+        width: 220px;
+        height: 220px;
+        top: -140px;
+        right: -40px;
+    }
+
+    .register-banner::after {
+        width: 160px;
+        height: 160px;
+        bottom: -110px;
+        left: -30px;
+    }
+
+    .register-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 72px;
+        height: 72px;
+        margin: 0 auto 18px;
+        border: 1px solid rgba(255, 255, 255, .4);
+        border-radius: 21px;
+        background: rgba(255, 255, 255, .17);
+        box-shadow: 0 8px 20px rgba(30, 27, 75, .16);
+        font-size: 32px;
+        font-weight: 800;
+    }
+
+    .register-banner h2 {
+        position: relative;
+        margin: 0 0 12px;
+        color: #ffffff;
+        font-size: 2rem;
+        font-weight: 750;
+        letter-spacing: -.6px;
+    }
+
+    .register-banner p {
+        position: relative;
+        max-width: 580px;
+        margin: 0 auto;
+        color: #e0e7ff;
+        font-size: 1rem;
+        line-height: 1.7;
+    }
+
+    /* =========================================
+       CORPO DO CARTÃO
+    ========================================= */
+    .register-body {
+        padding: 48px 64px 42px;
+    }
+
+    .section-label {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 30px;
+        color: #3730a3;
+        font-size: 1rem;
+        font-weight: 750;
+    }
+
+    .section-label span {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        flex-shrink: 0;
+        border-radius: 10px;
+        background: #e0e7ff;
+        color: #4338ca;
+        font-size: 1rem;
+    }
+
+    /* =========================================
+       FORMULÁRIO
+    ========================================= */
+    .register-form {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 36px;
+        row-gap: 4px;
+    }
+
+    .register-form > p {
+        min-width: 0;
+        margin: 0 0 24px;
+    }
+
+    .register-form > .password-help,
+    .register-form > .register-errors,
+    .register-form > .btn-register {
+        grid-column: 1 / -1;
+    }
+
+    /* =========================================
+       RÓTULOS E CAMPOS
+    ========================================= */
+    .register-form label {
+        display: block;
+        margin-bottom: 9px;
+        color: #334155;
+        font-size: .92rem;
+        font-weight: 650;
+    }
+
+    .register-form input:not([type="checkbox"]):not([type="radio"]),
+    .register-form select,
+    .register-form textarea {
+        display: block;
+        width: 100%;
+        min-height: 51px;
+        padding: 13px 15px;
+        border: 1.5px solid #dbe3f0;
+        border-radius: 11px;
+        background: #f8faff;
+        color: #1e293b;
+        font-family: inherit;
+        font-size: .96rem;
+        box-sizing: border-box;
+        transition:
+            border-color .2s ease,
+            background .2s ease,
+            box-shadow .2s ease;
+    }
+
+    .register-form textarea {
+        min-height: 120px;
+        resize: vertical;
+    }
+
+    .register-form input:hover,
+    .register-form select:hover,
+    .register-form textarea:hover {
+        border-color: #a5b4fc;
+        background: #ffffff;
+    }
+
+    .register-form input:focus,
+    .register-form select:focus,
+    .register-form textarea:focus {
+        outline: none;
+        border-color: #6366f1;
+        background: #ffffff;
+        box-shadow: 0 0 0 4px rgba(99, 102, 241, .13);
+    }
+
+    .register-form input[type="checkbox"],
+    .register-form input[type="radio"] {
+        accent-color: #4f46e5;
+    }
+
+    /* =========================================
+       CAMPO DE SENHA COM BOTÃO DE VISUALIZAÇÃO
+    ========================================= */
+    .password-field-wrapper {
+        position: relative;
+        width: 100%;
+    }
+
+    .register-form .password-field-wrapper input {
+        width: 100%;
+        padding-right: 52px;
+    }
+
+    .password-toggle-btn {
+        position: absolute;
+        top: 50%;
+        right: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border: none;
+        border-radius: 9px;
+        background: transparent;
+        color: #64748b;
+        cursor: pointer;
+        transform: translateY(-50%);
+        transition:
+            background .2s ease,
+            color .2s ease;
+    }
+
+    .password-toggle-btn:hover {
+        background: #e0e7ff;
+        color: #4338ca;
+    }
+
+    .password-toggle-btn:focus-visible {
+        outline: 2px solid #6366f1;
+        outline-offset: 2px;
+    }
+
+    .password-toggle-btn svg {
+        display: block;
+        width: 21px;
+        height: 21px;
+        pointer-events: none;
+    }
+
+    /* =========================================
+       AJUDA DOS CAMPOS
+    ========================================= */
+    .register-form .helptext {
+        display: block;
+        margin-top: 8px;
+        color: #64748b;
+        font-size: .83rem;
+        line-height: 1.6;
+    }
+
+    /* =========================================
+       QUADRO DE INSTRUÇÕES DA SENHA
+    ========================================= */
+    .password-help {
+        align-self: start;
+        margin: 0 0 26px;
+        padding: 22px 24px;
+        border: 1px solid #bfdbfe;
+        border-left: 5px solid #3b82f6;
+        border-radius: 14px;
+        background: linear-gradient(
+            135deg,
+            #eff6ff,
+            #f0f9ff
+        );
+        color: #1e3a8a;
+        box-sizing: border-box;
+    }
+
+    .password-help-title {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        margin-bottom: 15px;
+        color: #1d4ed8;
+        font-size: .98rem;
+        font-weight: 750;
+    }
+
+    .password-help-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: #dbeafe;
+        font-size: 18px;
+    }
+
+    .password-django-help {
+        margin-bottom: 14px;
+        color: #334e78;
+        font-size: .85rem;
+        line-height: 1.65;
+    }
+
+    .password-django-help ul {
+        margin: 8px 0;
+        padding-left: 22px;
+    }
+
+    .password-help ul {
+        display: grid;
+        gap: 10px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .password-help li {
+        position: relative;
+        padding-left: 25px;
+        color: #334e78;
+        font-size: .87rem;
+        line-height: 1.6;
+    }
+
+    .password-help li::before {
+        position: absolute;
+        left: 0;
+        top: 0;
+        content: "✓";
+        color: #2563eb;
+        font-weight: 800;
+    }
+
+    .password-extra {
+        margin: 16px 0 0;
+        padding-top: 14px;
+        border-top: 1px solid #bfdbfe;
+        color: #475569;
+        font-size: .82rem;
+        line-height: 1.6;
+    }
+
+    /* =========================================
+       ERROS DE VALIDAÇÃO
+    ========================================= */
+    .register-form .errorlist {
+        margin: 8px 0 0;
+        padding: 10px 12px 10px 30px;
+        border: 1px solid #fecaca;
+        border-radius: 9px;
+        background: #fff1f2;
+        color: #be123c;
+        font-size: .84rem;
+        line-height: 1.6;
+    }
+
+    .register-errors {
+        margin-bottom: 22px;
+        padding: 15px 18px;
+        border: 1px solid #fda4af;
+        border-left: 5px solid #e11d48;
+        border-radius: 11px;
+        background: #fff1f2;
+        color: #9f1239;
+        font-size: .91rem;
+        line-height: 1.6;
+    }
+
+    /* =========================================
+       BOTÃO DE CADASTRO
+    ========================================= */
+    .btn-register {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 54px;
+        margin-top: 8px;
+        padding: 15px 20px;
+        border: none;
+        border-radius: 11px;
+        background: linear-gradient(
+            110deg,
+            #2563eb,
+            #4f46e5 60%,
+            #7c3aed
+        );
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 1rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 7px 18px rgba(79, 70, 229, .24);
+        transition:
+            transform .2s ease,
+            box-shadow .2s ease,
+            filter .2s ease;
+    }
+
+    .btn-register:hover {
+        filter: brightness(1.08);
+        transform: translateY(-2px);
+        box-shadow: 0 11px 24px rgba(79, 70, 229, .3);
+    }
+
+    .btn-register:active {
+        transform: translateY(0);
+    }
+
+    .btn-register:focus-visible,
+    .register-footer a:focus-visible {
+        outline: 3px solid #93c5fd;
+        outline-offset: 3px;
+    }
+
+    /* =========================================
+       RODAPÉ
+    ========================================= */
+    .register-footer {
+        margin-top: 32px;
+        padding-top: 25px;
+        border-top: 1px solid #e8edf5;
+        text-align: center;
+    }
+
+    .register-footer p {
+        margin: 0;
+        color: #64748b;
+        font-size: .92rem;
+        line-height: 1.9;
+    }
+
+    .register-footer a {
+        color: #4f46e5;
+        font-weight: 700;
+        text-decoration: none;
+        transition: color .2s ease;
+    }
+
+    .register-footer a:hover {
+        color: #7c3aed;
+        text-decoration: underline;
+    }
+
+    /* =========================================
+       ANIMAÇÃO
+    ========================================= */
+    @keyframes register-appear {
+        from {
+            opacity: 0;
+            transform: translateY(14px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* =========================================
+       TABLETS E TELAS MENORES
+    ========================================= */
+    @media (max-width: 767px) {
+        .register-wrapper {
+            min-height: auto;
+            padding: 28px 16px;
+        }
+
+        .register-card {
+            max-width: 540px;
+            border-radius: 20px;
+        }
+
+        .register-banner {
+            padding: 30px 22px 32px;
+        }
+
+        .register-banner h2 {
+            font-size: 1.6rem;
+        }
+
+        .register-banner p {
+            font-size: .92rem;
+        }
+
+        .register-body {
+            padding: 30px 24px 26px;
+        }
+
+        .register-form {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        .register-form > p {
+            width: 100%;
+            margin-bottom: 21px;
+        }
+
+        .password-help {
+            margin-top: 0;
+            padding: 17px;
+        }
+
+        .btn-register {
+            margin-top: 8px;
+        }
+
+        .register-footer {
+            margin-top: 27px;
+        }
+    }
+
+    /* =========================================
+       CELULARES PEQUENOS
+    ========================================= */
+    @media (max-width: 480px) {
+        .register-wrapper {
+            padding: 22px 12px;
+        }
+
+        .register-card {
+            border-radius: 16px;
+        }
+
+        .register-banner {
+            padding: 27px 18px 29px;
+        }
+
+        .register-icon {
+            width: 60px;
+            height: 60px;
+            margin-bottom: 15px;
+            border-radius: 17px;
+            font-size: 27px;
+        }
+
+        .register-banner h2 {
+            font-size: 1.45rem;
+        }
+
+        .register-banner p {
+            font-size: .87rem;
+        }
+
+        .register-body {
+            padding: 26px 20px 23px;
+        }
+
+        .section-label {
+            margin-bottom: 24px;
+            font-size: .94rem;
+        }
+
+        .register-form input:not([type="checkbox"]):not([type="radio"]),
+        .register-form select,
+        .register-form textarea {
+            min-height: 47px;
+            padding: 11px 12px;
+            font-size: .92rem;
+        }
+
+        .register-form .password-field-wrapper input {
+            padding-right: 48px;
+        }
+
+        .password-toggle-btn {
+            right: 5px;
+            width: 34px;
+            height: 34px;
+        }
+
+        .password-help {
+            padding: 14px;
+        }
+
+        .password-help-title {
+            font-size: .9rem;
+        }
+
+        .password-help li {
+            font-size: .83rem;
+        }
+
+        .register-footer {
+            margin-top: 24px;
+            padding-top: 21px;
+        }
+    }
+
+    /* =========================================
+       ACESSIBILIDADE: MENOS ANIMAÇÕES
+    ========================================= */
+    @media (prefers-reduced-motion: reduce) {
+        .register-card {
+            animation: none;
+        }
+
+        .register-form input,
+        .register-form select,
+        .register-form textarea,
+        .btn-register,
+        .register-footer a,
+        .password-toggle-btn {
+            transition: none;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-    <h2>Cadastro de Professor</h2>
-    <form method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit">Cadastrar Professor</button>
-    </form>
+<div class="register-wrapper">
+    <div class="register-card">
+
+        <!-- Cabeçalho -->
+        <header class="register-banner">
+            <div class="register-icon" aria-hidden="true">DW</div>
+
+            <h2>Cadastro de Professor</h2>
+
+            <p>
+                Faça parte do Docente Web e tenha um espaço para
+                organizar suas disciplinas, aulas e atividades.
+            </p>
+        </header>
+
+        <!-- Formulário -->
+        <div class="register-body">
+
+            <div class="section-label">
+                <span aria-hidden="true">✦</span>
+                Preencha seus dados
+            </div>
+
+            <form method="post" class="register-form">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="register-errors" role="alert">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                {% for field in form %}
+                    <p>
+                        {{ field.label_tag }}
+                        {{ field }}
+
+                        {% if field.help_text and 'password' not in field.name|lower %}
+                            <span class="helptext">
+                                {{ field.help_text|safe }}
+                            </span>
+                        {% endif %}
+
+                        {% if field.errors %}
+                            {{ field.errors }}
+                        {% endif %}
+                    </p>
+
+                    {% if 'password' in field.name|lower %}
+                        <div class="password-help">
+
+                            <div class="password-help-title">
+                                <span
+                                    class="password-help-icon"
+                                    aria-hidden="true"
+                                >🔐</span>
+
+                                Como criar uma senha segura?
+                            </div>
+
+                            {% if field.help_text %}
+                                <div class="password-django-help">
+                                    {{ field.help_text|safe }}
+                                </div>
+                            {% endif %}
+
+
+                        </div>
+                    {% endif %}
+                {% endfor %}
+
+                <button type="submit" class="btn-register">
+                    <span aria-hidden="true">✓</span>
+                    Criar conta de professor
+                </button>
+            </form>
+
+            <!-- Rodapé -->
+            <div class="register-footer">
+                <p>
+                    Já possui uma conta?<br>
+
+                    <a href="{% url 'login' %}">
+                        Entrar na plataforma →
+                    </a>
+                </p>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Botões individuais para mostrar ou ocultar cada senha -->
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.querySelector('.register-form');
+
+    if (!form) {
+        return;
+    }
+
+    const passwordFields = form.querySelectorAll(
+        'input[type="password"]'
+    );
+
+    const eyeIcon = `
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+        >
+            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
+            <circle cx="12" cy="12" r="3"/>
+        </svg>
+    `;
+
+    const eyeOffIcon = `
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+        >
+            <path d="M3 3l18 18"/>
+            <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/>
+            <path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a15.8 15.8 0 0 1-4 4.8"/>
+            <path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.5 10.5 0 0 0 4-.8"/>
+        </svg>
+    `;
+
+    passwordFields.forEach(function (field, index) {
+        // Evita adicionar o botão mais de uma vez.
+        if (field.parentElement.classList.contains('password-field-wrapper')) {
+            return;
+        }
+
+        // Cria o contêiner do campo.
+        const wrapper = document.createElement('div');
+        wrapper.className = 'password-field-wrapper';
+
+        // Insere o contêiner na posição original do campo.
+        field.parentNode.insertBefore(wrapper, field);
+
+        // Move o campo para dentro do contêiner.
+        wrapper.appendChild(field);
+
+        // Cria o botão exclusivo deste campo.
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'password-toggle-btn';
+        button.innerHTML = eyeIcon;
+        button.setAttribute('aria-pressed', 'false');
+        button.setAttribute(
+            'aria-label',
+            'Mostrar senha do campo ' + (index + 1)
+        );
+        button.setAttribute('title', 'Mostrar senha');
+
+        // Adiciona o botão ao lado do campo.
+        wrapper.appendChild(button);
+
+        // Alterna somente o campo associado a este botão.
+        button.addEventListener('click', function () {
+            const isHidden = field.type === 'password';
+
+            field.type = isHidden ? 'text' : 'password';
+
+            button.innerHTML = isHidden ? eyeOffIcon : eyeIcon;
+            button.setAttribute(
+                'aria-pressed',
+                String(isHidden)
+            );
+            button.setAttribute(
+                'aria-label',
+                isHidden
+                    ? 'Ocultar senha do campo ' + (index + 1)
+                    : 'Mostrar senha do campo ' + (index + 1)
+            );
+            button.setAttribute(
+                'title',
+                isHidden ? 'Ocultar senha' : 'Mostrar senha'
+            );
+        });
+    });
+});
+</script>
 {% endblock %}

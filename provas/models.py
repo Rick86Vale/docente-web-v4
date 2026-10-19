@@ -82,20 +82,18 @@ class ItemVersaoProva(models.Model):
 # ==========================================
 # 4. CORREÇÃO DE PROVA DO ALUNO (GABARITO)
 # ==========================================
+# No seu arquivo provas/models.py
 class CorrecaoProvaAluno(models.Model):
-    """Armazena o resultado da leitura do gabarito físico preenchido pelo aluno."""
-    versao_prova = models.ForeignKey(VersaoProva, on_delete=models.CASCADE, related_name='correcoes', verbose_name="Versão da Prova")
-    aluno = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, verbose_name="Aluno", limit_choices_to={'tipo_usuario': 'ALUNO'})
-    turma = models.ForeignKey(Turma, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Turma")
+    prova_mestra = models.ForeignKey('ProvaMestra', on_delete=models.CASCADE, related_name='correcoes')
+    versao_prova = models.ForeignKey('VersaoProva', on_delete=models.SET_NULL, null=True, blank=True)
     
-    imagem_gabarito = models.ImageField(upload_to='gabaritos_scans/', blank=True, null=True, verbose_name="Scan da Folha de Resposta")
-    nota_obtida = models.DecimalField(max_digits=5, decimal_places=2, default=0.00, verbose_name="Nota Final Obtida")
-    corrigido_em = models.DateTimeField(auto_now_add=True, verbose_name="Data da Correção")
-    processado = models.BooleanField(default=False, verbose_name="Processado com Sucesso?")
-
-    class Meta:
-        verbose_name = "Correção de Prova"
-        verbose_name_plural = "Correções de Provas"
+    # Substituímos a FK de aluno por um campo de texto livre preenchido pelo professor
+    nome_aluno = models.CharField(max_length=255, verbose_name="Nome do Aluno")
+    turma_nome = models.CharField(max_length=100, blank=True, null=True, verbose_name="Turma / Período")
+    imagem_gabarito = models.ImageField(upload_to='gabaritos_alunos/')
+    nota_obtida = models.DecimalField(max_digits=5, decimal_places=2, default=0.0)
+    processado = models.BooleanField(default=False)
+    data_correcao = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f"Correção: {self.aluno} - {self.versao_prova} (Nota: {self.nota_obtida})"
+        return f"{self.nome_aluno} - {self.prova_mestra.titulo} (Nota: {self.nota_obtida})"

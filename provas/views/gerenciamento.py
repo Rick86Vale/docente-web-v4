@@ -1,16 +1,18 @@
-# Path: provas/views.py
-from django.shortcuts import render, get_object_or_404, redirect
-from django.contrib.auth.decorators import login_required, user_passes_test
-from django.contrib import messages
-from .models import ProvaMestra, VersaoProva, ItemVersaoProva
-from .forms import ProvaMestraForm
-from questoes.models import Questao
-from academico.models import Disciplina
-import random
+# Path: provas/views/gerenciamento.py
 import hashlib
+import random
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth.decorators import login_required
+from django.contrib.admin.views.decorators import user_passes_test
+from django.contrib import messages
+
+from academico.models import Disciplina
+from questoes.models import Questao
+from ..models import ProvaMestra, VersaoProva, ItemVersaoProva
+from ..forms import ProvaMestraForm
 
 def eh_professor(user):
-    return user.is_authenticated and (user.is_staff or getattr(user, 'tipo_usuario', None) == 'PROFESSOR')
+    return user.is_authenticated and getattr(user, 'tipo_usuario', None) == 'PROFESSOR'
 
 
 # ==========================================
@@ -19,9 +21,11 @@ def eh_professor(user):
 @login_required
 @user_passes_test(eh_professor)
 def listar_provas(request):
-    """Lista todas as provas mestras criadas pelo professor."""
-    provas = ProvaMestra.objects.filter(criador=request.user).order_by('-data_criacao')
-    return render(request, 'provas/listar_provas.html', {'provas': provas})
+    """Lista todas as provas mestras criadas pelo professor logado."""
+    provas = ProvaMestra.objects.filter(criador=request.user).prefetch_related('versoes', 'disciplina')
+    return render(request, 'provas/listar_provas.html', {
+        'provas': provas
+    })
 
 
 # ==========================================
@@ -31,7 +35,7 @@ def listar_provas(request):
 @user_passes_test(eh_professor)
 def criar_prova(request):
     """Cria a prova mestra com cabeçalho personalizado e gera as versões embaralhadas."""
-    disciplinas = Disciplina.objects.all()
+    disciplinas = Disciplina.objects.filter(professor=request.user)
     questoes_disponiveis = Questao.objects.all().order_by('-data_criacao')
 
     if request.method == 'POST':
@@ -100,63 +104,62 @@ def criar_prova(request):
 
 
 # ==========================================
-# 3. IMPRESSÃO DA VERSÃO DA PROVA
+# 3. DETALHE / IMPRESSÃO DE UMA VERSÃO ESPECÍFICA
 # ==========================================
 @login_required
 @user_passes_test(eh_professor)
 def detalhe_versao_prova(request, pk):
-    """Exibe a versão específica da prova utilizando o cabeçalho configurado e instruções opcionais."""
+    """Exibe a prova impressa de uma versão específica."""
     versao = get_object_or_404(VersaoProva, pk=pk, prova_mestra__criador=request.user)
-    itens = versao.itens.select_related('questao', 'questao__disciplina')
+    itens = versao.itens.select_related('questao').order_by('ordem')
     
     return render(request, 'provas/detalhe_versao_prova.html', {
         'versao': versao,
+        'prova_mestra': versao.prova_mestra,
         'itens': itens,
     })
 
+
 # ==========================================
-# 4. IMPRESSÃO EM LOTE DE TODAS AS VERSÕES DA PROVA
+# 4. IMPRESSÃO EM LOTE (TODAS AS VERSÕES)
 # ==========================================
 @login_required
 @user_passes_test(eh_professor)
-def imprimir_todas_versoes(request, prova_pk):
-    """Exibe todas as versões de uma prova mestra em sequência para impressão em lote."""
-    prova_mestra = get_object_or_404(ProvaMestra, pk=prova_pk, criador=request.user)
-    versoes = prova_mestra.versoes.prefetch_related('itens__questao', 'itens__questao__alternativas', 'itens__questao__disciplina')
+def imprimir_todas_versoes(request, pk):
+    """Exibe todas as versões cadastradas de uma prova mestra para impressão em lote."""
+    prova_mestra = get_object_or_404(ProvaMestra, pk=pk, criador=request.user)
+    versoes = prova_mestra.versoes.prefetch_related('itens__questao').all()
     
     return render(request, 'provas/imprimir_todas_versoes.html', {
         'prova_mestra': prova_mestra,
         'versoes': versoes,
     })
 
+
 # ==========================================
-# 5. IMPRESSÃO DO GABARITO DA PROVA
+# 5. IMPRESSÃO DO GABARITO OFICIAL
 # ==========================================
 @login_required
 @user_passes_test(eh_professor)
-def imprimir_gabarito(request, prova_pk):
-    """Exibe o gabarito oficial de todas as versões de uma prova mestra para conferência ou impressão."""
-    prova_mestra = get_object_or_404(ProvaMestra, pk=prova_pk, criador=request.user)
-    versoes = prova_mestra.versoes.prefetch_related(
-        'itens__questao', 
-        'itens__questao__alternativas', 
-        'itens__questao__disciplina'
-    )
+def imprimir_gabarito(request, pk):
+    """Exibe o gabarito oficial com as respostas corretas de todas as versões."""
+    prova_mestra = get_object_or_404(ProvaMestra, pk=pk, criador=request.user)
+    versoes = prova_mestra.versoes.prefetch_related('itens__questao').all()
     
     return render(request, 'provas/imprimir_gabarito.html', {
         'prova_mestra': prova_mestra,
         'versoes': versoes,
     })
 
+
 # ==========================================
-# 6. IMPRESSÃO DA FOLHA DE RESPOSTAS GENÉRICA DO ALUNO
+# 6. FOLHA DE RESPOSTAS GENÉRICA
 # ==========================================
 @login_required
 @user_passes_test(eh_professor)
-def folha_resposta_generica(request, prova_pk):
-    """Exibe uma folha de respostas genérica contendo os códigos de identificação das versões."""
-    prova_mestra = get_object_or_404(ProvaMestra, pk=prova_pk, criador=request.user)
-    
+def folha_resposta_generica(request, pk):
+    """Exibe a folha de respostas genérica para preenchimento manual ou OCR."""
+    prova_mestra = get_object_or_404(ProvaMestra, pk=pk, criador=request.user)
     versoes = prova_mestra.versoes.all().order_by('nome_versao')
     primeira_versao = versoes.first()
     itens = primeira_versao.itens.select_related('questao') if primeira_versao else []
@@ -166,6 +169,7 @@ def folha_resposta_generica(request, prova_pk):
         'versoes': versoes,
         'itens': itens,
     })
+
 
 # ==========================================
 # 7. EXCLUIR PROVA MESTRA
@@ -188,7 +192,7 @@ def excluir_prova(request, pk):
 
 
 # ==========================================
-# 8. DUPLICAR PROVA MESTRA (E SUAS VERSÕES/ITENS)
+# 8. DUPLICAR PROVA MESTRA
 # ==========================================
 @login_required
 @user_passes_test(eh_professor)
@@ -197,14 +201,12 @@ def duplicar_prova(request, pk):
     prova_original = get_object_or_404(ProvaMestra, pk=pk, criador=request.user)
     
     if request.method == 'POST':
-        # Clona a Prova Mestra alterando o título
         nova_prova = ProvaMestra.objects.get(pk=pk)
-        nova_prova.pk = None  # Reseta o ID para criar um novo registro
+        nova_prova.pk = None
         nova_prova.titulo = f"{prova_original.titulo} (Cópia)"
-        nova_prova.codigo_prova = None  # Força a geração de um novo hash único no save()
+        nova_prova.codigo_prova = None
         nova_prova.save()
         
-        # Clona todas as versões e itens da prova original
         for versao_orig in prova_original.versoes.all():
             hash_str = hashlib.md5(f"{nova_prova.id}-{versao_orig.nome_versao}-{random.random()}".encode()).hexdigest()[:16]
             
@@ -236,7 +238,7 @@ def duplicar_prova(request, pk):
 def editar_prova(request, pk):
     """Permite editar as configurações, título e cabeçalho customizado da prova mestra."""
     prova_mestra = get_object_or_404(ProvaMestra, pk=pk, criador=request.user)
-    disciplinas = Disciplina.objects.all()
+    disciplinas = Disciplina.objects.filter(professor=request.user)
 
     if request.method == 'POST':
         form = ProvaMestraForm(request.POST, instance=prova_mestra, user=request.user)

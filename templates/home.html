@@ -1,61 +1,546 @@
+
 {% extends 'base.html' %}
 {% load static %}
 
+{% block extra_css %}
+<style>
+    /* Área principal */
+    .dashboard-wrapper {
+        max-width: 1050px;
+        margin: 0 auto;
+        padding: 35px 20px 50px;
+        box-sizing: border-box;
+        background:
+            radial-gradient(circle at top left, rgba(59, 130, 246, 0.05), transparent 35%),
+            radial-gradient(circle at bottom right, rgba(99, 102, 241, 0.05), transparent 35%);
+    }
+
+    /* Cabeçalho de boas-vindas */
+    .welcome-card {
+        position: relative;
+        overflow: hidden;
+        margin-bottom: 28px;
+        padding: 38px;
+        border: 1px solid #e5eaf5;
+        border-radius: 20px;
+        background: #ffffff;
+        box-shadow: 0 12px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .welcome-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 7px;
+        height: 100%;
+        background: linear-gradient(180deg, #2563eb, #6366f1);
+    }
+
+    .welcome-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 15px;
+        padding: 7px 12px;
+        border-radius: 20px;
+        background: #eff6ff;
+        color: #1d4ed8;
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.4px;
+    }
+
+    .welcome-card h1 {
+        margin: 0;
+        color: #172033;
+        font-size: 2rem;
+        font-weight: 750;
+        letter-spacing: -0.8px;
+        line-height: 1.3;
+    }
+
+    .welcome-card > p {
+        max-width: 780px;
+        margin: 15px 0 0;
+        color: #64748b;
+        font-size: 1rem;
+        line-height: 1.8;
+    }
+
+    /* Títulos das seções */
+    .section-heading {
+        margin: 32px 0 18px;
+    }
+
+    .section-heading h2 {
+        margin: 0 0 7px;
+        color: #172033;
+        font-size: 1.35rem;
+        font-weight: 750;
+        letter-spacing: -0.4px;
+    }
+
+    .section-heading p {
+        margin: 0;
+        color: #718096;
+        font-size: 0.93rem;
+        line-height: 1.6;
+    }
+
+    /* Painéis por tipo de usuário */
+    .role-card {
+        padding: 28px;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        background: #ffffff;
+        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+    }
+
+    .role-card h3 {
+        margin: 0 0 18px;
+        color: #1e293b;
+        font-size: 1.15rem;
+        font-weight: 750;
+    }
+
+    .role-list {
+        display: grid;
+        gap: 15px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .role-list li {
+        position: relative;
+        padding-left: 25px;
+        color: #526176;
+        line-height: 1.7;
+    }
+
+    .role-list li::before {
+        content: "✓";
+        position: absolute;
+        left: 0;
+        top: 0;
+        color: #2563eb;
+        font-weight: 800;
+    }
+
+    /* Tutorial do aluno */
+    .tutorial-intro {
+        margin-bottom: 22px;
+        padding: 22px 24px;
+        border: 1px solid #dbeafe;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #eff6ff, #f5f3ff);
+    }
+
+    .tutorial-intro p {
+        margin: 0;
+        color: #475569;
+        font-size: 0.95rem;
+        line-height: 1.8;
+    }
+
+    .tutorial-steps {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+    }
+
+    .tutorial-step {
+        display: flex;
+        align-items: flex-start;
+        gap: 15px;
+        padding: 23px;
+        border: 1px solid #e5eaf2;
+        border-radius: 15px;
+        background: #ffffff;
+        box-shadow: 0 5px 16px rgba(15, 23, 42, 0.035);
+        transition:
+            transform 0.2s ease,
+            box-shadow 0.2s ease,
+            border-color 0.2s ease;
+    }
+
+    .tutorial-step:hover {
+        transform: translateY(-2px);
+        border-color: #c7d2fe;
+        box-shadow: 0 9px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    .step-number {
+        display: flex;
+        flex: 0 0 42px;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #2563eb, #4f46e5);
+        color: #ffffff;
+        font-size: 1rem;
+        font-weight: 800;
+    }
+
+    .step-content {
+        min-width: 0;
+    }
+
+    .step-content h3 {
+        margin: 2px 0 8px;
+        color: #1e293b;
+        font-size: 1rem;
+        font-weight: 750;
+    }
+
+    .step-content p {
+        margin: 0;
+        color: #64748b;
+        font-size: 0.91rem;
+        line-height: 1.75;
+    }
+
+    .step-content strong {
+        color: #334155;
+    }
+
+    /* Dica final */
+    .tutorial-tip {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+        margin-top: 22px;
+        padding: 20px 22px;
+        border: 1px solid #fde68a;
+        border-radius: 14px;
+        background: #fffbeb;
+    }
+
+    .tip-icon {
+        display: flex;
+        flex: 0 0 36px;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: #fef3c7;
+        color: #92400e;
+        font-size: 1.1rem;
+        font-weight: 800;
+    }
+
+    .tutorial-tip h3 {
+        margin: 0 0 5px;
+        color: #92400e;
+        font-size: 0.95rem;
+    }
+
+    .tutorial-tip p {
+        margin: 0;
+        color: #78350f;
+        font-size: 0.9rem;
+        line-height: 1.7;
+    }
+
+    /* Botão de administração */
+    .admin-action {
+        text-align: center;
+        padding: 10px 0;
+    }
+
+    .btn-dashboard {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-height: 48px;
+        padding: 13px 24px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #2563eb, #4338ca);
+        color: #ffffff;
+        font-size: 0.95rem;
+        font-weight: 700;
+        text-decoration: none;
+        box-shadow: 0 6px 14px rgba(37, 99, 235, 0.18);
+        transition:
+            transform 0.2s ease,
+            box-shadow 0.2s ease;
+    }
+
+    .btn-dashboard:hover {
+        color: #ffffff;
+        transform: translateY(-1px);
+        box-shadow: 0 9px 20px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-dashboard:focus-visible {
+        outline: 3px solid #93c5fd;
+        outline-offset: 3px;
+    }
+
+    /* Responsividade */
+    @media (max-width: 680px) {
+        .dashboard-wrapper {
+            padding: 24px 14px 35px;
+        }
+
+        .welcome-card {
+            padding: 30px 23px;
+            border-radius: 16px;
+        }
+
+        .welcome-card h1 {
+            font-size: 1.65rem;
+        }
+
+        .tutorial-steps {
+            grid-template-columns: 1fr;
+        }
+
+        .role-card {
+            padding: 23px;
+        }
+
+        .section-heading h2 {
+            font-size: 1.2rem;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .tutorial-step,
+        .btn-dashboard {
+            transition: none;
+        }
+
+        .tutorial-step:hover,
+        .btn-dashboard:hover {
+            transform: none;
+        }
+    }
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="container" style="max-width: 900px; margin: 40px auto; padding: 20px;">
-    
-    <!-- Saudação Personalizada -->
-    <div style="background: #ffffff; padding: 40px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); margin-bottom: 30px; border-left: 8px solid #3498db;">
-        <h1 style="margin: 0; color: #2c3e50;">Olá, {{ user.first_name|default:user.username }}!</h1>
-        <p style="color: #7f8c8d; font-size: 1.2em; margin-top: 15px; line-height: 1.6;">
+<div class="dashboard-wrapper">
+
+    <!-- Saudação personalizada -->
+    <section class="welcome-card">
+        <span class="welcome-label">
+            <span aria-hidden="true">✦</span>
+            DOCENTE WEB
+        </span>
+
+        <h1>Olá, {{ user.first_name|default:user.username }}!</h1>
+
+        <p>
             {% if user.is_staff %}
-                Você está no painel administrativo. Utilize o menu ou o botão abaixo para realizar configurações globais do sistema.
+                Você está no painel administrativo. Acesse as ferramentas de administração para gerenciar os recursos globais da plataforma.
             {% elif user.tipo_usuario == 'PROFESSOR' %}
-                Bem-vindo ao seu ambiente de gestão acadêmica. Aqui você pode criar disciplinas, organizar turmas, planejar suas aulas com recursos multimídia e acompanhar o progresso dos seus alunos.
+                Bem-vindo ao seu ambiente de gestão acadêmica. Organize suas disciplinas, gerencie turmas, prepare aulas e acompanhe o desenvolvimento dos estudantes.
             {% else %}
-                Bem-vindo ao seu espaço de aprendizado. Explore suas disciplinas, acompanhe suas aulas e monitore seu progresso acadêmico em um ambiente focado em seu desenvolvimento.
+                Bem-vindo ao seu espaço de aprendizagem! Aqui você encontrará orientações para acessar suas disciplinas, estudar os conteúdos e acompanhar suas atividades acadêmicas.
             {% endif %}
         </p>
-    </div>
+    </section>
 
-    <!-- Conteúdo Específico por Papel -->
-    <div style="display: grid; gap: 20px;">
-        
-        {% if user.is_staff %}
-            <div style="text-align: center; padding: 20px;">
-                <a href="{% url 'admin:index' %}" class="btn btn-primary" style="padding: 15px 30px;">Acessar Painel Admin</a>
+    <!-- Conteúdo específico por perfil -->
+    {% if user.is_staff %}
+
+        <div class="section-heading">
+            <h2>Painel administrativo</h2>
+            <p>Gerencie as configurações e os recursos globais da plataforma.</p>
+        </div>
+
+        <section class="role-card">
+            <h3>Administração do sistema</h3>
+            <p style="color: #64748b; line-height: 1.8;">
+                Utilize o painel administrativo do Django para gerenciar os registros e os recursos disponíveis conforme suas permissões.
+            </p>
+
+            <div class="admin-action">
+                <a href="{% url 'admin:index' %}" class="btn-dashboard">
+                    Acessar painel administrativo →
+                </a>
             </div>
+        </section>
 
-        {% elif user.tipo_usuario == 'PROFESSOR' %}
-            <div style="background: #f0f7ff; padding: 25px; border-radius: 10px; border: 1px solid #d1e7ff;">
-                <h3 style="margin-top: 0; color: #2980b9;">Funcionalidades do Professor</h3>
-                <ul style="line-height: 2; color: #555;">
-                    <li><strong>Gestão de Base:</strong> Cadastre Instituições e Áreas de Conhecimento.</li>
-                    <li><strong>Disciplinas & Turmas:</strong> Crie, edite e organize seus grupos de alunos.</li>
-                    <li><strong>Planejamento de Aulas:</strong> Adicione vídeos, PDFs e links organizados por aula.</li>
-                    <li><strong>Acompanhamento:</strong> Monitore o desempenho individual de cada estudante.</li>
-                </ul>
+    {% elif user.tipo_usuario == 'PROFESSOR' %}
+
+        <div class="section-heading">
+            <h2>Seu ambiente de trabalho</h2>
+            <p>Conheça as principais funcionalidades disponíveis para o professor.</p>
+        </div>
+
+        <section class="role-card">
+            <h3>Funcionalidades do professor</h3>
+
+            <ul class="role-list">
+                <li>
+                    <strong>Gestão de base:</strong>
+                    cadastre e organize instituições e áreas de conhecimento, conforme as permissões disponíveis.
+                </li>
+                <li>
+                    <strong>Disciplinas e turmas:</strong>
+                    crie, edite e organize suas disciplinas e grupos de estudantes.
+                </li>
+                <li>
+                    <strong>Planejamento de aulas:</strong>
+                    organize os conteúdos e disponibilize vídeos, PDFs, links e outros materiais de apoio.
+                </li>
+                <li>
+                    <strong>Acompanhamento:</strong>
+                    consulte as informações acadêmicas e o desempenho dos estudantes nas funcionalidades disponíveis.
+                </li>
+            </ul>
+        </section>
+
+    {% elif user.tipo_usuario == 'ALUNO' %}
+
+        <!-- Tutorial integrado à página inicial -->
+        <div class="section-heading">
+            <h2>Guia do aluno</h2>
+            <p>Aprenda a utilizar a plataforma seguindo estas etapas.</p>
+        </div>
+
+        <div class="tutorial-intro">
+            <p>
+                O Docente Web reúne os conteúdos e materiais disponibilizados
+                pelos professores. Para aproveitar o ambiente de aprendizagem,
+                siga as orientações abaixo. Os menus e recursos disponíveis
+                podem variar conforme sua matrícula e as funcionalidades
+                habilitadas para sua conta.
+            </p>
+        </div>
+
+        <div class="tutorial-steps">
+
+            <article class="tutorial-step">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h3>Acesse sua conta</h3>
+                    <p>
+                        Entre na plataforma usando suas credenciais.
+                        Caso tenha acabado de se cadastrar, utilize os dados
+                        definidos durante o cadastro. Mantenha sua senha em
+                        segurança e não a compartilhe com outras pessoas.
+                    </p>
+                </div>
+            </article>
+
+            <article class="tutorial-step">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h3>Localize suas disciplinas</h3>
+                    <p>
+                        Utilize o menu de navegação para procurar a opção
+                        relacionada às suas disciplinas ou aulas. Acesse a
+                        disciplina em que está matriculado para consultar os
+                        conteúdos disponibilizados pelo professor.
+                    </p>
+                </div>
+            </article>
+
+            <article class="tutorial-step">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h3>Estude o conteúdo das aulas</h3>
+                    <p>
+                        Abra cada aula e leia o material apresentado.
+                        Observe as explicações, exemplos e orientações.
+                        Quando houver recursos complementares, utilize os
+                        links para acessar vídeos, documentos PDF e outros
+                        materiais de estudo.
+                    </p>
+                </div>
+            </article>
+
+            <article class="tutorial-step">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <h3>Consulte os materiais de apoio</h3>
+                    <p>
+                        Verifique se a aula possui arquivos para leitura,
+                        vídeos explicativos ou links externos. Faça o download
+                        dos documentos quando necessário e mantenha os
+                        materiais organizados para revisões futuras.
+                    </p>
+                </div>
+            </article>
+
+            <article class="tutorial-step">
+                <div class="step-number">5</div>
+                <div class="step-content">
+                    <h3>Realize as atividades</h3>
+                    <p>
+                        Leia atentamente as instruções de cada atividade
+                        disponibilizada pelo professor. Observe os prazos,
+                        responda às questões e envie suas respostas pelo
+                        recurso indicado, quando essa funcionalidade estiver
+                        disponível.
+                    </p>
+                </div>
+            </article>
+
+            <article class="tutorial-step">
+                <div class="step-number">6</div>
+                <div class="step-content">
+                    <h3>Acompanhe seu desempenho</h3>
+                    <p>
+                        Consulte as notas, os resultados e as devolutivas
+                        sempre que essas informações estiverem disponíveis
+                        na plataforma. Utilize as orientações recebidas
+                        para identificar conteúdos que precisam de revisão.
+                    </p>
+                </div>
+            </article>
+
+            <article class="tutorial-step">
+                <div class="step-number">7</div>
+                <div class="step-content">
+                    <h3>Mantenha sua rotina de estudos</h3>
+                    <p>
+                        Acesse a plataforma regularmente, acompanhe as novas
+                        aulas e organize seu tempo para estudar. Antes de
+                        concluir uma sessão, confira se terminou as tarefas
+                        planejadas e se há novas orientações dos professores.
+                    </p>
+                </div>
+            </article>
+
+            <article class="tutorial-step">
+                <div class="step-number">8</div>
+                <div class="step-content">
+                    <h3>Encerre sua sessão com segurança</h3>
+                    <p>
+                        Ao utilizar um computador compartilhado, saia da sua
+                        conta ao terminar. Evite salvar a senha em dispositivos
+                        públicos e não deixe sua conta aberta para outras
+                        pessoas.
+                    </p>
+                </div>
+            </article>
+
+        </div>
+
+        <aside class="tutorial-tip">
+            <div class="tip-icon" aria-hidden="true">i</div>
+            <div>
+                <h3>Dica importante</h3>
+                <p>
+                    Se uma disciplina, aula ou atividade não aparecer,
+                    verifique se você está utilizando a conta correta e se
+                    sua matrícula está regularizada. Se o problema continuar,
+                    entre em contato com o professor ou com o responsável
+                    pela plataforma.
+                </p>
             </div>
+        </aside>
 
-        {% elif user.tipo_usuario == 'ALUNO' %}
-            <div style="background: #f0fff4; padding: 25px; border-radius: 10px; border: 1px solid #d1e7dd;">
-                <h3 style="margin-top: 0; color: #27ae60;">Como utilizar o sistema</h3>
-                <ul style="line-height: 2; color: #555;">
-                    <li><strong>Minhas Disciplinas:</strong> Visualize todas as matérias em que você está matriculado.</li>
-                    <li><strong>Ambiente de Aula:</strong> Acesse conteúdos, materiais de apoio e recursos extras.</li>
-                    <li><strong>Progresso:</strong> Veja o seu desempenho nas atividades.</li>
-                    <li><strong>Central de Ajuda:</strong> Utilize os tutoriais para aprender a navegar na plataforma.</li>
-                </ul>
-            </div>
-        {% endif %}
-    </div>
-
-    <!-- Botão de Acesso Rápido -->
-    <div style="margin-top: 40px; text-align: center;">
-        <a href="{% url 'listar_tutoriais' %}" style="display: inline-block; padding: 12px 25px; background: #3498db; color: #fff; text-decoration: none; border-radius: 6px; font-weight: bold;">
-            Ver Tutoriais de Ajuda →
-        </a>
-    </div>
+    {% endif %}
 
 </div>
 {% endblock %}

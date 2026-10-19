@@ -1,25 +1,338 @@
+```html
 {% extends 'base.html' %}
-{% block content %}
-<div class="card" style="max-width: 500px; margin: 40px auto; padding: 25px; border: 1px solid #ddd; border-radius: 8px; background: #fff;">
-    <h2 style="border-bottom: 2px solid #007bff; padding-bottom: 10px;">Perfil de Usuário</h2>
-    
-    <div style="line-height: 2;">
-        <p><strong>Nome de Usuário:</strong> {{ user.username }}</p>
-        <p><strong>E-mail:</strong> {{ user.email }}</p>
-        <p><strong>Tipo de Usuário:</strong> {{ user.get_tipo_usuario_display }}</p>
-        
-        <!-- Adicione aqui outros campos do seu modelo, por exemplo: -->
-        {% if user.first_name %}
-            <p><strong>Nome Completo:</strong> {{ user.first_name }} {{ user.last_name }}</p>
-        {% endif %}
-        
-        {% if user.data_nascimento %}
-            <p><strong>Data de Nascimento:</strong> {{ user.data_nascimento|date:"d/m/Y" }}</p>
-        {% endif %}
 
-        <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
-        
-        <a href="{% url 'password_change' %}" style="color: #007bff; text-decoration: none;">Alterar Senha</a>
-    </div>
+{% block extra_css %}
+<style>
+    /* Área principal */
+    .profile-wrapper {
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        min-height: 82vh;
+        padding: 40px 20px;
+        box-sizing: border-box;
+        background:
+            radial-gradient(circle at top left, rgba(59, 130, 246, 0.08), transparent 35%),
+            radial-gradient(circle at bottom right, rgba(99, 102, 241, 0.08), transparent 35%);
+    }
+
+    /* Cartão do perfil */
+    .profile-card {
+        width: 100%;
+        max-width: 600px;
+        overflow: hidden;
+        border: 1px solid #e5eaf5;
+        border-radius: 20px;
+        background: #ffffff;
+        box-shadow:
+            0 20px 50px rgba(15, 23, 42, 0.08),
+            0 4px 12px rgba(15, 23, 42, 0.03);
+    }
+
+    /* Cabeçalho */
+    .profile-header {
+        padding: 32px;
+        background: linear-gradient(135deg, #2563eb, #4338ca);
+        color: #ffffff;
+    }
+
+    .profile-avatar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 66px;
+        height: 66px;
+        margin-bottom: 18px;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        border-radius: 20px;
+        background: rgba(255, 255, 255, 0.16);
+        color: #ffffff;
+        font-size: 1.8rem;
+        font-weight: 800;
+        text-transform: uppercase;
+    }
+
+    .profile-header h2 {
+        margin: 0 0 8px;
+        font-size: 1.7rem;
+        font-weight: 750;
+        letter-spacing: -0.5px;
+    }
+
+    .profile-header p {
+        margin: 0;
+        color: rgba(255, 255, 255, 0.85);
+        font-size: 0.95rem;
+        line-height: 1.6;
+    }
+
+    /* Dados do perfil */
+    .profile-body {
+        padding: 30px 32px;
+    }
+
+    .profile-section-title {
+        margin: 0 0 20px;
+        color: #172033;
+        font-size: 1.05rem;
+        font-weight: 750;
+    }
+
+    .profile-info-list {
+        display: grid;
+        gap: 14px;
+    }
+
+    .profile-info {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 16px 18px;
+        border: 1px solid #edf0f5;
+        border-radius: 12px;
+        background: #f9fafc;
+    }
+
+    .profile-info-label {
+        flex: 0 0 42%;
+        color: #64748b;
+        font-size: 0.9rem;
+        font-weight: 600;
+        line-height: 1.6;
+    }
+
+    .profile-info-value {
+        flex: 1;
+        color: #1e293b;
+        font-size: 0.95rem;
+        font-weight: 650;
+        line-height: 1.6;
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+
+    .profile-type {
+        display: inline-block;
+        padding: 5px 10px;
+        border: 1px solid #c7d2fe;
+        border-radius: 20px;
+        background: #eef2ff;
+        color: #4338ca;
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+
+    /* Ações */
+    .profile-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: 28px;
+        padding-top: 24px;
+        border-top: 1px solid #edf0f5;
+    }
+
+    .btn-change-password {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 50px;
+        padding: 13px 18px;
+        box-sizing: border-box;
+        border: none;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #2563eb, #4338ca);
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 0.95rem;
+        font-weight: 700;
+        text-align: center;
+        text-decoration: none;
+        box-shadow: 0 6px 14px rgba(37, 99, 235, 0.18);
+        transition:
+            transform 0.2s ease,
+            box-shadow 0.2s ease,
+            filter 0.2s ease;
+    }
+
+    .btn-change-password:hover {
+        color: #ffffff;
+        filter: brightness(1.08);
+        transform: translateY(-1px);
+        box-shadow: 0 9px 20px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-change-password svg {
+        width: 19px;
+        height: 19px;
+        flex-shrink: 0;
+    }
+
+    .btn-change-password:focus-visible {
+        outline: 3px solid #93c5fd;
+        outline-offset: 3px;
+    }
+
+    .profile-security-note {
+        margin: 0;
+        color: #718096;
+        font-size: 0.85rem;
+        line-height: 1.6;
+        text-align: center;
+    }
+
+    /* Responsividade */
+    @media (max-width: 520px) {
+        .profile-wrapper {
+            min-height: auto;
+            padding: 28px 14px;
+        }
+
+        .profile-header {
+            padding: 26px 22px;
+        }
+
+        .profile-header h2 {
+            font-size: 1.45rem;
+        }
+
+        .profile-body {
+            padding: 24px 20px;
+        }
+
+        .profile-info {
+            flex-direction: column;
+            gap: 5px;
+            padding: 14px;
+        }
+
+        .profile-info-label,
+        .profile-info-value {
+            flex: auto;
+            width: 100%;
+            text-align: left;
+        }
+
+        .profile-avatar {
+            width: 58px;
+            height: 58px;
+            border-radius: 17px;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .btn-change-password {
+            transition: none;
+        }
+
+        .btn-change-password:hover {
+            transform: none;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="profile-wrapper">
+    <main class="profile-card">
+
+        <!-- Cabeçalho do perfil -->
+        <header class="profile-header">
+            <div class="profile-avatar" aria-hidden="true">
+                {% if user.first_name %}
+                    {{ user.first_name|first }}
+                {% else %}
+                    {{ user.username|first }}
+                {% endif %}
+            </div>
+
+            <h2>Perfil de Usuário</h2>
+
+            <p>
+                Consulte suas informações cadastrais e gerencie a segurança
+                da sua conta no Docente Web.
+            </p>
+        </header>
+
+        <!-- Informações do usuário -->
+        <section class="profile-body">
+            <h3 class="profile-section-title">Informações da conta</h3>
+
+            <div class="profile-info-list">
+
+                <div class="profile-info">
+                    <span class="profile-info-label">Nome de usuário</span>
+                    <span class="profile-info-value">{{ user.username }}</span>
+                </div>
+
+                <div class="profile-info">
+                    <span class="profile-info-label">E-mail</span>
+                    <span class="profile-info-value">
+                        {% if user.email %}
+                            {{ user.email }}
+                        {% else %}
+                            Não informado
+                        {% endif %}
+                    </span>
+                </div>
+
+                <div class="profile-info">
+                    <span class="profile-info-label">Tipo de usuário</span>
+                    <span class="profile-info-value">
+                        <span class="profile-type">
+                            {{ user.get_tipo_usuario_display }}
+                        </span>
+                    </span>
+                </div>
+
+                {% if user.first_name %}
+                    <div class="profile-info">
+                        <span class="profile-info-label">Nome completo</span>
+                        <span class="profile-info-value">
+                            {{ user.first_name }} {{ user.last_name }}
+                        </span>
+                    </div>
+                {% endif %}
+
+                {% if user.data_nascimento %}
+                    <div class="profile-info">
+                        <span class="profile-info-label">Data de nascimento</span>
+                        <span class="profile-info-value">
+                            {{ user.data_nascimento|date:"d/m/Y" }}
+                        </span>
+                    </div>
+                {% endif %}
+
+            </div>
+
+            <!-- Ações da conta -->
+            <div class="profile-actions">
+                <a href="{% url 'password_change' %}" class="btn-change-password">
+                    <svg viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.8"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         aria-hidden="true">
+                        <rect x="4" y="10" width="16" height="11" rx="2"/>
+                        <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+                        <path d="M12 14v3"/>
+                    </svg>
+
+                    Alterar senha
+                </a>
+
+                <p class="profile-security-note">
+                    Mantenha sua senha segura e evite compartilhá-la com outras pessoas.
+                </p>
+            </div>
+        </section>
+
+    </main>
 </div>
 {% endblock %}
+```

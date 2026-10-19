@@ -2,6 +2,8 @@
 from django import forms
 from .models import ProvaMestra
 from academico.models import Disciplina
+from .models import CorrecaoProvaAluno
+
 
 class ProvaMestraForm(forms.ModelForm):
     quantidade_versoes = forms.IntegerField(
@@ -31,3 +33,23 @@ class ProvaMestraForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if user:
             self.fields['disciplina'].queryset = Disciplina.objects.filter(professor=user)
+
+
+
+
+
+
+class CorrecaoProvaForm(forms.ModelForm):
+    class Meta:
+        model = CorrecaoProvaAluno
+        fields = ['nome_aluno', 'turma_nome', 'imagem_gabarito']
+        widgets = {
+            'nome_aluno': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ex: João da Silva'}),
+            'turma_nome': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Ex: 3º Período de Sistemas'}),
+            'imagem_gabarito': forms.FileInput(attrs={'class': 'form-control', 'accept': 'image/*', 'capture': 'environment'}),
+        }
+        labels = {
+            'nome_aluno': 'Nome do Aluno(a)',
+            'turma_nome': 'Turma (Opcional)',
+            'imagem_gabarito': 'Foto da Folha de Respostas',
+        }

@@ -1,61 +1,562 @@
+
 {% extends 'base.html' %}
 
-{% block content %}
+{% block extra_css %}
 <style>
-    .turma-card { transition: transform 0.2s, box-shadow 0.2s; background: #fff; border-radius: 12px; padding: 20px; border: 1px solid #e1e8ed; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
-    .turma-card:hover { box-shadow: 0 8px 16px rgba(0,0,0,0.1); }
-    .btn-avisos { 
-        display: inline-flex; align-items: center; gap: 8px; 
-        padding: 8px 16px; background: #f3e5f5; color: #8e44ad; 
-        text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 0.9em;
+    /* Área principal */
+    .turmas-wrapper {
+        max-width: 1050px;
+        margin: 0 auto;
+        padding: 35px 20px 50px;
+        box-sizing: border-box;
+        background:
+            radial-gradient(circle at top left, rgba(59, 130, 246, 0.05), transparent 35%),
+            radial-gradient(circle at bottom right, rgba(99, 102, 241, 0.05), transparent 35%);
     }
-    .btn-avisos:hover { background: #e1bee7; }
-    .disciplina-box { border: 1px solid #f0f0f0; padding: 15px; border-radius: 8px; background: #fafafa; }
+
+    /* Cartão de matrícula */
+    .matricula-card {
+        position: relative;
+        overflow: hidden;
+        padding: 30px;
+        margin-bottom: 38px;
+        border: 1px solid #e5eaf5;
+        border-radius: 18px;
+        background: #ffffff;
+        box-shadow: 0 12px 35px rgba(15, 23, 42, 0.06);
+    }
+
+    .matricula-header {
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+        margin-bottom: 12px;
+    }
+
+    .matricula-icon {
+        display: flex;
+        flex: 0 0 50px;
+        align-items: center;
+        justify-content: center;
+        width: 50px;
+        height: 50px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #2563eb, #4f46e5);
+        color: #ffffff;
+    }
+
+    .matricula-icon svg {
+        width: 26px;
+        height: 26px;
+    }
+
+    .matricula-header h2 {
+        margin: 0 0 7px;
+        color: #172033;
+        font-size: 1.35rem;
+        font-weight: 750;
+        letter-spacing: -0.4px;
+    }
+
+    .matricula-header p {
+        margin: 0;
+        color: #64748b;
+        font-size: 0.94rem;
+        line-height: 1.7;
+    }
+
+    /* Orientação para matrícula */
+    .matricula-info {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        margin: 22px 0;
+        padding: 17px 18px;
+        border: 1px solid #dbeafe;
+        border-radius: 12px;
+        background: #eff6ff;
+    }
+
+    .matricula-info-icon {
+        flex-shrink: 0;
+        color: #2563eb;
+        font-size: 1.1rem;
+        font-weight: 800;
+    }
+
+    .matricula-info p {
+        margin: 0;
+        color: #334155;
+        font-size: 0.92rem;
+        line-height: 1.8;
+    }
+
+    .matricula-info strong {
+        color: #1d4ed8;
+    }
+
+    /* Formulário */
+    .matricula-form {
+        display: flex;
+        align-items: stretch;
+        gap: 12px;
+    }
+
+    .matricula-form input {
+        flex: 1;
+        min-width: 0;
+        min-height: 48px;
+        padding: 12px 15px;
+        border: 1px solid #d8e0ec;
+        border-radius: 10px;
+        background: #f9fafc;
+        color: #1e293b;
+        font-family: inherit;
+        font-size: 0.95rem;
+        text-transform: uppercase;
+        box-sizing: border-box;
+        transition:
+            border-color 0.2s ease,
+            background 0.2s ease,
+            box-shadow 0.2s ease;
+    }
+
+    .matricula-form input::placeholder {
+        color: #94a3b8;
+        text-transform: none;
+    }
+
+    .matricula-form input:focus {
+        outline: none;
+        border-color: #3b82f6;
+        background: #ffffff;
+        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.12);
+    }
+
+    .btn-matricular {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 48px;
+        padding: 12px 20px;
+        border: none;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #2563eb, #4338ca);
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 0.92rem;
+        font-weight: 700;
+        white-space: nowrap;
+        cursor: pointer;
+        box-shadow: 0 5px 12px rgba(37, 99, 235, 0.16);
+        transition:
+            transform 0.2s ease,
+            box-shadow 0.2s ease;
+    }
+
+    .btn-matricular:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 8px 18px rgba(37, 99, 235, 0.23);
+    }
+
+    .btn-matricular:focus-visible,
+    .btn-avisos:focus-visible,
+    .btn-disciplina:focus-visible {
+        outline: 3px solid #93c5fd;
+        outline-offset: 3px;
+    }
+
+    /* Cabeçalho da lista */
+    .section-heading {
+        margin-bottom: 22px;
+    }
+
+    .section-heading h2 {
+        margin: 0 0 7px;
+        color: #172033;
+        font-size: 1.55rem;
+        font-weight: 750;
+        letter-spacing: -0.5px;
+    }
+
+    .section-heading p {
+        margin: 0;
+        color: #718096;
+        font-size: 0.94rem;
+        line-height: 1.7;
+    }
+
+    /* Cartões das turmas */
+    .turma-card {
+        margin-bottom: 24px;
+        padding: 25px;
+        border: 1px solid #e5eaf2;
+        border-radius: 16px;
+        background: #ffffff;
+        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+        transition:
+            border-color 0.2s ease,
+            box-shadow 0.2s ease;
+    }
+
+    .turma-card:hover {
+        border-color: #c7d2fe;
+        box-shadow: 0 10px 26px rgba(15, 23, 42, 0.07);
+    }
+
+    .turma-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid #edf0f5;
+    }
+
+    .turma-header h3 {
+        margin: 0;
+        color: #1e293b;
+        font-size: 1.2rem;
+        font-weight: 750;
+    }
+
+    .btn-avisos {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 10px 14px;
+        border: 1px solid #ddd6fe;
+        border-radius: 9px;
+        background: #f5f3ff;
+        color: #6d28d9;
+        font-size: 0.87rem;
+        font-weight: 650;
+        text-decoration: none;
+        white-space: nowrap;
+        transition:
+            background 0.2s ease,
+            border-color 0.2s ease;
+    }
+
+    .btn-avisos:hover {
+        border-color: #c4b5fd;
+        background: #ede9fe;
+        color: #5b21b6;
+    }
+
+    /* Disciplinas */
+    .disciplinas-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 16px;
+        margin-top: 20px;
+    }
+
+    .disciplina-box {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 20px;
+        border: 1px solid #e5eaf2;
+        border-radius: 12px;
+        background: #f9fafc;
+        transition:
+            border-color 0.2s ease,
+            background 0.2s ease;
+    }
+
+    .disciplina-box:hover {
+        border-color: #bfdbfe;
+        background: #f5f8ff;
+    }
+
+    .disciplina-box h4 {
+        margin: 0 0 9px;
+        color: #1e293b;
+        font-size: 1rem;
+        font-weight: 750;
+        line-height: 1.5;
+    }
+
+    .disciplina-codigo {
+        margin: 0 0 18px;
+        color: #718096;
+        font-size: 0.84rem;
+    }
+
+    .btn-disciplina {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        min-height: 42px;
+        margin-top: auto;
+        padding: 10px 14px;
+        box-sizing: border-box;
+        border: 1px solid #c7d2fe;
+        border-radius: 9px;
+        background: #eef2ff;
+        color: #3730a3;
+        font-size: 0.9rem;
+        font-weight: 700;
+        text-decoration: none;
+        transition:
+            background 0.2s ease,
+            border-color 0.2s ease;
+    }
+
+    .btn-disciplina:hover {
+        border-color: #a5b4fc;
+        background: #e0e7ff;
+        color: #312e81;
+    }
+
+    .empty-disciplinas {
+        grid-column: 1 / -1;
+        margin: 0;
+        padding: 18px;
+        border: 1px dashed #d8dee9;
+        border-radius: 10px;
+        color: #718096;
+        font-size: 0.92rem;
+        text-align: center;
+    }
+
+    /* Estado sem turmas */
+    .empty-turmas {
+        padding: 38px 24px;
+        border: 1px dashed #cbd5e1;
+        border-radius: 16px;
+        background: #ffffff;
+        text-align: center;
+    }
+
+    .empty-turmas-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 58px;
+        height: 58px;
+        margin: 0 auto 16px;
+        border-radius: 17px;
+        background: #eff6ff;
+        color: #2563eb;
+        font-size: 1.5rem;
+    }
+
+    .empty-turmas h3 {
+        margin: 0 0 9px;
+        color: #1e293b;
+        font-size: 1.1rem;
+    }
+
+    .empty-turmas p {
+        max-width: 450px;
+        margin: 0 auto;
+        color: #718096;
+        font-size: 0.94rem;
+        line-height: 1.7;
+    }
+
+    /* Responsividade */
+    @media (max-width: 650px) {
+        .turmas-wrapper {
+            padding: 25px 14px 35px;
+        }
+
+        .matricula-card {
+            padding: 23px 19px;
+        }
+
+        .matricula-header h2 {
+            font-size: 1.18rem;
+        }
+
+        .matricula-form {
+            flex-direction: column;
+        }
+
+        .matricula-form input,
+        .btn-matricular {
+            width: 100%;
+        }
+
+        .turma-card {
+            padding: 19px;
+        }
+
+        .turma-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .btn-avisos {
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .section-heading h2 {
+            font-size: 1.35rem;
+        }
+
+        .disciplinas-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .turma-card,
+        .btn-matricular,
+        .btn-avisos,
+        .btn-disciplina,
+        .disciplina-box {
+            transition: none;
+        }
+
+        .btn-matricular:hover {
+            transform: none;
+        }
+    }
 </style>
+{% endblock %}
 
-<div class="container" style="max-width: 900px; margin: 0 auto; padding: 20px;">
+{% block content %}
+<div class="turmas-wrapper">
 
-    <!-- Card de Matrícula -->
-    <div style="background: #ffffff; padding: 25px; margin-bottom: 30px; border-radius: 12px; border: 1px solid #e1e8ed; box-shadow: 0 4px 6px rgba(0,0,0,0.03);">
-        <h3 style="margin-top: 0; color: #2c3e50;">🎓 Matricular-se em nova turma</h3>
-        <form action="{% url 'matricular_aluno_manual' %}" method="post" style="display: flex; gap: 10px;">
+    <!-- Card de matrícula -->
+    <section class="matricula-card">
+
+        <div class="matricula-header">
+            <div class="matricula-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.8"
+                     stroke-linecap="round"
+                     stroke-linejoin="round">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                    <path d="M12 7v6"/>
+                    <path d="M9 10h6"/>
+                </svg>
+            </div>
+
+            <div>
+                <h2>Matricular-se em nova turma</h2>
+                <p>
+                    Insira o código da turma para ter acesso às disciplinas e
+                    aos materiais disponibilizados pelos professores.
+                </p>
+            </div>
+        </div>
+
+        <!-- Explicação sobre o código e a matrícula única -->
+        <div class="matricula-info">
+            <span class="matricula-info-icon" aria-hidden="true">ⓘ</span>
+            <p>
+                <strong>Como funciona?</strong>
+                O professor deverá fornecer o código de acesso à turma.
+                Digite esse código no campo abaixo e clique em
+                <strong>Confirmar matrícula</strong>.
+                Você precisa realizar esse procedimento
+                <strong>apenas uma vez para cada turma</strong>.
+                Depois da matrícula, a turma ficará disponível na seção
+                “Minhas Turmas e Disciplinas”, sem precisar informar o código
+                novamente para acessá-la.
+            </p>
+        </div>
+
+        <form
+            action="{% url 'matricular_aluno_manual' %}"
+            method="post"
+            class="matricula-form"
+        >
             {% csrf_token %}
-            <input type="text" name="turma_codigo" placeholder="Digite o código (ex: A1B)" required maxlength="3" 
-                   style="flex-grow: 1; padding: 10px; border-radius: 6px; border: 1px solid #ced4da;">
-            <button type="submit" class="btn btn-primary" style="padding: 10px 20px;">Confirmar Matrícula</button>
+
+            <input
+                type="text"
+                name="turma_codigo"
+                placeholder="Ex.: A1B"
+                aria-label="Código da turma fornecido pelo professor"
+                required
+                maxlength="3"
+                autocomplete="off"
+            >
+
+            <button type="submit" class="btn-matricular">
+                Confirmar matrícula →
+            </button>
         </form>
+
+    </section>
+
+    <!-- Lista de turmas e disciplinas -->
+    <div class="section-heading">
+        <h2>Minhas Turmas e Disciplinas</h2>
+        <p>
+            Acesse suas turmas, consulte os avisos e continue seus estudos.
+        </p>
     </div>
 
-    <h2 style="color: #2c3e50; margin-bottom: 25px;">Minhas Turmas e Disciplinas</h2>
-    
     {% if turmas %}
         {% for turma in turmas %}
-            <div class="turma-card" style="margin-bottom: 25px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                    <h3 style="margin: 0; color: #2c3e50;">Turma: {{ turma.nome }}</h3>
-                    <!-- Botão Avisos para o Aluno -->
-                    <a href="{% url 'listar_avisos' turma.pk %}" class="btn-avisos">
-                        <i class="fas fa-bullhorn"></i> Mural de Avisos
+            <section class="turma-card">
+
+                <div class="turma-header">
+                    <h3>{{ turma.nome }}</h3>
+
+                    <a
+                        href="{% url 'listar_avisos' turma.pk %}"
+                        class="btn-avisos"
+                    >
+                        <i class="fas fa-bullhorn" aria-hidden="true"></i>
+                        Mural de avisos
                     </a>
                 </div>
-                
-                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; margin-top: 15px;">
+
+                <div class="disciplinas-grid">
                     {% for disciplina in turma.disciplinas.all %}
-                        <div class="disciplina-box">
-                            <h4 style="margin: 0 0 10px 0; color: #34495e;">{{ disciplina.nome }}</h4>
-                            <p style="margin: 0 0 15px 0; font-size: 0.85em; color: #7f8c8d;">Código: {{ disciplina.codigo }}</p>
-                            <a href="{% url 'detalhes_disciplina' disciplina.pk %}" class="btn btn-sm btn-outline-primary" style="width: 100%;">Acessar Aulas</a>
-                        </div>
+                        <article class="disciplina-box">
+                            <h4>{{ disciplina.nome }}</h4>
+
+                            <p class="disciplina-codigo">
+                                Código: {{ disciplina.codigo }}
+                            </p>
+
+                            <a
+                                href="{% url 'detalhes_disciplina' disciplina.pk %}"
+                                class="btn-disciplina"
+                            >
+                                Acessar aulas →
+                            </a>
+                        </article>
                     {% empty %}
-                        <p style="color: #999; font-style: italic;">Nenhuma disciplina nesta turma.</p>
+                        <p class="empty-disciplinas">
+                            Nenhuma disciplina foi disponibilizada nesta turma.
+                        </p>
                     {% endfor %}
                 </div>
-            </div>
+
+            </section>
         {% endfor %}
+
     {% else %}
-        <div style="padding: 40px; text-align: center; background: #f8f9fa; border-radius: 12px; border: 1px dashed #ccc;">
-            <p style="color: #6c757d; font-size: 1.1em;">Você ainda não está matriculado em nenhuma turma.</p>
+        <div class="empty-turmas">
+            <div class="empty-turmas-icon" aria-hidden="true">
+                <i class="fas fa-graduation-cap"></i>
+            </div>
+
+            <h3>Você ainda não está matriculado em nenhuma turma</h3>
+
+            <p>
+                Solicite o código da turma ao seu professor e utilize o campo
+                de matrícula acima para ingressar. Após a confirmação,
+                a turma aparecerá nesta página.
+            </p>
         </div>
     {% endif %}
+
 </div>
 {% endblock %}
