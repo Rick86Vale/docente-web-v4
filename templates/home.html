@@ -15,6 +15,32 @@
             radial-gradient(circle at bottom right, rgba(99, 102, 241, 0.05), transparent 35%);
     }
 
+    /* Identidade visual por perfil */
+
+    /* Professor: azul */
+    .dashboard-wrapper.perfil-professor {
+        --perfil-cor: #2563eb;
+        --perfil-cor-secundaria: #4f46e5;
+        --perfil-fundo: #eff6ff;
+        --perfil-borda: #bfdbfe;
+    }
+
+    /* Administrador: verde-petróleo */
+    .dashboard-wrapper.perfil-administrador {
+        --perfil-cor: #0f766e;
+        --perfil-cor-secundaria: #0d9488;
+        --perfil-fundo: #f0fdfa;
+        --perfil-borda: #99f6e4;
+    }
+
+    /* Aluno: roxo */
+    .dashboard-wrapper.perfil-aluno {
+        --perfil-cor: #7c3aed;
+        --perfil-cor-secundaria: #8b5cf6;
+        --perfil-fundo: #f5f3ff;
+        --perfil-borda: #ddd6fe;
+    }
+
     /* Cabeçalho de boas-vindas */
     .welcome-card {
         position: relative;
@@ -66,6 +92,20 @@
         color: #64748b;
         font-size: 1rem;
         line-height: 1.8;
+    }
+
+    /* Aplicação das cores ao perfil */
+    .dashboard-wrapper[class*="perfil-"] .welcome-card::before {
+        background: linear-gradient(
+            180deg,
+            var(--perfil-cor),
+            var(--perfil-cor-secundaria)
+        );
+    }
+
+    .dashboard-wrapper[class*="perfil-"] .welcome-label {
+        background: var(--perfil-fundo);
+        color: var(--perfil-cor);
     }
 
     /* Títulos das seções */
@@ -128,7 +168,11 @@
         font-weight: 800;
     }
 
-    /* Tutorial do aluno */
+    .dashboard-wrapper[class*="perfil-"] .role-list li::before {
+        color: var(--perfil-cor);
+    }
+
+    /* Introdução dos tutoriais */
     .tutorial-intro {
         margin-bottom: 22px;
         padding: 22px 24px;
@@ -144,6 +188,16 @@
         line-height: 1.8;
     }
 
+    .dashboard-wrapper[class*="perfil-"] .tutorial-intro {
+        border-color: var(--perfil-borda);
+        background: linear-gradient(
+            135deg,
+            var(--perfil-fundo),
+            #ffffff
+        );
+    }
+
+    /* Etapas do tutorial */
     .tutorial-steps {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -171,6 +225,10 @@
         box-shadow: 0 9px 24px rgba(15, 23, 42, 0.06);
     }
 
+    .dashboard-wrapper[class*="perfil-"] .tutorial-step:hover {
+        border-color: var(--perfil-borda);
+    }
+
     .step-number {
         display: flex;
         flex: 0 0 42px;
@@ -183,6 +241,14 @@
         color: #ffffff;
         font-size: 1rem;
         font-weight: 800;
+    }
+
+    .dashboard-wrapper[class*="perfil-"] .step-number {
+        background: linear-gradient(
+            135deg,
+            var(--perfil-cor),
+            var(--perfil-cor-secundaria)
+        );
     }
 
     .step-content {
@@ -282,6 +348,16 @@
         outline-offset: 3px;
     }
 
+    /* Administrador: botão verde-petróleo */
+    .dashboard-wrapper.perfil-administrador .btn-dashboard {
+        background: linear-gradient(135deg, #0f766e, #0d9488);
+        box-shadow: 0 6px 14px rgba(15, 118, 110, 0.18);
+    }
+
+    .dashboard-wrapper.perfil-administrador .btn-dashboard:hover {
+        box-shadow: 0 9px 20px rgba(15, 118, 110, 0.25);
+    }
+
     /* Responsividade */
     @media (max-width: 680px) {
         .dashboard-wrapper {
@@ -325,7 +401,7 @@
 {% endblock %}
 
 {% block content %}
-<div class="dashboard-wrapper">
+<div class="dashboard-wrapper {% if user.is_staff %}perfil-administrador{% elif user.tipo_usuario == 'PROFESSOR' %}perfil-professor{% elif user.tipo_usuario == 'ALUNO' %}perfil-aluno{% endif %}">
 
     <!-- Saudação personalizada -->
     <section class="welcome-card">
@@ -338,9 +414,9 @@
 
         <p>
             {% if user.is_staff %}
-                Você está no painel administrativo. Acesse as ferramentas de administração para gerenciar os recursos globais da plataforma.
+                Este é o painel de administração do Docente Web. Aqui você pode acessar as ferramentas administrativas e gerenciar os registros e recursos globais do sistema, respeitando as permissões da sua conta.
             {% elif user.tipo_usuario == 'PROFESSOR' %}
-                Bem-vindo ao seu ambiente de gestão acadêmica. Organize suas disciplinas, gerencie turmas, prepare aulas e acompanhe o desenvolvimento dos estudantes.
+                Bem-vindo ao seu ambiente de trabalho. O Docente Web ajuda você a organizar disciplinas e aulas, disponibilizar materiais didáticos, elaborar avaliações impressas e criar questionários on-line, além de acompanhar os resultados das atividades.
             {% else %}
                 Bem-vindo ao seu espaço de aprendizagem! Aqui você encontrará orientações para acessar suas disciplinas, estudar os conteúdos e acompanhar suas atividades acadêmicas.
             {% endif %}
@@ -352,13 +428,75 @@
 
         <div class="section-heading">
             <h2>Painel administrativo</h2>
-            <p>Gerencie as configurações e os recursos globais da plataforma.</p>
+            <p>Gerencie os registros e os recursos gerais da plataforma.</p>
         </div>
 
-        <section class="role-card">
-            <h3>Administração do sistema</h3>
+        <div class="tutorial-intro">
+            <p>
+                O painel administrativo permite consultar e gerenciar os dados
+                cadastrados no sistema, conforme as permissões atribuídas à
+                sua conta. Utilize essas ferramentas para manter os registros
+                organizados e dar suporte ao funcionamento da plataforma.
+            </p>
+        </div>
+
+        <div class="tutorial-steps">
+
+            <article class="tutorial-step">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h3>Acesse a administração</h3>
+                    <p>
+                        Utilize o botão abaixo para abrir o painel administrativo
+                        do Django. A disponibilidade das opções depende das
+                        permissões do usuário autenticado.
+                    </p>
+                </div>
+            </article>
+
+            <article class="tutorial-step">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h3>Gerencie os registros</h3>
+                    <p>
+                        Consulte e mantenha os registros disponibilizados no
+                        painel, como usuários e demais dados administrativos
+                        registrados nos módulos habilitados.
+                    </p>
+                </div>
+            </article>
+
+            <article class="tutorial-step">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h3>Confira as permissões</h3>
+                    <p>
+                        As opções exibidas variam conforme as permissões
+                        configuradas. Antes de realizar alterações, confira
+                        o registro selecionado e os dados que serão modificados.
+                    </p>
+                </div>
+            </article>
+
+            <article class="tutorial-step">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <h3>Mantenha os dados organizados</h3>
+                    <p>
+                        Revise os registros quando necessário e realize somente
+                        as alterações autorizadas. A organização dos dados
+                        contribui para o funcionamento adequado da plataforma.
+                    </p>
+                </div>
+            </article>
+
+        </div>
+
+        <section class="role-card" style="margin-top: 22px;">
+            <h3>Acessar ferramentas administrativas</h3>
             <p style="color: #64748b; line-height: 1.8;">
-                Utilize o painel administrativo do Django para gerenciar os registros e os recursos disponíveis conforme suas permissões.
+                Abra o painel do Django para consultar as opções administrativas
+                disponíveis para sua conta.
             </p>
 
             <div class="admin-action">
@@ -368,35 +506,170 @@
             </div>
         </section>
 
+        <aside class="tutorial-tip">
+            <div class="tip-icon" aria-hidden="true">i</div>
+            <div>
+                <h3>Atenção</h3>
+                <p>
+                    O painel administrativo é diferente do ambiente de trabalho
+                    do professor. As ações disponíveis dependem das permissões
+                    configuradas para sua conta. Evite alterar ou excluir
+                    registros sem verificar sua finalidade.
+                </p>
+            </div>
+        </aside>
+
     {% elif user.tipo_usuario == 'PROFESSOR' %}
 
         <div class="section-heading">
-            <h2>Seu ambiente de trabalho</h2>
-            <p>Conheça as principais funcionalidades disponíveis para o professor.</p>
+            <h2>Guia do professor</h2>
+            <p>
+                Conheça as principais funcionalidades e organize seu trabalho
+                pedagógico na plataforma.
+            </p>
         </div>
 
-        <section class="role-card">
-            <h3>Funcionalidades do professor</h3>
+        <div class="tutorial-intro">
+            <p>
+                O Docente Web oferece recursos para organizar disciplinas,
+                preparar aulas, disponibilizar materiais e elaborar avaliações.
+                Você pode trabalhar com <strong>provas impressas</strong>,
+                destinadas à aplicação em sala de aula, e com
+                <strong>questionários on-line</strong>, respondidos pelos alunos
+                diretamente na plataforma. Os recursos disponíveis podem variar
+                conforme as funcionalidades habilitadas para sua conta.
+            </p>
+        </div>
 
-            <ul class="role-list">
-                <li>
-                    <strong>Gestão de base:</strong>
-                    cadastre e organize instituições e áreas de conhecimento, conforme as permissões disponíveis.
-                </li>
-                <li>
-                    <strong>Disciplinas e turmas:</strong>
-                    crie, edite e organize suas disciplinas e grupos de estudantes.
-                </li>
-                <li>
-                    <strong>Planejamento de aulas:</strong>
-                    organize os conteúdos e disponibilize vídeos, PDFs, links e outros materiais de apoio.
-                </li>
-                <li>
-                    <strong>Acompanhamento:</strong>
-                    consulte as informações acadêmicas e o desempenho dos estudantes nas funcionalidades disponíveis.
-                </li>
-            </ul>
-        </section>
+        <div class="tutorial-steps">
+
+            <article class="tutorial-step">
+                <div class="step-number">1</div>
+                <div class="step-content">
+                    <h3>Organize suas disciplinas e turmas</h3>
+                    <p>
+                        Comece cadastrando ou consultando as disciplinas e turmas
+                        com as quais trabalha. Mantenha as informações organizadas
+                        para facilitar a distribuição dos conteúdos e a gestão
+                        das atividades dos estudantes.
+                    </p>
+                </div>
+            </article>
+
+            <article class="tutorial-step">
+                <div class="step-number">2</div>
+                <div class="step-content">
+                    <h3>Prepare e disponibilize suas aulas</h3>
+                    <p>
+                        Crie e organize as aulas de cada disciplina. Utilize os
+                        recursos disponíveis para apresentar explicações,
+                        exemplos e orientações, complementando o conteúdo com
+                        vídeos, arquivos PDF, links e outros materiais de apoio.
+                    </p>
+                </div>
+            </article>
+
+            <article class="tutorial-step">
+                <div class="step-number">3</div>
+                <div class="step-content">
+                    <h3>Elabore provas para impressão</h3>
+                    <p>
+                        Utilize os recursos de avaliação para preparar provas
+                        destinadas à aplicação presencial. Organize as questões,
+                        revise o enunciado e as alternativas e confira o conteúdo
+                        antes de gerar ou imprimir o material. Quando disponível,
+                        utilize também os recursos de folha de respostas e
+                        correção associados às provas impressas.
+                    </p>
+                </div>
+            </article>
+
+            <article class="tutorial-step">
+                <div class="step-number">4</div>
+                <div class="step-content">
+                    <h3>Crie questionários on-line</h3>
+                    <p>
+                        Além das provas impressas, você pode utilizar os recursos
+                        de questionários on-line para propor atividades que os
+                        estudantes respondem pela plataforma. Prepare as questões,
+                        revise as instruções e disponibilize o questionário
+                        conforme as opções oferecidas pelo sistema.
+                    </p>
+                </div>
+            </article>
+
+            <article class="tutorial-step">
+                <div class="step-number">5</div>
+                <div class="step-content">
+                    <h3>Organize as questões e avaliações</h3>
+                    <p>
+                        Ao preparar uma avaliação, verifique se as questões
+                        correspondem aos conteúdos trabalhados e aos objetivos
+                        de aprendizagem. Revise os enunciados, confira as
+                        alternativas e mantenha a organização dos materiais
+                        para facilitar sua reutilização e atualização.
+                    </p>
+                </div>
+            </article>
+
+            <article class="tutorial-step">
+                <div class="step-number">6</div>
+                <div class="step-content">
+                    <h3>Realize correções e consulte resultados</h3>
+                    <p>
+                        Após a aplicação das avaliações, utilize os recursos
+                        disponíveis para consultar as respostas e os resultados.
+                        Nas provas impressas, siga o procedimento de correção
+                        oferecido pelo sistema, quando habilitado. Nos
+                        questionários on-line, consulte as informações
+                        disponibilizadas sobre as respostas dos alunos.
+                    </p>
+                </div>
+            </article>
+
+            <article class="tutorial-step">
+                <div class="step-number">7</div>
+                <div class="step-content">
+                    <h3>Acompanhe o desempenho dos estudantes</h3>
+                    <p>
+                        Utilize os resultados das atividades para identificar
+                        dificuldades, planejar revisões e orientar os estudantes.
+                        Confira as informações registradas antes de utilizá-las
+                        para o acompanhamento pedagógico.
+                    </p>
+                </div>
+            </article>
+
+            <article class="tutorial-step">
+                <div class="step-number">8</div>
+                <div class="step-content">
+                    <h3>Mantenha seus materiais atualizados</h3>
+                    <p>
+                        Revise periodicamente suas aulas, questões e avaliações.
+                        Atualize os conteúdos quando necessário e organize os
+                        materiais por disciplina, facilitando o planejamento
+                        das próximas atividades.
+                    </p>
+                </div>
+            </article>
+
+        </div>
+
+        <aside class="tutorial-tip">
+            <div class="tip-icon" aria-hidden="true">i</div>
+            <div>
+                <h3>Qual modalidade de avaliação utilizar?</h3>
+                <p>
+                    <strong>Provas impressas:</strong> adequadas para avaliações
+                    realizadas presencialmente, com material preparado para
+                    impressão e recursos de correção quando disponíveis.
+                    <strong>Questionários on-line:</strong> permitem que os
+                    estudantes respondam às questões pela plataforma.
+                    Escolha a modalidade conforme os objetivos pedagógicos e
+                    os recursos habilitados no sistema.
+                </p>
+            </div>
+        </aside>
 
     {% elif user.tipo_usuario == 'ALUNO' %}
 
