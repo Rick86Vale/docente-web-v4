@@ -144,6 +144,9 @@ class Aula(models.Model):
     # Campo de Publicação
     publicado = models.BooleanField(default=False, verbose_name="Publicado")
     
+    # Campo de Controle de Edição
+    edicao_concluida = models.BooleanField(default=False, verbose_name="Edição Concluída")
+    
     # Campo para fixar como última aula
     sempre_ultima = models.BooleanField(
         default=False, 

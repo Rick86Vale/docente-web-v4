@@ -33,12 +33,12 @@
         }
 
         .page-left {
-            background: #fdfdfd;
-            border-right: 1px solid #ccc;
+            background: #f4f5f7; /* Cor diferenciada para o lado esquerdo (Editor) */
+            border-right: 1px solid #d1d5db;
         }
 
         .page-right {
-            background: #ffffff;
+            background: #ffffff; /* Lado direito mantido branco puro para o preview */
         }
 
         /* Tipografia e Estilos do Preview Markdown */
@@ -111,6 +111,7 @@
             font-size: 1rem;
             width: 100%;
             box-sizing: border-box;
+            background: #ffffff;
         }
 
         textarea {
@@ -123,7 +124,7 @@
             font-size: 0.95rem;
             line-height: 1.5;
             resize: none;
-            background: #fcfcfc;
+            background: #ffffff;
             box-sizing: border-box;
         }
 
@@ -137,6 +138,8 @@
             margin-top: 20px;
             display: flex;
             gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
         }
 
         .btn {
@@ -166,6 +169,12 @@
             background: #6c757d;
         }
 
+        .btn-outline-secondary {
+            background: #ffffff;
+            color: #6c757d;
+            border: 1px solid #6c757d;
+        }
+
         .preview-header {
             margin-top: 0;
             color: #16ac75;
@@ -190,7 +199,7 @@
 <body>
 
 <form method="post" class="book-container" id="aula-form">
-    {% csrf_token %>
+    {% csrf_token %}
     
     <!-- PÁGINA ESQUERDA: EDITOR -->
     <div class="page page-left">
@@ -210,6 +219,12 @@
             <button type="submit" class="btn btn-success">
                 <i class="fas fa-save"></i> Salvar Aula
             </button>
+            <a href="{% url 'alternar_conclusao_edicao_aula' aula.pk %}" 
+               class="btn {% if aula.edicao_concluida %}btn-success{% else %}btn-outline-secondary{% endif %}" 
+               title="Alternar status de conclusão da edição">
+                <i class="fas {% if aula.edicao_concluida %}fa-check-double{% else %}fa-check{% endif %}"></i> 
+                {% if aula.edicao_concluida %}Edição Concluída{% else %}Marcar Concluída{% endif %}
+            </a>
             <a href="{% url 'gerenciar_aulas' aula.disciplina.pk %}" class="btn btn-secondary">
                 <i class="fas fa-arrow-left"></i> Voltar
             </a>

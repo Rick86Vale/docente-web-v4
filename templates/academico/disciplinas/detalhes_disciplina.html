@@ -111,10 +111,47 @@
         </div>
     {% endif %}
 
-    <div style="margin-top: 40px;">
+    <!-- Botão de Voltar -->
+    <div style="margin-top: 40px; margin-bottom: 30px;">
         <a href="{% url 'listar_disciplinas' %}" class="btn btn-outline-secondary">
             <i class="fas fa-arrow-left"></i> Voltar para a lista de disciplinas
         </a>
+    </div>
+
+    <!-- Lista completa de aulas com data de criação e botão de conclusão de edição -->
+    <div style="margin-top: 30px; border-top: 2px solid #f0f0f0; padding-top: 25px;">
+        <h3 style="color: #2c3e50; margin-bottom: 15px; font-size: 1.2rem;">
+            <i class="fas fa-list-alt"></i> Gerenciamento de Aulas da Disciplina
+        </h3>
+        
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+            {% for aula in disciplina.aulas.all %}
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 15px; border: 1px solid #e1e8ed; border-radius: 8px; background: #fff;">
+                    <div style="display: flex; flex-direction: column;">
+                        <span style="font-weight: 600; color: #2c3e50;">{{ aula.ordem }}. {{ aula.titulo }}</span>
+                        <small style="color: #7f8c8d;">Criada em: {{ aula.data_criacao|date:"d/m/Y H:i" }}</small>
+                    </div>
+                    
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <!-- Botão funcional conectado à URL e controlando 'edicao_concluida' -->
+                        <a href="{% url 'alternar_conclusao_edicao_aula' aula.pk %}" 
+                           class="btn btn-sm {% if aula.edicao_concluida %}btn-success{% else %}btn-outline-secondary{% endif %}" 
+                           title="Alternar status de conclusão da edição">
+                            <i class="fas {% if aula.edicao_concluida %}fa-check-double{% else %}fa-check{% endif %}"></i> 
+                            {% if aula.edicao_concluida %}Edição Concluída{% else %}Marcar Concluída{% endif %}
+                        </a>
+                        
+                        <a href="{% url 'visualizar_aula' aula.pk %}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-eye"></i> Ver
+                        </a>
+                    </div>
+                </div>
+            {% empty %}
+                <div style="padding: 20px; text-align: center; background: #f8f9fa; border-radius: 8px; color: #7f8c8d;">
+                    Nenhuma aula cadastrada nesta disciplina.
+                </div>
+            {% endfor %}
+        </div>
     </div>
 
 </div>

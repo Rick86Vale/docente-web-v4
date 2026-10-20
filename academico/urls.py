@@ -86,6 +86,7 @@ urlpatterns = [
     path('aula/<int:aula_id>/pdfs/', aulas.gerenciar_pdfs, name='gerenciar_pdfs'),
     path('aula/<int:aula_id>/links/', aulas.gerenciar_links, name='gerenciar_links'),
     path('disciplina/<int:disciplina_id>/videos/', aulas.listar_videos_disciplina, name='listar_videos_disciplina'),
+    path('aula/<int:aula_id>/alternar-edicao/', aulas.alternar_conclusao_edicao_aula, name='alternar_conclusao_edicao_aula'),
     
     # Criação de Slides
     path('aula/<int:aula_id>/baixar-slides/', aulas.baixar_slides, name='baixar_slides'),

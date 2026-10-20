@@ -3,10 +3,13 @@
 # Módulo responsável pelo gerenciamento completo de aulas e recursos associados, incluindo CRUD de aulas, upload de mídias, controle de publicação, gestão de vídeos, PDFs e links (com opção de replicação em lote), reordenação de itens, geração automática de slides em PowerPoint, registro de leitura pelos alunos e comentários contextuais do professor.
 
 
-import json, os, io
+import json
+import os
+import io
 import logging
-from django.shortcuts import render, get_object_or_404, render, redirect
-from django.contrib.auth.decorators import login_required
+
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.files.storage import default_storage
@@ -15,15 +18,26 @@ from django.urls import reverse
 from django.db import transaction
 from django.views.decorators.http import require_POST
 from django.views.decorators.csrf import csrf_exempt
+
 from academico.utils.gerador_slides import criar_apresentacao
-from academico.models import Disciplina
-# Seus modelos e formulários
-from academico.models import Disciplina, Aula, Video, PDF, LinkUtil, Aluno, AulaLida
+from academico.models import (
+    Disciplina, 
+    Aula, 
+    Video, 
+    PDF, 
+    LinkUtil, 
+    Aluno, 
+    AulaLida, 
+    ComentarioContextual
+)
+from usuarios.views import eh_professor
 
-from ..forms import AulaForm, VideoFormSet, PDFFormSet, LinkUtilFormSet
-from ..models import Disciplina, Aula, Video, PDF, LinkUtil, Aluno, AulaLida, ComentarioContextual
-
-
+from ..forms import (
+    AulaForm, 
+    VideoFormSet, 
+    PDFFormSet, 
+    LinkUtilFormSet
+)
 
 
 
@@ -467,3 +481,13 @@ def alternar_sempre_ultima(request, aula_id):
             aula.save()
             
     return redirect('gerenciar_aulas', disciplina_id=aula.disciplina.id)
+
+
+@login_required
+@user_passes_test(eh_professor)
+def alternar_conclusao_edicao_aula(request, aula_id):
+    aula = get_object_or_404(Aula, pk=aula_id, disciplina__professor=request.user)
+    # Inverte o status atual
+    aula.edicao_concluida = not aula.edicao_concluida
+    aula.save(update_fields=['edicao_concluida'])
+    return redirect('detalhes_disciplina', pk=aula.disciplina.pk)
