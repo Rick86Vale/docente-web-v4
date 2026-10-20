@@ -1,3 +1,4 @@
+<!-- Path: templates/academico/aulas/editar_aula.html -->
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
@@ -5,54 +6,219 @@
     <title>Editando: {{ aula.titulo }}</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
-        /* Reset e layout básico */
-        body, html { margin: 0; padding: 0; height: 100%; font-family: sans-serif; background: #e0dcd3; }
-        
-        .book-container { display: flex; height: 100vh; width: 100%; box-shadow: 0 0 20px rgba(0,0,0,0.2); }
-        .page { flex: 1; padding: 40px; overflow-y: auto; display: flex; flex-direction: column; }
-        .page-left { background: #fdfdfd; border-right: 1px solid #ccc; }
-        .page-right { background: #ffffff; }
+        /* ===== ESTILOS DO LIVRO / VISUALIZAÇÃO ===== */
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #e0dcd3;
+        }
 
-        /* Estilos do Preview */
-        .markdown-body { font-family: Arial, Helvetica, sans-serif !important; }
-        .markdown-body img { max-width: 100% !important; height: auto !important; display: block; margin: 20px auto; border-radius: 4px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        .markdown-body h1 { color: #061c78; font-size: 1.8rem !important; }
-        .markdown-body p { text-align: justify; line-height: 1.5; }
+        .book-container {
+            display: flex;
+            height: 100vh;
+            width: 100%;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
 
-        textarea { flex: 1; width: 100%; border: 1px solid #ccc; border-radius: 4px; padding: 15px; font-family: 'Consolas', monospace; resize: none; background: #fcfcfc; }
-        .btn { padding: 10px 20px; border-radius: 5px; text-decoration: none; border: none; cursor: pointer; color: white; }
-        .btn-success { background: #28a745; }
-        .btn-secondary { background: #6c757d; }
+        .page {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+        }
+
+        .page-left {
+            background: #fdfdfd;
+            border-right: 1px solid #ccc;
+        }
+
+        .page-right {
+            background: #ffffff;
+        }
+
+        /* Tipografia e Estilos do Preview Markdown */
+        .markdown-body {
+            font-family: Arial, Helvetica, sans-serif !important;
+            color: #333333;
+            line-height: 1.6;
+        }
+
+        .markdown-body img {
+            max-width: 100% !important;
+            height: auto !important;
+            display: block;
+            margin: 20px auto;
+            border-radius: 4px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .markdown-body h1 {
+            color: #061c78;
+            font-size: 1.8rem !important;
+            border-bottom: 2px solid #eaeaea;
+            padding-bottom: 8px;
+            margin-top: 0;
+        }
+
+        .markdown-body h2 {
+            color: #16ac75;
+            font-size: 1.4rem !important;
+        }
+
+        .markdown-body p {
+            text-align: justify;
+            margin-bottom: 15px;
+        }
+
+        .markdown-body pre {
+            background: #f6f8fa;
+            padding: 12px;
+            border-radius: 6px;
+            overflow-x: auto;
+        }
+
+        .markdown-body code {
+            font-family: Consolas, monospace;
+            background: rgba(27, 31, 35, 0.05);
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+
+        /* Formulário e Controles */
+        .form-group {
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .form-group label {
+            font-weight: bold;
+            color: #333333;
+            font-size: 0.9rem;
+        }
+
+        .form-group input[type="text"],
+        .form-group select {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1rem;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        textarea {
+            flex: 1;
+            width: 100%;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            padding: 15px;
+            font-family: 'Consolas', monospace;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            resize: none;
+            background: #fcfcfc;
+            box-sizing: border-box;
+        }
+
+        textarea:focus, input:focus {
+            outline: none;
+            border-color: #16ac75;
+            box-shadow: 0 0 5px rgba(22, 172, 117, 0.3);
+        }
+
+        .button-group {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 6px;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            color: white;
+            font-weight: bold;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+            transition: opacity 0.2s;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+        }
+
+        .btn-success {
+            background: #16ac75;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+        }
+
+        .preview-header {
+            margin-top: 0;
+            color: #16ac75;
+            font-size: 1.8rem;
+            border-bottom: 2px solid #eaeaea;
+            padding-bottom: 8px;
+        }
+
+        /* Responsividade para telas menores */
+        @media (max-width: 900px) {
+            .book-container {
+                flex-direction: column;
+                height: auto;
+                overflow-y: auto;
+            }
+            .page {
+                height: 100vh;
+            }
+        }
     </style>
 </head>
 <body>
 
 <form method="post" class="book-container" id="aula-form">
-    {% csrf_token %}
+    {% csrf_token %>
     
+    <!-- PÁGINA ESQUERDA: EDITOR -->
     <div class="page page-left">
-        <h2 style="margin-top: 0;">Editor de Markdown</h2>
+        <h2 style="margin-top: 0; color: #061c78;">Editor de Aula</h2>
         
-        <!-- Garantimos que o campo de título também seja enviado -->
-        <div style="margin-bottom: 15px;">
-            <label>Título:</label>
+        <div class="form-group">
+            <label for="{{ form.titulo.id_for_label }}">Título:</label>
             {{ form.titulo }}
         </div>
 
-        <!-- O campo 'conteudo' renderizado pelo Django -->
-        {{ form.conteudo }}
+        <div class="form-group" style="flex: 1; display: flex; flex-direction: column;">
+            <label for="{{ form.conteudo.id_for_label }}">Conteúdo (Markdown):</label>
+            {{ form.conteudo }}
+        </div>
         
-        <div style="margin-top: 20px; display: flex; gap: 10px;">
-            
-            <button type="submit" class="btn btn-success" onclick="textarea.value = textarea.value;">
+        <div class="button-group">
+            <button type="submit" class="btn btn-success">
                 <i class="fas fa-save"></i> Salvar Aula
             </button>
-            <a href="{% url 'gerenciar_aulas' aula.disciplina.pk %}" class="btn btn-secondary">Voltar</a>
+            <a href="{% url 'gerenciar_aulas' aula.disciplina.pk %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Voltar
+            </a>
         </div>
     </div>
 
+    <!-- PÁGINA DIREITA: PREVIEW EM TEMPO REAL -->
     <div class="page page-right">
-        <h2 style="margin-top: 0; color: #16ac75;">{{ aula.titulo }}</h2>
+        <h2 class="preview-header" id="preview-title">{{ aula.titulo }}</h2>
         <div id="markdown-preview" class="markdown-body"></div>
     </div>
 </form>
@@ -60,17 +226,25 @@
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script>
     const textarea = document.querySelector('textarea[name="conteudo"]');
+    const titleInput = document.querySelector('input[name="titulo"]');
     const previewDiv = document.getElementById('markdown-preview');
+    const previewTitle = document.getElementById('preview-title');
 
-    // Função de atualização do preview
+    // Função de atualização do preview do Markdown e Título
     function updatePreview() {
         previewDiv.innerHTML = marked.parse(textarea.value, { sanitize: false });
+        if (titleInput && titleInput.value) {
+            previewTitle.textContent = titleInput.value;
+        }
     }
 
-    // Evento de digitação
+    // Eventos de digitação
     textarea.addEventListener('input', updatePreview);
+    if (titleInput) {
+        titleInput.addEventListener('input', updatePreview);
+    }
 
-    // Evento de Colar (Ctrl+V) para imagens
+    // Evento de Colar (Ctrl+V) para imagens via AJAX
     textarea.addEventListener('paste', function(e) {
         const items = (e.clipboardData || e.originalEvent.clipboardData).items;
         for (let i = 0; i < items.length; i++) {
@@ -79,7 +253,11 @@
                 const formData = new FormData();
                 formData.append('image', blob);
 
-                textarea.value += "\n[Enviando imagem...]\n";
+                const cursorPos = textarea.selectionStart;
+                const textBefore = textarea.value.substring(0, cursorPos);
+                const textAfter = textarea.value.substring(cursorPos);
+
+                textarea.value = textBefore + "\n[Enviando imagem...]\n" + textAfter;
 
                 fetch("{% url 'upload_imagem_ajax' %}", {
                     method: 'POST',
@@ -88,10 +266,10 @@
                 })
                 .then(r => r.json())
                 .then(data => {
-                    textarea.value = textarea.value.replace("[Enviando imagem...]", "");
+                    textarea.value = textarea.value.replace("\n[Enviando imagem...]\n", "");
                     if (data.url) {
                         const markdown = `\n![Imagem](${data.url})\n`;
-                        textarea.value += markdown;
+                        textarea.value = textarea.value.substring(0, cursorPos) + markdown + textarea.value.substring(cursorPos);
                         updatePreview();
                     }
                 })

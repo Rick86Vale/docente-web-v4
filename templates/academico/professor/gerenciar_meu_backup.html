@@ -1,0 +1,39 @@
+<!-- Path: templates/academico/professor/gerenciar_meu_backup.html -->
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4" style="max-width: 800px;">
+    <div class="card shadow-sm border-0 rounded-4 p-4">
+        <h2 class="fw-bold text-dark mb-2">
+            <i class="fas fa-database me-2" style="color: #0F766E;"></i> Meus Backups e Estrutura de Dados
+        </h2>
+        <p class="text-muted small mb-4">
+            Gerencie o salvamento automático das suas instituições, disciplinas, turmas e arquivos de mídia. Você pode baixar uma cópia completa ou restaurar seus dados a qualquer momento.
+        </p>
+
+        <!-- Formulário de Periodicidade -->
+        <form method="POST" class="mb-4 p-3 bg-light rounded-3">
+            {% csrf_token %}
+            <label class="fw-bold mb-2">Periodicidade de Salvamento Automático:</label>
+            <div class="d-flex align-items-center" style="gap: 15px;">
+                <select name="frequencia" class="form-select" style="max-width: 300px;">
+                    <option value="diario" {% if config.frequencia == 'diario' %}selected{% endif %}>A cada 24 horas</option>
+                    <option value="semanal" {% if config.frequencia == 'semanal' %}selected{% endif %}>1 vez por semana</option>
+                    <option value="nunca" {% if config.frequencia == 'nunca' %}selected{% endif %}>Manual (Apenas sob demanda)</option>
+                </select>
+                <button type="submit" class="btn btn-dark">Salvar Preferência</button>
+            </div>
+        </form>
+
+        <!-- Ações de Download e Upload -->
+        <div class="d-flex gap-3 mt-4">
+            <a href="{% url 'meu_exportar_backup_zip' %}" class="btn btn-success fw-bold flex-fill py-2 text-decoration-none text-center">
+                <i class="fas fa-download me-2"></i> Baixar Meu Backup Completo (.zip)
+            </a>
+            <a href="{% url 'meu_importar_backup_zip' %}" class="btn btn-outline-primary fw-bold flex-fill py-2 text-decoration-none text-center">
+                <i class="fas fa-upload me-2"></i> Restaurar / Importar Backup
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

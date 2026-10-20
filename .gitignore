@@ -1,10 +1,16 @@
 # Path: .gitignore
 venv/
 *.sqlite3
-__pycache__/
+pycache/
 *.pyc
 .DS_Store
-# Variáveis de ambiente e segredos
+
+Variáveis de ambiente e segredos
+
 .env
 .env.*
 !.env.example
+
+Anotações e lembretes locais (visíveis apenas no VS Code)
+
+TODO_FUTURO.md

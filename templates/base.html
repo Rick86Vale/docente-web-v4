@@ -4,44 +4,43 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quick_Teacher2</title>
+    <title>{% block title %}Docente Web{% endblock %}</title>
+    
+    <!-- FontAwesome e Folhas de Estilo -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <link rel="stylesheet" href="{% static 'css/buttons.css' %}">
+    
+    <!-- Bibliotecas auxiliares globais -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    
     {% block extra_css %}{% endblock %}
 </head>
 <body>
 
+    <!-- Navegação Superior Padronizada -->
     {% include 'partials/navbar.html' %}
 
+    <!-- Sistema de Alertas e Mensagens do Django -->
     {% if messages %}
-        <div class="messages">
+        <div class="container mt-3" style="max-width: 1100px;">
             {% for message in messages %}
-                <div class="alert {% if message.tags %}alert-{{ message.tags }}{% endif %}">
-                    {{ message }}
+                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert" style="border-radius: 10px; border: 1px solid rgba(0,0,0,0.08);">
+                    <i class="fas fa-info-circle me-2"></i>{{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
                 </div>
             {% endfor %}
         </div>
     {% endif %}
 
-    <!-- Container das Mensagens -->
-    <div class="messages-container" style="padding: 10px 20px;">
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-{{ message.tags }}" 
-                     style="padding: 15px; margin-bottom: 10px; border-radius: 4px; border: 1px solid transparent;">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        {% endif %}
-    </div>
-
-    <main class="content" style="padding: 20px;">
+    <!-- Conteúdo Principal das Páginas -->
+    <main class="content">
         {% block content %}{% endblock %}
     </main>
 
+    <!-- Scripts Globais -->
     <script src="{% static 'js/menu.js' %}"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    {% block extra_js %}{% endblock %}
 </body>
 </html>

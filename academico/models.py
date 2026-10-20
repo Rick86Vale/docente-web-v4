@@ -50,6 +50,10 @@ class Disciplina(models.Model):
     nome = models.CharField(max_length=200, verbose_name="Disciplina")
     descricao = models.TextField(verbose_name="Descrição", blank=True, null=True)
     
+    # Novos campos de controle de data
+    data_criacao = models.DateTimeField(auto_now_add=True, verbose_name="Data de Criação", null=True, blank=True)
+    data_atualizacao = models.DateTimeField(auto_now=True, verbose_name="Última Atualização", null=True, blank=True)
+    
     area = models.ForeignKey(
         AreaConhecimento, 
         on_delete=models.SET_NULL, 

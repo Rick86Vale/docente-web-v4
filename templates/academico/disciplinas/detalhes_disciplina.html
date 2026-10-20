@@ -8,8 +8,14 @@
     <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 25px; border-bottom: 2px solid #f0f0f0; padding-bottom: 20px;">
         <div>
             <h1 style="margin: 0; color: #2c3e50;">{{ disciplina.nome }}</h1>
-            <div style="color: #7f8c8d; margin-top: 5px;">
-                <strong>Área:</strong> {{ disciplina.area|default:"Não definida" }}
+            <div style="color: #7f8c8d; margin-top: 5px; display: flex; gap: 15px; flex-wrap: wrap; font-size: 0.9rem;">
+                <span><strong>Área:</strong> {{ disciplina.area|default:"Não definida" }}</span>
+                {% if disciplina.data_criacao %}
+                    <span><strong>Criada em:</strong> {{ disciplina.data_criacao|date:"d/m/Y H:i" }}</span>
+                {% endif %}
+                {% if disciplina.data_atualizacao %}
+                    <span><strong>Última atualização:</strong> {{ disciplina.data_atualizacao|date:"d/m/Y H:i" }}</span>
+                {% endif %}
             </div>
         </div>
         <div style="display: flex; gap: 10px; align-items: center;">
@@ -97,15 +103,19 @@
                 </div>
                 {% endif %}
             {% empty %}
-                <div style="padding: 30px; text-align: center; border: 2px dashed #e1e8ed; border-radius: 8px; color: #95a5a6;">
-                    Nenhuma aula disponível no momento.
+                <div style="padding: 35px; text-align: center; color: #7f8c8d; background: #f8f9fa; border-radius: 10px;">
+                    <i class="fas fa-info-circle mb-2" style="font-size: 1.5rem;"></i>
+                    <p style="margin: 0;">Nenhuma aula publicada no momento.</p>
                 </div>
             {% endfor %}
         </div>
     {% endif %}
 
-    <a href="{% url 'listar_disciplinas' %}" style="display: inline-block; margin-top: 30px; color: #7f8c8d; text-decoration: none;">
-        <i class="fas fa-arrow-left"></i> Voltar para disciplinas
-    </a>
+    <div style="margin-top: 40px;">
+        <a href="{% url 'listar_disciplinas' %}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left"></i> Voltar para a lista de disciplinas
+        </a>
+    </div>
+
 </div>
 {% endblock %}

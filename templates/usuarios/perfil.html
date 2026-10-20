@@ -1,9 +1,8 @@
-```html
 {% extends 'base.html' %}
 
 {% block extra_css %}
 <style>
-    /* Área principal */
+    /* Definição de Variáveis dos Perfis */
     .profile-wrapper {
         display: flex;
         align-items: flex-start;
@@ -11,9 +10,47 @@
         min-height: 82vh;
         padding: 40px 20px;
         box-sizing: border-box;
-        background:
-            radial-gradient(circle at top left, rgba(59, 130, 246, 0.08), transparent 35%),
-            radial-gradient(circle at bottom right, rgba(99, 102, 241, 0.08), transparent 35%);
+    }
+
+    /* Padrão Professor (Azul) */
+    .perfil-professor {
+        --perfil-cor: #2563EB;
+        --perfil-cor-secundaria: #4F46E5;
+        --perfil-fundo: #EFF6FF;
+        --perfil-borda: #BFDBFE;
+        --perfil-sombra: rgba(37, 99, 235, 0.18);
+        --perfil-sombra-hover: rgba(37, 99, 235, 0.25);
+    }
+
+    /* Padrão Administrador (Verde-petróleo) */
+    .perfil-administrador {
+        --perfil-cor: #0F766E;
+        --perfil-cor-secundaria: #0D9488;
+        --perfil-fundo: #F0FDFA;
+        --perfil-borda: #99F6E4;
+        --perfil-sombra: rgba(15, 118, 110, 0.18);
+        --perfil-sombra-hover: rgba(15, 118, 110, 0.25);
+    }
+
+    /* Padrão Aluno (Roxo) */
+    .perfil-aluno {
+        --perfil-cor: #7C3AED;
+        --perfil-cor-secundaria: #8B5CF6;
+        --perfil-fundo: #F5F3FF;
+        --perfil-borda: #DDD6FE;
+        --perfil-sombra: rgba(124, 58, 237, 0.18);
+        --perfil-sombra-hover: rgba(124, 58, 237, 0.25);
+    }
+
+    /* Fundo suave dinâmico */
+    .profile-wrapper.perfil-professor {
+        background: radial-gradient(circle at top left, rgba(37, 99, 235, 0.08), transparent 35%), radial-gradient(circle at bottom right, rgba(79, 70, 229, 0.08), transparent 35%);
+    }
+    .profile-wrapper.perfil-administrador {
+        background: radial-gradient(circle at top left, rgba(15, 118, 110, 0.08), transparent 35%), radial-gradient(circle at bottom right, rgba(13, 148, 136, 0.08), transparent 35%);
+    }
+    .profile-wrapper.perfil-aluno {
+        background: radial-gradient(circle at top left, rgba(124, 58, 237, 0.08), transparent 35%), radial-gradient(circle at bottom right, rgba(139, 92, 246, 0.08), transparent 35%);
     }
 
     /* Cartão do perfil */
@@ -24,15 +61,13 @@
         border: 1px solid #e5eaf5;
         border-radius: 20px;
         background: #ffffff;
-        box-shadow:
-            0 20px 50px rgba(15, 23, 42, 0.08),
-            0 4px 12px rgba(15, 23, 42, 0.03);
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.03);
     }
 
-    /* Cabeçalho */
+    /* Cabeçalho Dinâmico */
     .profile-header {
         padding: 32px;
-        background: linear-gradient(135deg, #2563eb, #4338ca);
+        background: linear-gradient(135deg, var(--perfil-cor), var(--perfil-cor-secundaria));
         color: #ffffff;
     }
 
@@ -112,13 +147,14 @@
         overflow-wrap: anywhere;
     }
 
+    /* Etiqueta de tipo de usuário com cores dinâmicas */
     .profile-type {
         display: inline-block;
         padding: 5px 10px;
-        border: 1px solid #c7d2fe;
+        border: 1px solid var(--perfil-borda);
         border-radius: 20px;
-        background: #eef2ff;
-        color: #4338ca;
+        background: var(--perfil-fundo);
+        color: var(--perfil-cor);
         font-size: 0.8rem;
         font-weight: 700;
     }
@@ -133,6 +169,7 @@
         border-top: 1px solid #edf0f5;
     }
 
+    /* Botão Dinâmico */
     .btn-change-password {
         display: inline-flex;
         align-items: center;
@@ -144,25 +181,22 @@
         box-sizing: border-box;
         border: none;
         border-radius: 10px;
-        background: linear-gradient(135deg, #2563eb, #4338ca);
+        background: linear-gradient(135deg, var(--perfil-cor), var(--perfil-cor-secundaria));
         color: #ffffff;
         font-family: inherit;
         font-size: 0.95rem;
         font-weight: 700;
         text-align: center;
         text-decoration: none;
-        box-shadow: 0 6px 14px rgba(37, 99, 235, 0.18);
-        transition:
-            transform 0.2s ease,
-            box-shadow 0.2s ease,
-            filter 0.2s ease;
+        box-shadow: 0 6px 14px var(--perfil-sombra);
+        transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
     }
 
     .btn-change-password:hover {
         color: #ffffff;
         filter: brightness(1.08);
         transform: translateY(-1px);
-        box-shadow: 0 9px 20px rgba(37, 99, 235, 0.25);
+        box-shadow: 0 9px 20px var(--perfil-sombra-hover);
     }
 
     .btn-change-password svg {
@@ -172,7 +206,7 @@
     }
 
     .btn-change-password:focus-visible {
-        outline: 3px solid #93c5fd;
+        outline: 3px solid var(--perfil-borda);
         outline-offset: 3px;
     }
 
@@ -190,32 +224,26 @@
             min-height: auto;
             padding: 28px 14px;
         }
-
         .profile-header {
             padding: 26px 22px;
         }
-
         .profile-header h2 {
             font-size: 1.45rem;
         }
-
         .profile-body {
             padding: 24px 20px;
         }
-
         .profile-info {
             flex-direction: column;
             gap: 5px;
             padding: 14px;
         }
-
         .profile-info-label,
         .profile-info-value {
             flex: auto;
             width: 100%;
             text-align: left;
         }
-
         .profile-avatar {
             width: 58px;
             height: 58px;
@@ -227,7 +255,6 @@
         .btn-change-password {
             transition: none;
         }
-
         .btn-change-password:hover {
             transform: none;
         }
@@ -236,7 +263,8 @@
 {% endblock %}
 
 {% block content %}
-<div class="profile-wrapper">
+<!-- Atribuição dinâmica da classe de perfil baseada no tipo de usuário do Django -->
+<div class="profile-wrapper {% if user.tipo_usuario == 'PROFESSOR' %}perfil-professor{% elif user.tipo_usuario == 'ADMIN' or user.is_superuser %}perfil-administrador{% else %}perfil-aluno{% endif %}">
     <main class="profile-card">
 
         <!-- Cabeçalho do perfil -->
@@ -283,7 +311,7 @@
                     <span class="profile-info-label">Tipo de usuário</span>
                     <span class="profile-info-value">
                         <span class="profile-type">
-                            {{ user.get_tipo_usuario_display }}
+                            {{ user.get_tipo_usuario_display|default:user.tipo_usuario }}
                         </span>
                     </span>
                 </div>
@@ -293,15 +321,6 @@
                         <span class="profile-info-label">Nome completo</span>
                         <span class="profile-info-value">
                             {{ user.first_name }} {{ user.last_name }}
-                        </span>
-                    </div>
-                {% endif %}
-
-                {% if user.data_nascimento %}
-                    <div class="profile-info">
-                        <span class="profile-info-label">Data de nascimento</span>
-                        <span class="profile-info-value">
-                            {{ user.data_nascimento|date:"d/m/Y" }}
                         </span>
                     </div>
                 {% endif %}
@@ -335,4 +354,3 @@
     </main>
 </div>
 {% endblock %}
-```
