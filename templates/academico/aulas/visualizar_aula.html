@@ -415,6 +415,7 @@
                 margin: 0;
                 padding: 0;
                 list-style: none;
+
             }
 
             .sidebar-capitulos li {
@@ -572,11 +573,11 @@
             }
 
             .markdown-body p {
-                margin: 0 0 1rem;
+                margin: 0 0 2rem;
                 color: inherit;
                 font-size: 1rem;
                 line-height: 1.75;
-                text-align: left;
+                text-align: justify;
             }
 
             .markdown-body ul,
@@ -1159,7 +1160,7 @@
     ========================================================================== -->
     <aside class="sidebar-capitulos">
         <h3>Capítulos</h3>
-        <ul style="list-style: none; padding: 0; font-size: 0.9em; text-align: justify;">
+        <ul style="list-style: none; padding: 0; font-size: 0.9em; text-align: left;">
             {% for a in disciplina.aulas.all %}
                 {% if a.publicado or e_autor %}
                     <li style="margin-bottom: 10px;">

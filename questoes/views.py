@@ -17,6 +17,8 @@ from django.http import HttpResponse
 from io import TextIOWrapper
 from django.db.models import Count
 
+from urllib.parse import urlencode #Para voltar ao último filtro
+
 def eh_professor(user):
     return user.is_authenticated and (user.is_staff or getattr(user, 'tipo_usuario', None) == 'PROFESSOR')
 
@@ -103,11 +105,26 @@ def editar_questao(request, pk):
 @login_required
 @user_passes_test(eh_professor)
 def excluir_questao(request, pk):
-    questao = get_object_or_404(Questao, pk=pk, criador=request.user)
+    try:
+        questao = Questao.objects.get(pk=pk, criador=request.user)
+    except Questao.DoesNotExist:
+        messages.warning(request, "Esta questão já foi excluída ou não existe.")
+        return redirect('listar_questoes')
+    
+    # Captura a URL de origem, ignorando se for a própria página de exclusão ou confirmação
+    referer = request.META.get('HTTP_REFERER')
+    if referer and f'/questoes/excluir/{pk}/' in referer:
+        referer = None  # Evita loop de redirecionamento para a tela de exclusão
+    
     if request.method == 'POST':
         questao.delete()
         messages.success(request, "Questão excluída com sucesso!")
+        
+        # Se houver um referer válido (ex: a listagem filtrada), volta para lá
+        if referer:
+            return redirect(referer)
         return redirect('listar_questoes')
+        
     return render(request, 'questoes/confirmar_exclusao_questao.html', {'questao': questao})
 
 # 1.5 Exportar questões para CSV

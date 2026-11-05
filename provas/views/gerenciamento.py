@@ -125,9 +125,9 @@ def detalhe_versao_prova(request, pk):
 # ==========================================
 @login_required
 @user_passes_test(eh_professor)
-def imprimir_todas_versoes(request, pk):
+def imprimir_todas_versoes(request, prova_pk):
     """Exibe todas as versões cadastradas de uma prova mestra para impressão em lote."""
-    prova_mestra = get_object_or_404(ProvaMestra, pk=pk, criador=request.user)
+    prova_mestra = get_object_or_404(ProvaMestra, pk=prova_pk, criador=request.user)
     versoes = prova_mestra.versoes.prefetch_related('itens__questao').all()
     
     return render(request, 'provas/imprimir_todas_versoes.html', {
@@ -141,9 +141,9 @@ def imprimir_todas_versoes(request, pk):
 # ==========================================
 @login_required
 @user_passes_test(eh_professor)
-def imprimir_gabarito(request, pk):
+def imprimir_gabarito(request, prova_pk):
     """Exibe o gabarito oficial com as respostas corretas de todas as versões."""
-    prova_mestra = get_object_or_404(ProvaMestra, pk=pk, criador=request.user)
+    prova_mestra = get_object_or_404(ProvaMestra, pk=prova_pk, criador=request.user)
     versoes = prova_mestra.versoes.prefetch_related('itens__questao').all()
     
     return render(request, 'provas/imprimir_gabarito.html', {
