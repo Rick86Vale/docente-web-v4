@@ -102,50 +102,46 @@
                 font-weight: bold;
             }
 
-            /* ==========================================================================
+           /* ==========================================================================
             SEÇÃO CSS 2: ESTILIZAÇÃO DO CÓDIGO (CODEHILITE)
             ========================================================================== */
             .codehilite { 
                 background: #272822 !important; 
                 color: #f8f8f2 !important; 
-                padding: 5px; 
+                padding: 10px 0 !important; /* Remove padding lateral para aproveitar melhor o espaço */
                 border-radius: 6px; 
                 overflow-x: auto; 
                 font-family: 'Consolas', 'Monaco', monospace; 
                 margin: 10px 0; 
             }
-            
-            .codehilite .k, .codehilite .kd, .codehilite .kn { color: #f92672 !important; }
-            .codehilite .nf { color: #a6e22e !important; }
-            .codehilite .s, .codehilite .s1, .codehilite .s2 { color: #e6db74 !important; }
-            .codehilite .c, .codehilite .c1 { color: #75715e !important; font-style: italic; }
-            .codehilite .o { color: #f92672 !important; }
-            .codehilite .m { color: #ae81ff !important; }
-            .codehilite .n { color: #f8f8f2 !important; }
-            .codehilite .p { color: #f8f8f2 !important; }
 
             .codehilite table {
                 border-spacing: 0;
                 width: 100%;
                 margin: 0;
+                border-collapse: collapse;
             }
 
             .codehilite .linenos {
-                color: #75715e !important;
-                padding-right: 15px;
-                border-right: 1px solid #2a53e6;
+                color: #3b82f6 !important;       /* Cor azul para os números */
+                padding-left: 1px !important;    /* Pequeno respiro inicial na margem esquerda */
+                padding-right: 8px !important;   /* Espaço entre o número e a linha divisória */
+                border-right: 1px solid #475569; /* Linha vertical divisória */
                 text-align: right;
                 user-select: none;
-                width: 30px;
+                width: 1% !important;            /* Encolhe a coluna para ocupar apenas o espaço do número */
+                white-space: nowrap;
             }
 
             .codehilite .code {
-                padding-left: 10px;
+                padding-left: 12px !important;   /* Espaço leve entre a linha divisória e o código */
+                width: 99%;
             }
 
             .codehilite table td {
-                padding: 0;
+                padding: 0 !important;
                 border: none;
+                vertical-align: top;
             }
 
             /* ==========================================================================
@@ -273,63 +269,118 @@
             SEÇÃO CSS 5: CENTRAL DE CONTROLE DA IMPRESSÃO
             ========================================================================== */
             @media print {
-            aside, .actions, .header, .card, .extra-card {
-                display: none !important;
-            }
+                /* Oculta sidebars, barra de modo de impressão, painel de botões do professor e rodapé de status */
+                aside, .actions, .header, .card, .extra-card, 
+                main form, 
+                main div[style*="background: #f8f9fa"], 
+                button[onclick*="toggleManualProfessor"] {
+                    display: none !important;
+                }
 
-            main {
-                padding: 0 !important;
-                margin: 0 !important;
-                width: 100% !important;
-            }
+                main {
+                    padding: 0 !important;
+                    margin: 0 !important;
+                    width: 100% !important;
+                }
 
-            .markdown-body {
-                max-width: 100% !important;
-                margin: 0 !important;
-            }
+                .markdown-body {
+                    max-width: 100% !important;
+                    margin: 0 !important;
+                }
 
-            body.print-columns .markdown-body {
-                column-count: 2;
-                column-gap: 40px;
-            }
+                /* Oculta os números de linha em todos os modos de impressão */
+                .codehilite .linenos {
+                    display: none !important;
+                }
 
-            body.print-accessibility .markdown-body,
-            body.print-accessibility .markdown-body p,
-            body.print-accessibility .markdown-body li,
-            body.print-accessibility .markdown-body span,
-            body.print-accessibility h1,
-            body.print-accessibility h2,
-            body.print-accessibility h3,
-            body.print-accessibility h4 {
-                font-size: 24px !important;
-                line-height: 1.4 !important;
-            }
+                .codehilite .code {
+                    padding-left: 0 !important;
+                }
 
-            body.print-professor-manual .professor-layout-aula { 
-                display: block !important; 
-            }
-            
-            body.print-professor-manual .margem-notas-professor {
-                display: block !important;
-                margin-top: 30px;
-                border-top: 2px solid #333;
-                padding-top: 15px;
-            }
+                .codehilite table, 
+                .codehilite tr, 
+                .codehilite td {
+                    display: block !important;
+                    width: 100% !important;
+                }
 
-            body.print-professor-manual .nota-lateral-professor {
-                background: #f9f9f9 !important;
-                border: 1px solid #ccc !important;
-                border-left: 4px solid #c53030 !important;
-                break-inside: avoid;
-                margin-bottom: 10px;
-                padding: 10px;
+                /* ==========================================
+                   ESTILIZAÇÃO DOS CÓDIGOS POR MODO DE IMPRESSÃO
+                   ========================================== */
+
+                /* 1. MODO NORMAL DE IMPRESSÃO */
+                .codehilite, .codehilite pre, .codehilite span, .codehilite code {
+                    font-size: 0.8rem !important;
+                }
+
+                /* 2. MODO DUAS COLUNAS */
+                body.print-columns .markdown-body {
+                    column-count: 2 !important;
+                    column-gap: 40px !important;
+                    column-rule: 1px solid #cbd5e1 !important;
+                }
+
+                body.print-columns .markdown-body p,
+                body.print-columns .markdown-body li {
+                    font-size: 0.8rem !important; 
+                }
+
+                body.print-columns .codehilite,
+                body.print-columns .codehilite pre,
+                body.print-columns .codehilite span,
+                body.print-columns .codehilite code {
+                    font-size: 0.55rem !important;
+                    white-space: pre-wrap !important;
+                    word-break: break-all !important;
+                }
+
+                /* 3. MODO ACESSIBILIDADE */
+                body.print-accessibility .markdown-body,
+                body.print-accessibility .markdown-body p,
+                body.print-accessibility .markdown-body li,
+                body.print-accessibility .markdown-body span,
+                body.print-accessibility h1,
+                body.print-accessibility h2,
+                body.print-accessibility h3,
+                body.print-accessibility h4 {
+                    font-size: 26px !important;
+                    line-height: 1.4 !important;
+                }
+
+                body.print-accessibility .codehilite,
+                body.print-accessibility .codehilite pre,
+                body.print-accessibility .codehilite span,
+                body.print-accessibility .codehilite code {
+                    font-size: 1.2rem !important;
+                    white-space: pre-wrap !important;
+                    word-break: break-all !important;
+                }
+
+                body.print-professor-manual .professor-layout-aula { 
+                    display: block !important; 
+                }
+                
+                body.print-professor-manual .margem-notas-professor {
+                    display: block !important;
+                    margin-top: 30px;
+                    border-top: 2px solid #333;
+                    padding-top: 15px;
+                }
+
+                body.print-professor-manual .nota-lateral-professor {
+                    background: #f9f9f9 !important;
+                    border: 1px solid #ccc !important;
+                    border-left: 4px solid #c53030 !important;
+                    break-inside: avoid;
+                    margin-bottom: 10px;
+                    padding: 10px;
+                }
+                
+                body.print-professor-manual .acoes-nota,
+                body.print-professor-manual form { 
+                    display: none !important; 
+                }
             }
-            
-            body.print-professor-manual .acoes-nota,
-            body.print-professor-manual form { 
-                display: none !important; 
-            }
-        }
 
             /* ==========================================================================
             SEÇÃO CSS 6: CAIXAS COLORIDAS DE DESTAQUE (CALLOUTS)
@@ -415,7 +466,6 @@
                 margin: 0;
                 padding: 0;
                 list-style: none;
-
             }
 
             .sidebar-capitulos li {
@@ -613,7 +663,6 @@
                 max-width: 100% !important;
                 height: auto !important;
                 margin: 1.5rem auto;
-                border: 1px solid rgba(148, 163, 184, .25);
                 border-radius: 12px;
                 box-shadow: 0 8px 22px rgba(15, 23, 42, .09);
             }
@@ -711,12 +760,14 @@
             }
 
             .codehilite .linenos {
-                width: 1%;
-                padding-right: 12px;
-                border-right: 1px solid #475569;
-                color: #94a3b8 !important;
-                text-align: right;
+                color: #3b82f6 !important;       /* Altera a cor dos números para azul */
+                padding-right: 4px !important;   /* Pequeno espaçamento antes da linha divisória */
+                padding-left: 0 !important;      /* Cola totalmente na margem esquerda da caixa */
+                border-right: 1px solid #475569; /* Linha divisória vertical */
+                text-align: right;               /* Mantém os números alinhados à direita (bonito e organizado) */
                 user-select: none;
+                width: 1% !important;            /* Força a coluna a ocupar apenas o espaço estritamente necessário */
+                white-space: nowrap;
             }
 
             .codehilite .code {
@@ -1121,31 +1172,6 @@
                     transition-duration: .01ms !important;
                     animation-duration: .01ms !important;
                     animation-iteration-count: 1 !important;
-                }
-            }
-
-            @media print {
-                .layout-aula-container {
-                    display: block !important;
-                    width: 100% !important;
-                    padding: 0 !important;
-                }
-
-                .main-conteudo {
-                    border: 0 !important;
-                    border-radius: 0 !important;
-                    box-shadow: none !important;
-                    padding: 0 !important;
-                }
-
-                .markdown-body table {
-                    display: table !important;
-                    overflow: visible !important;
-                }
-
-                .markdown-body a {
-                    color: inherit !important;
-                    text-decoration: none !important;
                 }
             }
 
