@@ -1,0 +1,141 @@
+<!-- Path: templates/academico/alunos/detalhe_aluno.html -->
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+  .da { max-width: 1000px; margin: 30px auto; padding: 0 15px; color: #1e293b; }
+  .da-topo { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: #fff; border-radius: 12px; padding: 26px 30px; margin-bottom: 24px;
+             display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+  .da-topo h1 { margin: 8px 0 4px; color: #fff; font-size: 1.8rem; line-height: 1.2; }
+  .da-etiqueta { background: #3b82f6; color: #fff; padding: 3px 12px; border-radius: 20px; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+  .da-mat { font-family: monospace; font-size: 1rem; background: rgba(255,255,255,.12); padding: 2px 8px; border-radius: 4px; }
+  .da-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .da-cartao { background: #fff; border: 1px solid #e1e8ed; border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,.04); margin-bottom: 20px; }
+  .da-cartao h2 { font-size: 1.05rem; margin: 0 0 14px; color: #0f172a; }
+  .da-dl { display: grid; grid-template-columns: 150px 1fr; gap: 8px 12px; margin: 0; font-size: .92rem; }
+  .da-dl dt { color: #64748b; font-weight: 600; }
+  .da-dl dd { margin: 0; word-break: break-word; }
+  .da-btn { display: inline-block; border: 0; border-radius: 6px; padding: 9px 16px; font-weight: 600; cursor: pointer; text-decoration: none; font-size: .88rem; }
+  .da-btn-claro { background: #e2e8f0; color: #334155; }
+  .da-btn-azul { background: #1d4ed8; color: #fff; }
+  .da-btn-perigo { background: #fff; color: #b91c1c; border: 1px solid #fecaca; }
+  .da-nova { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 10px; padding: 16px 18px; margin-bottom: 20px; }
+  .da-nova code { font-size: 1.3rem; font-weight: 700; letter-spacing: 1px; background: #fff; padding: 4px 10px; border-radius: 6px; border: 1px solid #fde68a; }
+  .da-aviso { color: #64748b; font-size: .85rem; margin: 10px 0 0; line-height: 1.5; }
+  .da-pilula { display: inline-block; background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; padding: 2px 9px; border-radius: 999px; font-size: .8rem; margin: 2px 4px 2px 0; }
+  .da-pilula.minha { background: #dbeafe; border-color: #bfdbfe; color: #1d4ed8; }
+  .da-tabela { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  .da-tabela th { text-align: left; padding: 8px; color: #64748b; font-size: .75rem; text-transform: uppercase; border-bottom: 2px solid #e2e8f0; }
+  .da-tabela td { padding: 8px; border-bottom: 1px solid #f1f5f9; }
+  .da-barra { height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; min-width: 80px; }
+  .da-barra span { display: block; height: 100%; background: #22c55e; }
+  .da-vazio { color: #94a3b8; font-style: italic; font-size: .9rem; }
+  @media (max-width: 760px) { .da-grade { grid-template-columns: 1fr; } .da-dl { grid-template-columns: 1fr; } .da-dl dt { margin-top: 6px; } .da-topo h1 { font-size: 1.4rem; } }
+</style>
+
+<div class="da">
+  <div class="da-topo">
+    <div>
+      <span class="da-etiqueta">Aluno</span>
+      <h1>{{ usuario.get_full_name|default:usuario.username }}</h1>
+      <span class="da-mat">{{ usuario.username }}</span>
+    </div>
+    <a href="{% url 'listar_alunos' %}" class="da-btn da-btn-claro">← Todos os alunos</a>
+  </div>
+
+  {% if nova_senha %}
+  <div class="da-nova">
+    <strong>🔑 Nova senha provisória de {{ usuario.get_full_name|default:usuario.username }}</strong>
+    <p style="margin: 10px 0;">Login (matrícula): <code>{{ usuario.username }}</code> &nbsp; Senha: <code>{{ nova_senha }}</code></p>
+    <p class="da-aviso" style="margin:0">Anote ou entregue agora: por segurança ela <strong>não será mostrada de novo</strong>. A senha anterior deixou de funcionar.</p>
+  </div>
+  {% endif %}
+
+  <div class="da-grade">
+    <div class="da-cartao">
+      <h2>Dados cadastrais</h2>
+      <dl class="da-dl">
+        <dt>Nome</dt><dd>{{ usuario.first_name|default:"—" }}</dd>
+        <dt>Sobrenome</dt><dd>{{ usuario.last_name|default:"—" }}</dd>
+        <dt>Matrícula (login)</dt><dd><code>{{ usuario.username }}</code></dd>
+        <dt>E-mail</dt><dd>{{ usuario.email|default:"Não informado" }}</dd>
+        <dt>Cadastrado em</dt><dd>{{ usuario.date_joined|date:"d/m/Y H:i" }}</dd>
+        <dt>Último acesso</dt><dd>{{ usuario.last_login|date:"d/m/Y H:i"|default:"Nunca entrou" }}</dd>
+        <dt>Conta</dt><dd>{% if usuario.is_active %}Ativa{% else %}Desativada{% endif %}</dd>
+      </dl>
+    </div>
+
+    <div class="da-cartao">
+      <h2>Senha</h2>
+      <dl class="da-dl">
+        <dt>Situação</dt><dd>{{ senha.situacao }}</dd>
+        {% if senha.algoritmo %}<dt>Algoritmo</dt><dd><code>{{ senha.algoritmo }}</code>{% if senha.iteracoes %} · {{ senha.iteracoes }} iterações{% endif %}</dd>{% endif %}
+      </dl>
+      <p class="da-aviso">
+        O sistema <strong>não guarda a senha em texto</strong>, só uma impressão criptográfica (hash) usada para conferir o login.
+        Por isso nem o professor nem o administrador conseguem ver a senha atual. Se o aluno a esqueceu, gere uma nova senha provisória.
+      </p>
+      <div style="margin-top: 14px;">
+        <a href="{% url 'redefinir_senha_aluno' aluno.uuid %}" class="da-btn da-btn-azul">Gerar nova senha provisória</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="da-cartao">
+    <h2>Turmas</h2>
+    {% for t in turmas %}
+      <span class="da-pilula{% if t.pk in ids_minhas_turmas %} minha{% endif %}">{{ t.nome }} ({{ t.ano }}){% if t.instituicao %} · {{ t.instituicao.nome }}{% endif %}{% if t.pk not in ids_minhas_turmas %} · prof. {{ t.professor.get_full_name|default:t.professor.username }}{% endif %}</span>
+    {% empty %}
+      <span class="da-vazio">Não está matriculado em nenhuma turma.</span>
+    {% endfor %}
+  </div>
+
+  <div class="da-cartao">
+    <h2>Progresso nas aulas{% if not request.user.is_staff %} das suas disciplinas{% endif %}</h2>
+    {% if progresso %}
+    <div style="overflow-x:auto">
+    <table class="da-tabela">
+      <thead><tr><th>Disciplina</th><th>Aulas lidas</th><th style="width:40%">Progresso</th></tr></thead>
+      <tbody>
+      {% for p in progresso %}
+        <tr><td>{{ p.disciplina.nome }}</td><td>{{ p.lidas }} de {{ p.publicadas }}</td>
+            <td><div style="display:flex; align-items:center; gap:8px;"><div class="da-barra" style="flex:1"><span style="width: {{ p.pct }}%"></span></div><small>{{ p.pct }}%</small></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}<span class="da-vazio">Nenhuma disciplina vinculada às turmas deste aluno.</span>{% endif %}
+  </div>
+
+  <div class="da-grade">
+    <div class="da-cartao">
+      <h2>Questionários respondidos</h2>
+      {% if tentativas %}
+      <table class="da-tabela">
+        <thead><tr><th>Questionário</th><th style="text-align:right">Nota</th></tr></thead>
+        <tbody>{% for t in tentativas %}<tr><td>{{ t.questionario.titulo }}</td><td style="text-align:right">{{ t.nota_obtida }}</td></tr>{% endfor %}</tbody>
+      </table>
+      {% else %}<span class="da-vazio">Nenhum questionário finalizado.</span>{% endif %}
+    </div>
+    <div class="da-cartao">
+      <h2>Notas lançadas</h2>
+      {% if notas %}
+      <table class="da-tabela">
+        <thead><tr><th>Disciplina</th><th>Avaliação</th><th style="text-align:right">Nota</th></tr></thead>
+        <tbody>{% for n in notas %}<tr><td>{{ n.disciplina.nome|default:"—" }}</td><td>{{ n.titulo }}</td><td style="text-align:right">{{ n.nota }}</td></tr>{% endfor %}</tbody>
+      </table>
+      {% else %}<span class="da-vazio">Nenhuma nota lançada.</span>{% endif %}
+    </div>
+  </div>
+
+  <div class="da-cartao" style="border-color: #fecaca;">
+    <h2 style="color:#b91c1c">Excluir conta do aluno</h2>
+    {% if pode_excluir %}
+      <p class="da-aviso" style="margin-top:0">Apaga a conta e todos os dados do aluno (aulas lidas, questionários, quizzes e notas). Não pode ser desfeito.</p>
+      <a href="{% url 'excluir_aluno' aluno.uuid %}" class="da-btn da-btn-perigo">Excluir aluno…</a>
+    {% else %}
+      <p class="da-aviso" style="margin-top:0">Este aluno também está em turma de outro professor, então a conta não pode ser excluída por você. Para tirá-lo só da sua turma, use <em>Remover</em> na lista de alunos da turma.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

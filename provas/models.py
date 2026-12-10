@@ -1,6 +1,7 @@
 # Path: provas/models.py
 import hashlib
 import random
+import uuid
 from django.db import models
 from django.conf import settings
 from academico.models import Disciplina, Turma
@@ -12,6 +13,8 @@ from questoes.models import Questao
 # ==========================================
 class ProvaMestra(models.Model):
     """Prova base criada pelo professor, contendo diretrizes, cabeçalho customizado e o banco de questões."""
+    # Identificador público usado nas URLs (evita expor o ID sequencial)
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, verbose_name="Identificador público")
     titulo = models.CharField(max_length=200, verbose_name="Título da Prova")
     disciplina = models.ForeignKey(Disciplina, on_delete=models.CASCADE, related_name='provas_mestras', verbose_name="Disciplina")
     criador = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, verbose_name="Professor Criador")
@@ -47,6 +50,8 @@ class ProvaMestra(models.Model):
 # ==========================================
 class VersaoProva(models.Model):
     """Representa uma variante específica da prova (Ex: Versão A, Versão B)."""
+    # Identificador público usado nas URLs (evita expor o ID sequencial)
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, verbose_name="Identificador público")
     prova_mestra = models.ForeignKey(ProvaMestra, on_delete=models.CASCADE, related_name='versoes', verbose_name="Prova Mestra")
     nome_versao = models.CharField(max_length=50, verbose_name="Identificação da Versão", default="Versão A")
     codigo_hash = models.CharField(max_length=32, unique=True, blank=True, null=True, verbose_name="Código Único / Hash")

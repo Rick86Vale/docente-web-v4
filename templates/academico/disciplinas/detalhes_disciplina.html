@@ -2,11 +2,23 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div style="max-width: 900px; margin: 0 auto; padding: 20px;">
+<div class="dd-pagina" style="max-width: 900px; margin: 0 auto; padding: 20px;">
+    <style>
+        .dd-pagina, .dd-pagina * { box-sizing: border-box; }
+        .dd-sobretitulo { display: inline-block; margin-bottom: 6px; color: #64748b; font-size: .75rem; font-weight: 700;
+                          letter-spacing: .08em; text-transform: uppercase; }
+        @media (max-width: 575.98px) {
+            .dd-pagina { padding: 12px !important; }
+            .dd-cabecalho { flex-wrap: wrap; gap: 12px; }
+            .dd-cabecalho h1 { font-size: 1.45rem; line-height: 1.2; overflow-wrap: anywhere; }
+            .dd-painel > .btn, .dd-painel > a { flex: 1 1 100%; justify-content: center; min-height: 44px; }
+        }
+    </style>
     
     <!-- Cabeçalho -->
-    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 25px; border-bottom: 2px solid #f0f0f0; padding-bottom: 20px;">
+    <div class="dd-cabecalho" style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 25px; border-bottom: 2px solid #f0f0f0; padding-bottom: 20px;">
         <div>
+            <span class="dd-sobretitulo">Detalhes da Disciplina</span>
             <h1 style="margin: 0; color: #2c3e50;">{{ disciplina.nome }}</h1>
             <div style="color: #7f8c8d; margin-top: 5px; display: flex; gap: 15px; flex-wrap: wrap; font-size: 0.9rem;">
                 <span><strong>Área:</strong> {{ disciplina.area|default:"Não definida" }}</span>
@@ -19,7 +31,7 @@
             </div>
         </div>
         <div style="display: flex; gap: 10px; align-items: center;">
-            <a href="{% url 'listar_videos_disciplina' disciplina.pk %}" class="btn btn-outline-primary btn-sm">
+            <a href="{% url 'listar_videos_disciplina' disciplina.uuid %}" class="btn btn-outline-primary btn-sm">
                 <i class="fas fa-video"></i> Vídeos da Disciplina
             </a>
             <span style="background: #2c3e50; color: #fff; padding: 6px 14px; border-radius: 20px; font-weight: bold; font-family: monospace;">
@@ -36,10 +48,10 @@
 
     <!-- Painel do Professor -->
     {% if e_autor %}
-        <div style="display: flex; gap: 10px; margin-bottom: 40px; flex-wrap: wrap; align-items: center;">
+        <div class="dd-painel" style="display: flex; gap: 10px; margin-bottom: 40px; flex-wrap: wrap; align-items: center;">
             {% with primeira_aula=disciplina.aulas.all.first %}
                 {% if primeira_aula %}
-                <a href="{% url 'visualizar_aula' primeira_aula.pk %}" class="btn btn-primary">
+                <a href="{% url 'visualizar_aula' primeira_aula.uuid %}" class="btn btn-primary">
                     <i class="fas fa-play"></i> Iniciar Curso
                 </a>
                 {% endif %}
@@ -47,20 +59,25 @@
 
             
             <!-- Botão de Verificação de Quizzes -->
-            <a href="{% url 'verificar_quizzes_disciplina' disciplina.pk %}" class="btn btn-info text-white">
+            <a href="{% url 'verificar_quizzes_disciplina' disciplina.uuid %}" class="btn btn-info text-white">
                 <i class="fas fa-tasks"></i> Verificar Quizzes
             </a>
-            
-            <!-- Botão de Gestão de Exportação e Impressão -->
-            <a href="{% url 'gerenciar_pdfs_disciplina' disciplina.pk %}" class="btn btn-secondary" style="background-color: #6c757d; border-color: #6c757d;">
-                <i class="fas fa-print"></i> Gestão de Exportação e Impressão
+
+            <!-- Apostila (capa + sumário + aulas) e pacote completo com imagens -->
+            <a href="{% url 'apostila_disciplina' disciplina.uuid %}" class="btn btn-secondary" target="_blank" rel="noopener"
+               title="Abre a disciplina inteira em formato de apostila, pronta para imprimir ou salvar em PDF">
+                <i class="fas fa-book"></i> Imprimir Apostila
+            </a>
+            <a href="{% url 'exportar_disciplina_zip' disciplina.uuid %}" class="btn btn-secondary"
+               title="Baixa um .zip com todas as aulas, imagens e uma apostila em HTML que abre sem internet">
+                <i class="fas fa-file-zipper"></i> Exportar Disciplina (.zip)
             </a>
 
             <!-- Botões de Editar e Excluir Disciplina -->
-            <a href="{% url 'editar_disciplina' disciplina.pk %}" class="btn btn-warning" title="Editar Disciplina">
+            <a href="{% url 'editar_disciplina' disciplina.uuid %}" class="btn btn-warning" title="Editar Disciplina">
                 <i class="fas fa-edit"></i> Editar Disciplina
             </a>
-            <a href="{% url 'excluir_disciplina' disciplina.pk %}" class="btn btn-danger" title="Excluir Disciplina">
+            <a href="{% url 'excluir_disciplina' disciplina.uuid %}" class="btn btn-danger" title="Excluir Disciplina">
                 <i class="fas fa-trash"></i> Excluir Disciplina
             </a>
         </div>
@@ -70,7 +87,7 @@
     {% if not e_autor %} 
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
             <h3 style="color: #2c3e50; margin: 0;">Cronograma de Aulas</h3>
-            <a href="{% url 'listar_videos_disciplina' disciplina.pk %}" class="btn btn-outline-primary btn-sm">
+            <a href="{% url 'listar_videos_disciplina' disciplina.uuid %}" class="btn btn-outline-primary btn-sm">
                 <i class="fas fa-video"></i> Ver Vídeos da Disciplina
             </a>
         </div>
@@ -83,7 +100,7 @@
                     <div style="display: flex; align-items: center; gap: 15px;">
                         <span style="background: {% if aula.pk in aulas_lidas_ids %}#c8e6c9{% else %}#eef2f7{% endif %}; 
                                      color: #34495e; padding: 5px 12px; border-radius: 5px; font-weight: bold;">
-                            {{ aula.ordem }}
+                            {% if forloop.first %}<i class="fas fa-flag" title="Apresentação (sem número)" aria-label="Apresentação"></i>{% else %}{{ forloop.counter0 }}{% endif %}
                         </span>
                         <div style="display: flex; flex-direction: column;">
                             <span style="font-weight: 500;">{{ aula.titulo }}</span>
@@ -95,7 +112,7 @@
                         </div>
                     </div>
 
-                    <a href="{% url 'visualizar_aula' aula.pk %}" 
+                    <a href="{% url 'visualizar_aula' aula.uuid %}" 
                        class="btn btn-sm {% if aula.pk in aulas_lidas_ids %}btn-outline-info{% else %}btn-info{% endif %}">
                         <i class="fas {% if aula.pk in aulas_lidas_ids %}fa-redo{% else %}fa-eye{% endif %}"></i> 
                         {% if aula.pk in aulas_lidas_ids %}Revisar{% else %}Acessar{% endif %}
@@ -118,31 +135,119 @@
         </a>
     </div>
 
-    <!-- Lista completa de aulas com data de criação e botão de conclusão de edição -->
+    <!-- Gerenciamento das aulas (somente o professor dono): edição, recursos, slides, quiz e publicação -->
+    {% if e_autor %}
+    <style>
+        .gd-lista { display: flex; flex-direction: column; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; overflow: hidden; }
+        .gd-aula, .gd-aula * { box-sizing: border-box; }
+        .gd-aula { display: flex; align-items: center; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; position: relative;
+                   padding: 10px 14px; border-top: 1px solid #f1f5f9; scroll-margin-top: 90px; }
+        .gd-aula:first-child { border-top: 0; }
+        .gd-aula:hover { background: #fafbfc; }
+        .gd-info { display: flex; flex-direction: column; min-width: 0; flex: 1 1 240px; }
+        .gd-titulo { font-weight: 600; color: #1f2937; font-size: .95rem; overflow-wrap: anywhere; }
+        .gd-titulo a { color: inherit; text-decoration: none; }
+        .gd-titulo a:hover { color: #2563eb; }
+        .gd-meta { color: #94a3b8; font-size: .75rem; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
+        .gd-selo { font-size: .65rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; text-transform: uppercase; letter-spacing: .3px; }
+        .gd-selo.pub { background: #dcfce7; color: #166534; }
+        .gd-selo.ras { background: #fef3c7; color: #92400e; }
+        .gd-selo.ok  { background: #e0e7ff; color: #3730a3; }
+
+        /* Ações: links pequenos e neutros, sem competir com o título */
+        .gd-acoes { display: flex; gap: 2px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+        .gd-acoes form { margin: 0; display: contents; }
+        .gd-acao { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border: 0; border-radius: 6px;
+                   background: transparent; color: #64748b; font: inherit; font-size: .78rem; font-weight: 500; line-height: 1.2;
+                   text-decoration: none; white-space: nowrap; cursor: pointer; }
+        .gd-acao i { font-size: .8em; opacity: .85; }
+        .gd-acao:hover, .gd-acao:focus-visible { background: #f1f5f9; color: #1e293b; text-decoration: none; }
+        .gd-acao:focus-visible { outline: 2px solid #93c5fd; outline-offset: 1px; }
+        .gd-acao.ativo { color: #15803d; }
+        .gd-acao.alerta { color: #b45309; }
+        .gd-sep { width: 1px; height: 14px; background: #e2e8f0; margin: 0 4px; }
+        .gd-selo.fim { background: #f1f5f9; color: #475569; }
+
+        /* Reordenação */
+        .gd-lista.ordenavel .gd-aula { padding-left: 38px; }
+        .gd-alca { position: absolute; left: 6px; top: 50%; transform: translateY(-50%);
+                   display: inline-flex; align-items: center; justify-content: center;
+                   width: 28px; height: 36px; padding: 0; border: 0; border-radius: 6px;
+                   background: transparent; color: #cbd5e1; cursor: grab; touch-action: none; }
+        .gd-alca:hover, .gd-alca:focus-visible { background: #f1f5f9; color: #475569; }
+        .gd-alca:focus-visible { outline: 2px solid #93c5fd; outline-offset: 1px; }
+        .gd-aula.fixa .gd-alca { cursor: not-allowed; opacity: .5; }
+        .gd-aula.arrastando { background: #eff6ff; box-shadow: 0 0 0 2px #93c5fd inset; }
+        .gd-aula.salvo { animation: gd-pisca 1.2s ease; }
+        @keyframes gd-pisca { from { background: #dcfce7; } to { background: transparent; } }
+        .gd-aviso { min-height: 0; font-size: .8rem; margin: -6px 0 8px; }
+        .gd-aviso.ok { color: #15803d; }
+        .gd-aviso.erro { color: #b91c1c; }
+
+        @media (max-width: 575.98px) {
+            .gd-aula { padding: 12px; align-items: flex-start; }
+            .gd-lista.ordenavel .gd-aula { padding-left: 38px; }
+            .gd-alca { top: 12px; transform: none; height: 40px; }
+            .gd-acoes { justify-content: flex-start; margin-left: -8px; width: calc(100% + 8px); }
+            .gd-acao { min-height: 36px; padding: 6px 8px; }
+            .gd-sep { display: none; }
+        }
+    </style>
     <div style="margin-top: 30px; border-top: 2px solid #f0f0f0; padding-top: 25px;">
-        <h3 style="color: #2c3e50; margin-bottom: 15px; font-size: 1.2rem;">
+        <h3 style="color: #2c3e50; margin-bottom: 6px; font-size: 1.2rem;">
             <i class="fas fa-list-alt"></i> Gerenciamento de Aulas da Disciplina
         </h3>
-        
-        <div style="display: flex; flex-direction: column; gap: 10px;">
-            {% for aula in disciplina.aulas.all %}
-                <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 15px; border: 1px solid #e1e8ed; border-radius: 8px; background: #fff;">
-                    <div style="display: flex; flex-direction: column;">
-                        <span style="font-weight: 600; color: #2c3e50;">{{ aula.ordem }}. {{ aula.titulo }}</span>
-                        <small style="color: #7f8c8d;">Criada em: {{ aula.data_criacao|date:"d/m/Y H:i" }}</small>
+        <p style="color: #7f8c8d; font-size: .85rem; margin: 0 0 15px;">
+            Recursos, slides, quiz e publicação de cada aula.
+            {% if aulas_gestao|length > 1 %}Arraste pela alça <i class="fas fa-grip-vertical" aria-hidden="true"></i> (ou use as setas ↑ ↓ nela) para mudar a ordem.{% endif %}
+        </p>
+        <div id="gd-aviso" class="gd-aviso" role="status" aria-live="polite"></div>
+
+        <div class="gd-lista{% if aulas_gestao|length > 1 %} ordenavel{% endif %}" id="gd-lista" data-url-ordem="{% url 'reordenar_aulas' disciplina.uuid %}">
+            {% for aula in aulas_gestao %}
+                <div class="gd-aula{% if aula.sempre_ultima %} fixa{% endif %}" id="aula-{{ aula.uuid }}" data-uuid="{{ aula.uuid }}">
+                    {% if aulas_gestao|length > 1 %}
+                    <button type="button" class="gd-alca" aria-label="Mover “{{ aula.titulo }}” (setas para cima e para baixo)"
+                            title="{% if aula.sempre_ultima %}Fixada como última: fica sempre no fim{% else %}Arraste para reordenar (ou use ↑ ↓){% endif %}">
+                        <i class="fas fa-grip-vertical" aria-hidden="true"></i>
+                    </button>
+                    {% endif %}
+                    <div class="gd-info">
+                        <span class="gd-titulo"><a href="{% url 'visualizar_aula' aula.uuid %}"><span class="gd-num">{% if not forloop.first %}{{ forloop.counter0 }}. {% endif %}</span>{{ aula.titulo }}</a></span>
+                        <span class="gd-meta">
+                            {% if aula.publicado %}<span class="gd-selo pub">Publicada</span>{% else %}<span class="gd-selo ras">Rascunho</span>{% endif %}
+                            {% if aula.edicao_concluida %}<span class="gd-selo ok">Edição concluída</span>{% endif %}
+                            {% if aula.sempre_ultima %}<span class="gd-selo fim"><i class="fas fa-thumbtack" aria-hidden="true"></i> Sempre última</span>{% endif %}
+                            <span>Criada em {{ aula.data_criacao|date:"d/m/Y" }}</span>
+                        </span>
                     </div>
-                    
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <!-- Botão funcional conectado à URL e controlando 'edicao_concluida' -->
-                        <a href="{% url 'alternar_conclusao_edicao_aula' aula.pk %}" 
-                           class="btn btn-sm {% if aula.edicao_concluida %}btn-success{% else %}btn-outline-secondary{% endif %}" 
-                           title="Alternar status de conclusão da edição">
-                            <i class="fas {% if aula.edicao_concluida %}fa-check-double{% else %}fa-check{% endif %}"></i> 
-                            {% if aula.edicao_concluida %}Edição Concluída{% else %}Marcar Concluída{% endif %}
+
+                    <div class="gd-acoes">
+                        <a href="{% url 'visualizar_aula' aula.uuid %}" class="gd-acao" title="Ver a aula"><i class="fas fa-eye"></i> Ver</a>
+                        <a href="{% url 'menu_recursos' aula.uuid %}" class="gd-acao" title="Vídeos, PDFs e links da aula"><i class="fas fa-folder"></i> Recursos</a>
+                        <a href="{% url 'editar_conteudo_slide' aula.uuid %}" class="gd-acao" title="Gerar slides da aula"><i class="fas fa-file-powerpoint"></i> Slides</a>
+                        <a href="{% url 'configurar_quiz' aula.uuid %}" class="gd-acao{% if aula.n_quizzes %} ativo{% endif %}" title="{% if aula.n_quizzes %}Editar o quiz da aula{% else %}Criar um quiz para a aula{% endif %}">
+                            <i class="fas fa-brain"></i> {% if aula.n_quizzes %}Quiz ✓{% else %}Quiz{% endif %}
                         </a>
-                        
-                        <a href="{% url 'visualizar_aula' aula.pk %}" class="btn btn-sm btn-outline-primary">
-                            <i class="fas fa-eye"></i> Ver
+                        <span class="gd-sep" aria-hidden="true"></span>
+                        <form action="{% url 'alternar_publicacao' aula.uuid %}" method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.path }}#aula-{{ aula.uuid }}">
+                            <button type="submit" class="gd-acao{% if not aula.publicado %} ativo{% else %} alerta{% endif %}"
+                                    title="{% if aula.publicado %}Esconder a aula dos alunos{% else %}Liberar a aula para os alunos{% endif %}">
+                                <i class="fas {% if aula.publicado %}fa-eye-slash{% else %}fa-globe{% endif %}"></i> {% if aula.publicado %}Ocultar{% else %}Publicar{% endif %}
+                            </button>
+                        </form>
+                        <form action="{% url 'alternar_sempre_ultima' aula.uuid %}" method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.path }}#aula-{{ aula.uuid }}">
+                            <button type="submit" class="gd-acao{% if aula.sempre_ultima %} ativo{% endif %}"
+                                    title="{% if aula.sempre_ultima %}Deixar de fixar esta aula no fim{% else %}Manter esta aula sempre como a última da disciplina{% endif %}">
+                                <i class="fas fa-thumbtack"></i> {% if aula.sempre_ultima %}Desafixar{% else %}Fixar no fim{% endif %}
+                            </button>
+                        </form>
+                        <a href="{% url 'alternar_conclusao_edicao_aula' aula.uuid %}" class="gd-acao" title="Alternar status de conclusão da edição">
+                            <i class="fas {% if aula.edicao_concluida %}fa-rotate-left{% else %}fa-check{% endif %}"></i> {% if aula.edicao_concluida %}Reabrir edição{% else %}Concluir edição{% endif %}
                         </a>
                     </div>
                 </div>
@@ -153,6 +258,81 @@
             {% endfor %}
         </div>
     </div>
+    {% endif %}
 
 </div>
+{% if e_autor and aulas_gestao|length > 1 %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+<script>
+/* Reordenação dos capítulos: arrastar pela alça ou setas ↑ ↓ com a alça em foco.
+   Salva na hora (POST JSON com CSRF) e ajusta a tela à ordem que o servidor gravou. */
+(function () {
+    const lista = document.getElementById('gd-lista');
+    const aviso = document.getElementById('gd-aviso');
+    const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    let timer;
+
+    function avisar(texto, tipo) {
+        aviso.textContent = texto;
+        aviso.className = 'gd-aviso ' + tipo;
+        clearTimeout(timer);
+        if (tipo === 'ok') timer = setTimeout(() => { aviso.textContent = ''; }, 2500);
+    }
+    function itens() { return Array.from(lista.querySelectorAll('.gd-aula')); }
+    function renumerar() {   // 1ª aula (Apresentação) sem número; as demais a partir de 1
+        itens().forEach((el, i) => { el.querySelector('.gd-num').textContent = i === 0 ? '' : i + '. '; });
+    }
+    function aplicarOrdem(uuids) {
+        const porUuid = Object.fromEntries(itens().map(el => [el.dataset.uuid, el]));
+        uuids.forEach(u => porUuid[u] && lista.appendChild(porUuid[u]));
+        renumerar();
+    }
+
+    let ordemAnterior = itens().map(el => el.dataset.uuid);
+    function salvar(movido) {
+        const ordem = itens().map(el => el.dataset.uuid);
+        if (ordem.join() === ordemAnterior.join()) return;
+        renumerar();
+        avisar('Salvando ordem…', '');
+        fetch(lista.dataset.urlOrdem, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+            body: JSON.stringify({ ordem: ordem }),
+        })
+        .then(r => r.json().then(d => ({ ok: r.ok, d })))
+        .then(({ ok, d }) => {
+            if (!ok) throw new Error(d.message || 'Erro ao salvar.');
+            aplicarOrdem(d.ordem);
+            ordemAnterior = d.ordem;
+            const fixa = lista.querySelector('.gd-aula.fixa');
+            avisar(fixa && ordem[ordem.length - 1] !== fixa.dataset.uuid
+                ? 'Ordem salva ✓ (a aula fixada continua por último)' : 'Ordem salva ✓', 'ok');
+            if (movido) { movido.classList.remove('salvo'); void movido.offsetWidth; movido.classList.add('salvo'); }
+        })
+        .catch(e => { aplicarOrdem(ordemAnterior); avisar(e.message + ' A ordem anterior foi mantida.', 'erro'); });
+    }
+
+    if (window.Sortable) {
+        Sortable.create(lista, {
+            handle: '.gd-alca', animation: 150, chosenClass: 'arrastando',
+            filter: '.fixa', preventOnFilter: false,
+            onEnd: ev => salvar(ev.item),
+        });
+    }
+
+    lista.addEventListener('keydown', ev => {
+        const alca = ev.target.closest('.gd-alca');
+        if (!alca || (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown')) return;
+        ev.preventDefault();
+        const item = alca.closest('.gd-aula');
+        if (item.classList.contains('fixa')) return;
+        const vizinho = ev.key === 'ArrowUp' ? item.previousElementSibling : item.nextElementSibling;
+        if (!vizinho || vizinho.classList.contains('fixa')) return;
+        ev.key === 'ArrowUp' ? lista.insertBefore(item, vizinho) : lista.insertBefore(vizinho, item);
+        alca.focus();
+        salvar(item);
+    });
+})();
+</script>
+{% endif %}
 {% endblock %}

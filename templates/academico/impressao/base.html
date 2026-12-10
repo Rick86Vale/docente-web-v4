@@ -1,0 +1,88 @@
+{% load static impressao_extras %}<!DOCTYPE html>
+<!-- path: templates/academico/impressao/base.html
+     Base das impressões editoriais (apostila completa e capítulo avulso).
+     Cabeçalho e rodapé de cada página saem das regras @page abaixo: o título de cada
+     capítulo vai para uma "página nomeada" própria (ver _capitulo.html). -->
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block titulo %}{{ disciplina.nome }}{% endblock %}</title>
+    {% if offline %}
+        <style>{{ css_embutido|safe }}</style>
+    {% else %}
+        <link rel="stylesheet" href="{% static 'css/codigo.css' %}">
+        <link rel="stylesheet" href="{% static 'css/impressao.css' %}">
+    {% endif %}
+    <style>
+        @page {
+            size: A4;
+            margin: 23mm 17mm 20mm;
+            @top-left {
+                margin-bottom: 5mm;
+                width: 42%;
+                content: "\25A0\25A0\25CF\00A0\00A0" {{ disciplina.nome|css_texto:40 }};
+                white-space: nowrap;
+                padding-bottom: 2.5mm; border-bottom: .6pt solid #d4d8d3; vertical-align: bottom;
+                color: #4f7d5b; font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace; font-size: 7pt;
+            }
+            @top-right {
+                margin-bottom: 5mm;
+                width: 58%;
+                padding-bottom: 2.5mm; border-bottom: .6pt solid #d4d8d3; vertical-align: bottom; text-align: right;
+                color: #155d27; font-family: "Inter", "Helvetica Neue", Arial, sans-serif; font-size: 8pt; font-weight: 700;
+            }
+            @bottom-left {
+                margin-top: 4mm;
+                width: 80%;
+                content: {{ rodape|css_texto:95 }};
+                white-space: nowrap;
+                padding-top: 3mm; vertical-align: top;
+                color: #6b716c; font-family: "Inter", "Helvetica Neue", Arial, sans-serif; font-size: 7pt;
+            }
+            @bottom-right {
+                margin-top: 4mm;
+                width: 20%;
+                content: counter(page);
+                padding-top: 3mm; vertical-align: top; text-align: right;
+                color: #1f7a35; font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace; font-size: 8.5pt; font-weight: 700;
+            }
+        }
+        {% block paginas %}{% endblock %}
+    </style>
+</head>
+<body class="impressao modo-{{ modo|default:'normal' }}">
+    {% if not offline %}
+    <div class="barra">
+        <div class="grupo">{% block barra_esquerda %}{% endblock %}</div>
+        <div class="grupo">
+            {% block barra_direita %}{% endblock %}
+            <label class="info" for="modo-impressao">Modo</label>
+            <select id="modo-impressao" aria-label="Modo de impressão">
+                <option value="normal" {% if modo == 'normal' %}selected{% endif %}>Normal</option>
+                <option value="colunas" {% if modo == 'colunas' %}selected{% endif %}>Duas colunas</option>
+                <option value="acessibilidade" {% if modo == 'acessibilidade' %}selected{% endif %}>Acessibilidade (fonte grande)</option>
+            </select>
+            <button type="button" class="principal" onclick="window.print()">🖨 Imprimir / salvar PDF</button>
+        </div>
+    </div>
+    {% endif %}
+
+    {% block conteudo %}{% endblock %}
+
+    {% if not offline %}
+    <script>
+        // Troca o modo sem recarregar (classe no <body>) e mantém na URL para compartilhar/recarregar
+        document.getElementById('modo-impressao').addEventListener('change', function () {
+            document.body.className = document.body.className.replace(/\bmodo-\S+/, 'modo-' + this.value);
+            const url = new URL(location.href); url.searchParams.set('modo', this.value); url.searchParams.delete('imprimir');
+            history.replaceState(null, '', url);
+        });
+        {% if imprimir_automatico %}
+        // Aberta pelo botão "Imprimir": espera as imagens e abre a janela de impressão
+        window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });
+        {% endif %}
+    </script>
+    {% endif %}
+</body>
+</html>

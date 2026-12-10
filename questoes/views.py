@@ -1,5 +1,10 @@
 # Path: questoes/views.py
 from django.shortcuts import render, get_object_or_404, redirect
+from django.urls import reverse
+from django.http import Http404
+from academico.home import questionarios_disponiveis_para
+from academico.permissoes import aula_do_professor, eh_dono_ou_staff, exigir_acesso_a_aula
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from .models import (
@@ -8,7 +13,7 @@ from .models import (
     TentativaQuiz, RespostaQuestaoQuiz, ExcecaoAlunoQuestionario
 )
 from .forms import QuestaoForm, AlternativaFormSet
-from academico.models import Disciplina
+from academico.models import Aluno, Disciplina
 from django.utils import timezone
 
 import random
@@ -113,8 +118,10 @@ def excluir_questao(request, pk):
     
     # Captura a URL de origem, ignorando se for a própria página de exclusão ou confirmação
     referer = request.META.get('HTTP_REFERER')
-    if referer and f'/questoes/excluir/{pk}/' in referer:
-        referer = None  # Evita loop de redirecionamento para a tela de exclusão
+    if referer and (reverse('excluir_questao', args=[questao.uuid]) in referer
+                    or not url_has_allowed_host_and_scheme(referer, allowed_hosts={request.get_host()},
+                                                          require_https=request.is_secure())):
+        referer = None  # evita loop para a própria tela de exclusão e redirecionamento para site externo
     
     if request.method == 'POST':
         questao.delete()
@@ -440,7 +447,8 @@ def excluir_questionario(request, pk):
         questionario.delete()
         messages.success(request, "Questionário excluído com sucesso!")
         return redirect('listar_questionarios')
-    return render(request, 'questoes/confirmar_exclusao_questionario.html', {'questionario': questionario})
+    # A exclusão é feita pelo formulário (POST) da lista; o template de confirmação nunca existiu
+    return redirect('listar_questionarios')
 
 # 2.5 Gerenciar questionários
 @login_required
@@ -660,6 +668,10 @@ def listar_questionarios_aluno(request):
 @user_passes_test(eh_aluno)
 def responder_questionario(request, pk):
     questionario = get_object_or_404(Questionario, pk=pk)
+    # Só questionários atribuídos às turmas do aluno (respeitando as restrições por aluno)
+    aluno_perfil = Aluno.objects.filter(user=request.user).first()
+    if not aluno_perfil or not questionarios_disponiveis_para(aluno_perfil).filter(pk=questionario.pk).exists():
+        raise Http404
     
     tentativa_finalizada = TentativaQuestionario.objects.filter(
         questionario=questionario, 
@@ -800,7 +812,7 @@ def revisar_questionario(request, pk):
 @user_passes_test(eh_professor)
 def configurar_quiz(request, aula_id):
     from academico.models import Aula
-    aula = get_object_or_404(Aula, pk=aula_id)
+    aula = aula_do_professor(request, aula_id)  # só o professor dono da disciplina
     
     questoes_disponiveis = Questao.objects.filter(disciplina=aula.disciplina, criador=request.user)
     
@@ -830,7 +842,10 @@ def configurar_quiz(request, aula_id):
 @login_required
 @user_passes_test(eh_aluno)
 def responder_quiz(request, quiz_pk):
-    quiz = get_object_or_404(QuizCapitulo, pk=quiz_pk)
+    quiz = get_object_or_404(QuizCapitulo.objects.select_related('aula__disciplina'), pk=quiz_pk)
+    if not quiz.aula:
+        raise Http404
+    exigir_acesso_a_aula(request, quiz.aula)  # aluno matriculado e aula publicada (ou o próprio professor)
     questoes = list(quiz.questoes.all())
     total_questoes = len(questoes)
 
@@ -904,7 +919,10 @@ def responder_quiz(request, quiz_pk):
 @login_required
 @user_passes_test(eh_aluno)
 def quiz_feedback(request, quiz_pk):
-    quiz = get_object_or_404(QuizCapitulo, pk=quiz_pk)
+    quiz = get_object_or_404(QuizCapitulo.objects.select_related('aula__disciplina'), pk=quiz_pk)
+    if not quiz.aula:
+        raise Http404
+    exigir_acesso_a_aula(request, quiz.aula)  # aluno matriculado e aula publicada (ou o próprio professor)
     dados = request.session.pop(f'quiz_{quiz.pk}_ultima_resposta', None)
     
     if not dados:
@@ -925,7 +943,9 @@ def quiz_feedback(request, quiz_pk):
 @login_required
 @user_passes_test(eh_professor)
 def excluir_quiz(request, quiz_pk):
-    quiz = get_object_or_404(QuizCapitulo, pk=quiz_pk)
+    quiz = get_object_or_404(QuizCapitulo.objects.select_related('aula__disciplina'), pk=quiz_pk)
+    if not (quiz.aula and eh_dono_ou_staff(request.user, quiz.aula.disciplina.professor_id)):
+        raise Http404
     disciplina_id = quiz.aula.disciplina.pk
     if request.method == 'POST':
         quiz.delete()

@@ -34,7 +34,7 @@
                 {% endfor %}
             {% endif %}
 
-            <form method="post" action="{% url 'responder_quiz' quiz.pk %}">
+            <form method="post" action="{% url 'responder_quiz' quiz.uuid %}">
     {% csrf_token %}
 
                 <!-- Enunciado -->

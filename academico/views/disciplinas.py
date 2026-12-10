@@ -1,9 +1,12 @@
 # Path: views/disciplinas.py
 # Módulo responsável pelo gerenciamento de disciplinas, incluindo CRUD completo, controle de acesso de alunos e professores, exportação/importação via JSON com backup de segurança, monitoramento de progresso individual e gestão do quadro de avisos e eventos das turmas.
 
-import json, os, zipfile
+import json
 import logging
+from django.contrib.auth.decorators import user_passes_test
+from ..permissoes import eh_professor_ou_staff
 from django.shortcuts import render, get_object_or_404, redirect
+from ..permissoes import disciplina_do_professor
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.http import HttpResponse, JsonResponse
 from django.core.exceptions import PermissionDenied
@@ -14,11 +17,6 @@ from django.urls import reverse
 from django.conf import settings
 from academico.forms import EventoForm
 
-# Importações do ReportLab para geração do PDF de Recursos
-from reportlab.lib.pagesizes import letter
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.lib import colors
 
 # Importações dos seus módulos locais
 from ..models import Disciplina, Aula, Aluno, Turma, Aviso, Evento, AreaConhecimento
@@ -38,6 +36,7 @@ logger = logging.getLogger(__name__)
 # --- Disciplinas ---
 
 @login_required
+@user_passes_test(eh_professor_ou_staff)
 def criar_disciplina(request):
     if request.method == 'POST':
         form = DisciplinaForm(request.POST, user=request.user)
@@ -49,6 +48,7 @@ def criar_disciplina(request):
     return render(request, 'academico/disciplinas/criar_disciplina.html', {'form': DisciplinaForm(user=request.user)})
 
 @login_required
+@user_passes_test(eh_professor_ou_staff)
 def listar_disciplinas(request):
     disciplinas = Disciplina.objects.filter(professor=request.user).order_by('area__nome')
     
@@ -86,15 +86,23 @@ def detalhes_disciplina(request, pk):
         aluno = Aluno.objects.get(user=request.user)
         aulas_lidas_ids = AulaLida.objects.filter(aluno=aluno, aula__disciplina=disciplina).values_list('aula_id', flat=True)
 
+    # Painel do professor: cada aula com Recursos, Slides, Quiz e Publicação
+    aulas_gestao = []
+    if e_autor:
+        from django.db.models import Count
+        aulas_gestao = disciplina.aulas.annotate(n_quizzes=Count('quizzes')).order_by('ordem')
+
     return render(request, 'academico/disciplinas/detalhes_disciplina.html', {
         'disciplina': disciplina,
         'e_autor': e_autor,
-        'aulas_lidas_ids': aulas_lidas_ids # Passamos a lista de IDs para o template
+        'aulas_lidas_ids': aulas_lidas_ids, # Passamos a lista de IDs para o template
+        'aulas_gestao': aulas_gestao,
     })
 
 @login_required
+@user_passes_test(eh_professor_ou_staff)
 def editar_disciplina(request, pk):
-    disciplina = get_object_or_404(Disciplina, pk=pk)
+    disciplina = disciplina_do_professor(request, pk)  # só o professor dono (404 para os demais)
     
     if request.method == 'POST':
         form = DisciplinaForm(request.POST, instance=disciplina)
@@ -111,10 +119,9 @@ def editar_disciplina(request, pk):
 
 
 @login_required
+@user_passes_test(eh_professor_ou_staff)
 def excluir_disciplina(request, pk):
-    # Use get_object_or_404 de forma segura. 
-    # Se o seu modelo Disciplina usa 'professor=request.user', certifique-se de que o ID 28 pertence a ele.
-    disciplina = get_object_or_404(Disciplina, pk=pk)
+    disciplina = disciplina_do_professor(request, pk)  # só o professor dono (404 para os demais)
     
     def acao_excluir_e_baixar(req, p):
         data = {
@@ -151,41 +158,42 @@ def exportar_disciplina(request, disciplina_id):
 @login_required
 @user_passes_test(eh_professor)
 def importar_disciplina(request):
+    """Importa uma disciplina de um pacote .zip (com imagens) ou de um .json exportado."""
+    from ..exportacao import ErroImportacao, importar_disciplina_de_arquivo
+
+    areas = AreaConhecimento.objects.filter(professor=request.user)
     if request.method == 'POST':
         arquivo = request.FILES.get('arquivo_json')
         area_id = request.POST.get('area_conhecimento')
-        
         if not arquivo:
             messages.error(request, "Nenhum arquivo enviado.")
             return redirect('importar_disciplina')
-            
+
+        area = None
+        if area_id:
+            area = areas.filter(pk=area_id).first() if str(area_id).isdigit() else None
+            if area is None:  # só áreas do próprio professor
+                messages.error(request, "Área de conhecimento inválida.")
+                return redirect('importar_disciplina')
+
         try:
-            dados = json.loads(arquivo.read().decode('utf-8'))
-            
-            with transaction.atomic():
-                disciplina = Disciplina.objects.create(
-                    nome=dados.get('disciplina', 'Sem Nome'),
-                    descricao=dados.get('descricao', ''),
-                    professor=request.user,
-                    area_id=area_id if area_id else None
-                )
-                
-                for a_data in dados.get('aulas', []):
-                    Aula.objects.create(
-                        disciplina=disciplina,
-                        titulo=a_data.get('titulo'),
-                        ordem=a_data.get('ordem', 1),
-                        publicado=a_data.get('publicado', False),
-                        conteudo=a_data.get('conteudo', '')
-                    )
-                    
-            messages.success(request, "Disciplina importada com sucesso!")
-            return redirect('listar_disciplinas')
-        except Exception as e:
-            logger.error(f"Erro ao importar disciplina: {e}")
-            messages.error(request, f"Erro ao processar o arquivo: {e}")
-            
-    areas = AreaConhecimento.objects.filter(professor=request.user)
+            disciplina, resumo = importar_disciplina_de_arquivo(arquivo, request.user, area)
+        except ErroImportacao as e:
+            messages.error(request, str(e))
+            return redirect('importar_disciplina')
+        except Exception:
+            logger.exception("Erro ao importar disciplina")
+            messages.error(request, "Não foi possível importar o arquivo. Verifique se ele foi exportado por este sistema.")
+            return redirect('importar_disciplina')
+
+        partes = [f"{resumo['aulas']} aula{'s' if resumo['aulas'] != 1 else ''}"]
+        if resumo['imagens']:
+            partes.append(f"{resumo['imagens']} imagen{'s' if resumo['imagens'] != 1 else ''}")
+        if resumo['recursos']:
+            partes.append(f"{resumo['recursos']} recurso{'s' if resumo['recursos'] != 1 else ''}")
+        messages.success(request, f"Disciplina “{disciplina.nome}” importada: {', '.join(partes)}.")
+        return redirect('detalhes_disciplina', pk=disciplina.uuid)
+
     return render(request, 'academico/disciplinas/importar_disciplina.html', {'areas': areas})
 
 @login_required
@@ -193,7 +201,7 @@ def importar_disciplina(request):
 def progresso_aluno_individual(request, turma_id, aluno_id):
     from academico.models import Turma, Aluno, Aula, AulaLida, Disciplina
     
-    turma = get_object_or_404(Turma, pk=turma_id, instituicao__professor=request.user)
+    turma = get_object_or_404(Turma, pk=turma_id, professor=request.user)
     aluno = get_object_or_404(Aluno, pk=aluno_id, turmas=turma)
     
     disciplinas = turma.disciplinas.all()
@@ -235,7 +243,7 @@ def listar_avisos(request, pk):
     turma = get_object_or_404(Turma, pk=pk)
     
     # 1. Defina as permissões primeiro
-    e_autor = (request.user == turma.instituicao.professor or request.user.is_staff)
+    e_autor = (request.user == turma.professor or request.user.is_staff)
     e_aluno = Aluno.objects.filter(user=request.user, turmas=turma).exists()
     
     if not e_autor and not e_aluno:
@@ -259,7 +267,7 @@ def criar_aviso(request, turma_pk):
     turma = get_object_or_404(Turma, pk=turma_pk)
     
     # Validação: Só o professor daquela turma (ou staff) pode criar
-    e_autor = (request.user == turma.instituicao.professor or request.user.is_staff)
+    e_autor = (request.user == turma.professor or request.user.is_staff)
     
     if not e_autor:
         raise PermissionDenied("Apenas o professor desta turma pode criar avisos.")
@@ -279,7 +287,7 @@ def criar_aviso(request, turma_pk):
 @login_required
 @user_passes_test(eh_professor)
 def editar_aviso(request, pk):
-    aviso = get_object_or_404(Aviso, pk=pk)
+    aviso = get_object_or_404(Aviso, pk=pk, turma__professor=request.user)
     turma = aviso.turma
     
     if request.method == 'POST':
@@ -301,7 +309,7 @@ def excluir_aviso(request, pk):
     
     # 2. Validação de permissão (apenas o professor da turma pode excluir)
     # Ajuste 'eh_professor' para a sua função de permissão real
-    e_autor = (request.user == turma.instituicao.professor or request.user.is_staff)
+    e_autor = (request.user == turma.professor or request.user.is_staff)
     
     if not e_autor:
         raise PermissionDenied("Você não tem permissão para excluir este aviso.")
@@ -318,7 +326,7 @@ def excluir_aviso(request, pk):
 @login_required
 @user_passes_test(eh_professor)
 def criar_evento(request, turma_pk):
-    turma = get_object_or_404(Turma, pk=turma_pk)
+    turma = get_object_or_404(Turma, pk=turma_pk, professor=request.user)
     if request.method == 'POST':
         form = EventoForm(request.POST)
         if form.is_valid():
@@ -333,7 +341,7 @@ def criar_evento(request, turma_pk):
 @login_required
 @user_passes_test(eh_professor)
 def editar_evento(request, pk):
-    evento = get_object_or_404(Evento, pk=pk)
+    evento = get_object_or_404(Evento, pk=pk, turma__professor=request.user)
     turma = evento.turma
     if request.method == 'POST':
         form = EventoForm(request.POST, instance=evento)
@@ -347,7 +355,7 @@ def editar_evento(request, pk):
 @login_required
 @user_passes_test(eh_professor)
 def excluir_evento(request, pk):
-    evento = get_object_or_404(Evento, pk=pk)
+    evento = get_object_or_404(Evento, pk=pk, turma__professor=request.user)
     turma = evento.turma
     if request.method == 'POST':
         evento.delete()
@@ -355,162 +363,39 @@ def excluir_evento(request, pk):
     return render(request, 'academico/confirmar_exclusao_evento.html', {'evento': evento, 'turma': turma})
 
 
+# --- Exportação (ZIP com imagens) e apostila para impressão ---
 @login_required
-def exportar_resumo_recursos_pdf(request, disciplina_pk):
-    disciplina = get_object_or_404(Disciplina, pk=disciplina_pk, professor=request.user)
-    
-    response = HttpResponse(content_type='application/pdf')
-    filename = f"recursos_disciplina_{disciplina.codigo or 'geral'}.pdf"
-    response['Content-Disposition'] = f'attachment; filename="{filename}"'
-
-    doc = SimpleDocTemplate(response, pagesize=letter, rightMargin=40, leftMargin=40, topMargin=40, bottomMargin=40)
-    story = []
-    
-    styles = getSampleStyleSheet()
-    title_style = ParagraphStyle(
-        'TitleStyle',
-        parent=styles['Heading1'],
-        fontSize=18,
-        textColor=colors.HexColor('#14046a'),
-        spaceAfter=15
-    )
-    heading_style = ParagraphStyle(
-        'HeadingStyle',
-        parent=styles['Heading2'],
-        fontSize=13,
-        textColor=colors.HexColor('#2a34bc'),
-        spaceBefore=12,
-        spaceAfter=6
-    )
-    body_style = ParagraphStyle(
-        'BodyStyle',
-        parent=styles['Normal'],
-        fontSize=10,
-        textColor=colors.HexColor('#333333'),
-        spaceAfter=4
-    )
-
-    story.append(Paragraph(f"Resumo de Recursos: {disciplina.nome}", title_style))
-    story.append(Paragraph(f"<b>Código:</b> {disciplina.codigo} | <b>Área:</b> {disciplina.area.nome if disciplina.area else 'N/A'}", body_style))
-    story.append(Spacer(1, 15))
-
-    for aula in disciplina.aulas.all().order_by('ordem'):
-        story.append(Paragraph(f"Capítulo {aula.ordem}: {aula.titulo}", heading_style))
-        
-        tem_recursos = False
-        
-       # Vídeos
-        for v in aula.videos.all():
-            tem_recursos = True
-            # Tenta pegar a thumbnail do vídeo, se o método existir
-            thumb_url = v.get_thumbnail() if hasattr(v, 'get_thumbnail') else getattr(v, 'thumbnail', '')
-            
-            story.append(Paragraph(f"&nbsp;&nbsp;&nbsp;&nbsp;• <b>Vídeo:</b> {v.titulo}", body_style))
-            story.append(Paragraph(f"&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Link: <font color='blue'>{v.url}</font>", body_style))
-            if thumb_url:
-                story.append(Paragraph(f"&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;- Miniatura: <font color='blue'>{thumb_url}</font>", body_style))
-            
-        for p in aula.pdfs.all():
-            tem_recursos = True
-            story.append(Paragraph(f"&nbsp;&nbsp;&nbsp;&nbsp;• <b>PDF:</b> {p.titulo} (<font color='blue'>{p.link}</font>)", body_style))
-            
-        for l in aula.links_uteis.all():
-            tem_recursos = True
-            story.append(Paragraph(f"&nbsp;&nbsp;&nbsp;&nbsp;• <b>Link:</b> {l.titulo} (<font color='blue'>{l.url}</font>)", body_style))
-            
-        if not tem_recursos:
-            story.append(Paragraph("&nbsp;&nbsp;&nbsp;&nbsp;<i>Nenhum recurso extra cadastrado para esta aula.</i>", body_style))
-            
-        story.append(Spacer(1, 8))
-
-    doc.build(story)
-    return response
-
-
-@login_required
-def gerenciar_pdfs_disciplina(request, disciplina_pk):
-    disciplina = get_object_or_404(Disciplina, pk=disciplina_pk)
-    
-    if not request.user.is_staff and disciplina.professor != request.user:
-        raise PermissionDenied("Você não tem permissão para gerenciar os PDFs desta disciplina.")
-        
-    # Ordena as aulas por ordem para evitar chamadas de métodos complexos no template
-    aulas = disciplina.aulas.all().order_by('ordem')
-    
-    context = {
-        'disciplina': disciplina,
-        'aulas': aulas,
-    }
-    return render(request, 'academico/disciplinas/gerenciar_pdfs.html', context)
-
-@login_required
-def imprimir_todas_aulas_disciplina(request, disciplina_pk):
-    disciplina = get_object_or_404(Disciplina, pk=disciplina_pk)
-    
-    if not request.user.is_staff and disciplina.professor != request.user:
-        raise PermissionDenied("Você não tem permissão para acessar esta página.")
-        
-    aulas = disciplina.aulas.filter(publicado=True).order_by('ordem') if not request.user.is_staff else disciplina.aulas.all().order_by('ordem')
-    
-    context = {
-        'disciplina': disciplina,
-        'aulas': aulas,
-    }
-    return render(request, 'academico/disciplinas/imprimir_todas_aulas.html', context)
-
-
-
-#Importação NOVA (importa conteúdo e imagens em arquivo ZIP)
-
-@login_required
+@user_passes_test(eh_professor_ou_staff)
 def exportar_disciplina_zip(request, disciplina_pk):
-    disciplina = get_object_or_404(Disciplina, pk=disciplina_pk)
-    
-    if not request.user.is_staff and disciplina.professor != request.user:
-        raise PermissionDenied("Você não tem permissão para exportar esta disciplina.")
+    """Pacote ZIP da disciplina: apostila.html, aulas em Markdown, imagens e disciplina.json."""
+    from ..exportacao import gerar_zip_disciplina
 
-    # 1. Cria um arquivo ZIP em memória usando BytesIO
-    import io
-    zip_buffer = io.BytesIO()
+    disciplina = disciplina_do_professor(request, disciplina_pk)  # 404 para quem não é dono/staff
+    try:
+        conteudo, nome_arquivo = gerar_zip_disciplina(disciplina)
+    except Exception:
+        logger.exception("Falha ao exportar a disciplina %s", disciplina.pk)
+        messages.error(request, "Não foi possível gerar o pacote da disciplina. Tente novamente.")
+        return redirect('detalhes_disciplina', pk=disciplina.uuid)
 
-    with zipfile.ZipFile(zip_buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
-        
-        # Coleta dados da disciplina e suas aulas para o JSON
-        dados_disciplina = {
-            'nome': disciplina.nome,
-            'codigo': disciplina.codigo,
-            'descricao': disciplina.descricao,
-            'area': str(disciplina.area) if disciplina.area else '',
-            'aulas': []
-        }
-
-        for aula in disciplina.aulas.all():
-            dados_aula = {
-                'ordem': aula.ordem,
-                'titulo': aula.titulo,
-                'conteudo': aula.conteudo,
-                'publicado': aula.publicado,
-                'recursos_pdfs': [pdf.link for pdf in aula.pdfs.all()],
-                'recursos_videos': [v.url for v in aula.videos.all()]
-            }
-            dados_disciplina['aulas'].append(dados_aula)
-
-        # Adiciona o JSON estruturado dentro do ZIP
-        json_str = json.dumps(dados_disciplina, ensure_ascii=False, indent=4)
-        zip_file.writestr(f"disciplina_{disciplina.codigo}_dados.json", json_str)
-
-        # 2. Varre e adiciona arquivos de imagem físicos encontrados no diretório media
-        # (Verifica imagens de aulas, recursos, etc., se existirem no campo file/image)
-        for aula in disciplina.aulas.all():
-            # Exemplo caso haja campos de imagem no modelo Aula ou Recursos
-            if hasattr(aula, 'imagem') and aula.imagem and aula.imagem.name:
-                caminho_abs = aula.imagem.path
-                if os.path.exists(caminho_abs):
-                    # Adiciona mantendo uma pasta 'media/' dentro do zip
-                    zip_file.write(caminho_abs, arcname=f"media/{os.path.basename(caminho_abs)}")
-
-    # Prepara a resposta HTTP com o arquivo ZIP para download
-    zip_buffer.seek(0)
-    response = HttpResponse(zip_buffer.read(), content_type='application/zip')
-    response['Content-Disposition'] = f'attachment; filename="disciplina_{disciplina.codigo}_completa.zip"'
+    response = HttpResponse(conteudo, content_type='application/zip')
+    response['Content-Disposition'] = f'attachment; filename="{nome_arquivo}"'
     return response
+
+
+@login_required
+@user_passes_test(eh_professor_ou_staff)
+def apostila_disciplina(request, disciplina_pk):
+    """Disciplina inteira em formato de apostila (capa, sumário e aulas) pronta para imprimir."""
+    from ..exportacao import aulas_da_apostila, contexto_apostila, modo_de_impressao
+
+    disciplina = disciplina_do_professor(request, disciplina_pk)
+    incluir_rascunhos = request.GET.get('rascunhos') == '1'
+    aulas = aulas_da_apostila(disciplina, incluir_rascunhos)
+    contexto = contexto_apostila(disciplina, aulas)
+    contexto.update({
+        'incluir_rascunhos': incluir_rascunhos,
+        'total_rascunhos': disciplina.aulas.filter(publicado=False).count(),
+        'modo': modo_de_impressao(request),
+    })
+    return render(request, 'academico/impressao/apostila.html', contexto)

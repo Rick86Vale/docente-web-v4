@@ -1,0 +1,158 @@
+/* static/css/codigo.css
+   Blocos de código (Markdown + codehilite) da aula e da apostila.
+   Estrutura gerada por academico/templatetags/markdown_extras.py:
+   <div.codehilite><pre><code><span.ln><span.linenos>N</span>…código…</span> (uma por linha) */
+
+.markdown-body .codehilite {
+    --code-bg: #f8fafc;
+    --code-borda: #e2e8f0;
+    --code-texto: #1f2937;
+    --code-num: #94a3b8;
+    --code-gutter: 3.4em;          /* largura da coluna de números + espaço */
+    margin: 1.25rem 0;
+    border: 1px solid var(--code-borda);
+    border-radius: 8px;
+    background: var(--code-bg);
+    overflow: hidden;              /* quem rola é o <pre>, não a página */
+}
+
+.markdown-body .codehilite pre {
+    margin: 0;
+    padding: .8rem 1rem .8rem 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    background: transparent;
+    color: var(--code-texto);
+    font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, "Liberation Mono", monospace;
+    font-size: .875rem;
+    line-height: 1.6;
+    tab-size: 4;
+    white-space: pre;
+    word-break: normal;
+    overflow-wrap: normal;
+}
+
+.markdown-body .codehilite code {
+    display: block;
+    min-width: max-content;        /* fundo acompanha linhas longas ao rolar */
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+}
+
+/* Cada linha é um bloco com recuo pendente: se quebrar, continua após o número */
+.markdown-body .codehilite .ln {
+    display: block;
+    padding-left: var(--code-gutter);
+    text-indent: calc(-1 * var(--code-gutter));
+}
+
+.markdown-body .codehilite .linenos {
+    position: sticky;              /* números ficam visíveis ao rolar para o lado */
+    left: 0;
+    z-index: 1;
+    display: inline-block;
+    width: calc(var(--code-gutter) - .9em);
+    margin-right: .9em;
+    padding-right: .6em;
+    border-right: 1px solid var(--code-borda);
+    background: var(--code-bg);
+    color: var(--code-num);
+    text-align: right;
+    text-indent: 0;
+    font-variant-numeric: tabular-nums;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* Paleta sóbria (base GitHub Light) */
+/* Realce de sintaxe: cada tipo de elemento com uma cor própria, todas com bom
+   contraste no fundo claro e legíveis também quando impressas. */
+.markdown-body .codehilite { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.markdown-body .codehilite .k, .markdown-body .codehilite .kd, .markdown-body .codehilite .kn,
+.markdown-body .codehilite .kr, .markdown-body .codehilite .ow { color: #c2185b; font-weight: 600; }   /* palavras-chave: rosa */
+.markdown-body .codehilite .kc { color: #d35400; font-weight: 600; }                                    /* true/false/null: laranja */
+.markdown-body .codehilite .kt, .markdown-body .codehilite .nb, .markdown-body .codehilite .bp { color: #1565c0; } /* tipos: azul */
+.markdown-body .codehilite .nf, .markdown-body .codehilite .fm { color: #7b1fa2; }                     /* funções/métodos: roxo */
+.markdown-body .codehilite .nc, .markdown-body .codehilite .nn, .markdown-body .codehilite .ne { color: #b45309; font-weight: 600; } /* classes: âmbar */
+.markdown-body .codehilite .s, .markdown-body .codehilite .s1, .markdown-body .codehilite .s2,
+.markdown-body .codehilite .sa, .markdown-body .codehilite .sb, .markdown-body .codehilite .sc,
+.markdown-body .codehilite .sd, .markdown-body .codehilite .sh, .markdown-body .codehilite .sx { color: #2e7d32; } /* textos: verde */
+.markdown-body .codehilite .se, .markdown-body .codehilite .si { color: #00838f; }                     /* \n, {var} no texto */
+.markdown-body .codehilite .m, .markdown-body .codehilite .mi, .markdown-body .codehilite .mf,
+.markdown-body .codehilite .mh, .markdown-body .codehilite .il { color: #00838f; }                     /* números: azul-petróleo */
+.markdown-body .codehilite .c, .markdown-body .codehilite .c1, .markdown-body .codehilite .cm,
+.markdown-body .codehilite .cs, .markdown-body .codehilite .ch { color: #78869a; font-style: italic; } /* comentários: cinza */
+.markdown-body .codehilite .cp, .markdown-body .codehilite .cpf { color: #6a1b9a; }                    /* #include */
+.markdown-body .codehilite .o { color: #c2185b; }                                                       /* operadores */
+.markdown-body .codehilite .p { color: #475569; }                                                       /* pontuação */
+.markdown-body .codehilite .nd { color: #b45309; }                                                      /* @Override */
+.markdown-body .codehilite .na { color: #1565c0; }                                                      /* atributos HTML */
+.markdown-body .codehilite .nt { color: #c2185b; }                                                      /* tags HTML */
+.markdown-body .codehilite .gp { color: #78869a; user-select: none; }                                   /* prompt $ */
+.markdown-body .codehilite .err { color: inherit; background: none; border: 0; }
+
+/* Código em linha (`assim`) */
+.markdown-body :not(pre) > code {
+    padding: .12em .38em;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+    background: #f1f5f9;
+    color: #9f1239;
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: .88em;
+    overflow-wrap: anywhere;
+}
+
+
+/* ---------- Impressão ---------- */
+@media print {
+    /* Código: nada é cortado; linhas longas quebram com recuo após o número */
+    .markdown-body .codehilite {
+        --code-gutter: 3.2em;
+        margin: 10px 0 !important;
+        border: none !important;
+        border-left: 2px solid #cbd5e1 !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+        break-inside: auto !important;     /* blocos longos podem continuar na próxima página */
+    }
+
+    .markdown-body .codehilite pre {
+        padding: 4px 0 4px 0 !important;
+        overflow: visible !important;
+        max-height: none !important;
+        background: transparent !important;
+        color: #111827 !important;
+        font-size: 10px !important;
+        line-height: 1.45 !important;
+        white-space: pre-wrap !important;
+        overflow-wrap: anywhere !important;
+        word-break: normal !important;
+    }
+
+    .markdown-body .codehilite code {
+        min-width: 0 !important;
+    }
+
+    .markdown-body .codehilite .ln {
+        break-inside: avoid;               /* só evita partir uma mesma linha entre páginas */
+    }
+
+    .markdown-body .codehilite .linenos {
+        position: static !important;
+        background: transparent !important;
+        border-right: 1px solid #cbd5e1 !important;
+        color: #6b7280 !important;
+    }
+
+    .markdown-body .codehilite .c,
+    .markdown-body .codehilite .c1,
+    .markdown-body .codehilite .cm {
+        color: #5b6678 !important;   /* comentário um pouco mais escuro no papel */
+    }
+
+}

@@ -7,6 +7,22 @@ import random
 import datetime
 import string
 
+def gerar_matricula(nome, sobrenome):
+    """
+    Matrícula (login) do aluno: 1ª letra do nome + 1ª do sobrenome + 1 letra aleatória
+    + ano atual + 3 dígitos aleatórios. Ex.: NJT2026162. Garante que não existe.
+    Usada no autocadastro, na inclusão manual pelo professor e na importação CSV.
+    """
+    ini_nome = (nome.strip()[:1] or "X").upper()
+    ini_sobrenome = (sobrenome.strip()[:1] or "X").upper()
+    ano = str(datetime.date.today().year)
+    while True:
+        letras = f"{ini_nome}{ini_sobrenome}{random.choice(string.ascii_uppercase)}"
+        matricula = f"{letras}{ano}{random.randint(100, 999)}"
+        if not CustomUser.objects.filter(username=matricula).exists():
+            return matricula
+
+
 # --- Formulário do Aluno (Mantém a lógica do número da matrícula automática) ---
 class AlunoRegistrationForm(UserCreationForm):
     email = forms.EmailField(required=True)
@@ -24,22 +40,7 @@ class AlunoRegistrationForm(UserCreationForm):
         user.first_name = self.cleaned_data['first_name']
         user.last_name = self.cleaned_data['last_name']
 
-        while True:
-            # Lógica alterada:
-            # Pega 1ª letra do nome + 1ª letra do sobrenome + 1 letra aleatória
-            primeira_nome = user.first_name[0].upper()
-            primeira_sobrenome = user.last_name[0].upper()
-            letra_aleatoria = random.choice(string.ascii_uppercase)
-            letras = f"{primeira_nome}{primeira_sobrenome}{letra_aleatoria}"
-            # Pega o ano atual
-            ano = str(datetime.date.today().year)
-            # Gera um código de 3 dígitos numéricos aleatórios
-            aleatorio = str(random.randint(100, 999))
-            nova_matricula = f"{letras}{ano}{aleatorio}"
-            
-            if not CustomUser.objects.filter(username=nova_matricula).exists():
-                user.username = nova_matricula
-                break
+        user.username = gerar_matricula(user.first_name, user.last_name)
         if commit:
             user.save()
         return user

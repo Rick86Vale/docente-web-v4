@@ -1164,7 +1164,7 @@
             {% for a in disciplina.aulas.all %}
                 {% if a.publicado or e_autor %}
                     <li style="margin-bottom: 10px;">
-                        <a href="{% url 'visualizar_aula' a.pk %}" style="text-decoration: none; color: {% if a == aula %}#007bff{% else %}#333{% endif %}; font-weight: bold;">
+                        <a href="{% url 'visualizar_aula' a.uuid %}" style="text-decoration: none; color: {% if a == aula %}#007bff{% else %}#333{% endif %}; font-weight: bold;">
                             {{ a.ordem }}. {{ a.titulo }}
                         </a>
                         {% if not a.publicado %}<br><span style="font-size: 0.7em; color: orange;">(Rascunho)</span>{% endif %}
@@ -1204,23 +1204,23 @@
                 <!-- Área 1: Gestão e Edição da Aula -->
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0;">
                     <span style="font-size: 0.8rem; font-weight: bold; color: #4a5568; min-width: 130px;"><i class="fas fa-edit me-1"></i> GESTÃO DA AULA:</span>
-                    <a href="{% url 'detalhes_disciplina' disciplina.pk %}" class="btn btn-sm btn-outline-secondary">
+                    <a href="{% url 'detalhes_disciplina' disciplina.uuid %}" class="btn btn-sm btn-outline-secondary">
                         <i class="fas fa-arrow-left"></i> Voltar à Disciplina
                     </a>
-                    <a href="{% url 'criar_aula' disciplina.pk %}" class="btn btn-sm btn-primary">➕ Nova Aula</a>
-                    <a href="{% url 'editar_aula' aula.pk %}" class="btn btn-sm btn-primary">✏️ Editar Aula</a>
-                    <a href="{% url 'gerenciar_aulas' disciplina.pk %}" class="btn btn-sm btn-info text-white">📋 Gerenciar Aulas</a>
+                    <a href="{% url 'criar_aula' disciplina.uuid %}" class="btn btn-sm btn-primary">➕ Nova Aula</a>
+                    <a href="{% url 'editar_aula' aula.uuid %}" class="btn btn-sm btn-primary">✏️ Editar Aula</a>
+                    <a href="{% url 'gerenciar_aulas' disciplina.uuid %}" class="btn btn-sm btn-info text-white">📋 Gerenciar Aulas</a>
                 </div>
 
                 <!-- Área 2: Recursos, Slides e Avaliações -->
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0;">
                     <span style="font-size: 0.8rem; font-weight: bold; color: #4a5568; min-width: 130px;"><i class="fas fa-tools me-1"></i> RECURSOS E QUIZ:</span>
-                    <a href="{% url 'menu_recursos' aula.pk %}" class="btn btn-sm btn-secondary">📁 Gerenciar Recursos</a>
-                    <a href="{% url 'editar_conteudo_slide' aula.pk %}" class="btn btn-sm btn-info text-white">
+                    <a href="{% url 'menu_recursos' aula.uuid %}" class="btn btn-sm btn-secondary">📁 Gerenciar Recursos</a>
+                    <a href="{% url 'editar_conteudo_slide' aula.uuid %}" class="btn btn-sm btn-info text-white">
                         <i class="fas fa-file-powerpoint"></i> Slides
                     </a>
                     {% with quiz_existente=aula.quizzes.first %}
-                        <a href="{% url 'configurar_quiz' aula.pk %}" class="btn btn-sm {% if quiz_existente %}btn-success{% else %}btn-outline-dark{% endif %}">
+                        <a href="{% url 'configurar_quiz' aula.uuid %}" class="btn btn-sm {% if quiz_existente %}btn-success{% else %}btn-outline-dark{% endif %}">
                             🧠 {% if quiz_existente %}Quiz (Editar){% else %}Configurar Quiz{% endif %}
                         </a>
                     {% endwith %}
@@ -1229,7 +1229,7 @@
                 <!-- Área 3: Status e Publicação -->
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
                     <span style="font-size: 0.8rem; font-weight: bold; color: #4a5568; min-width: 130px;"><i class="fas fa-globe me-1"></i> PUBLICAÇÃO:</span>
-                    <form action="{% url 'alternar_publicacao' aula.pk %}" method="post" style="display: inline; margin: 0;">
+                    <form action="{% url 'alternar_publicacao' aula.uuid %}" method="post" style="display: inline; margin: 0;">
                         {% csrf_token %}
                         <button type="submit" class="btn btn-sm {% if aula.publicado %}btn-warning{% else %}btn-success{% endif %}">
                             {% if aula.publicado %}Ocultar Aula{% else %}🌐 Publicar Aula{% endif %}
@@ -1272,7 +1272,7 @@
             <span style="font-size: 0.9rem; font-weight: bold; color: #4a5568;">
                 <i class="fas fa-check-circle me-1"></i> Status da Edição:
             </span>
-            <a href="{% url 'alternar_conclusao_edicao_aula' aula.pk %}" 
+            <a href="{% url 'alternar_conclusao_edicao_aula' aula.uuid %}" 
                class="btn btn-sm {% if aula.edicao_concluida %}btn-success{% else %}btn-outline-secondary{% endif %}" 
                title="Alternar status de conclusão da edição">
                 <i class="fas {% if aula.edicao_concluida %}fa-check-double{% else %}fa-check{% endif %}"></i> 
@@ -1285,14 +1285,14 @@
         <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid #e9ecef; gap: 10px; flex-wrap: wrap;">
             <div>
                 {% if aula_anterior %}
-                    <a href="{% url 'visualizar_aula' aula_anterior.pk %}" class="btn btn-outline-primary btn-sm">
+                    <a href="{% url 'visualizar_aula' aula_anterior.uuid %}" class="btn btn-outline-primary btn-sm">
                         <i class="fas fa-arrow-left me-1"></i> Aula Anterior
                     </a>
                 {% endif %}
             </div>
             <div>
                 {% if proxima_aula %}
-                    <a href="{% url 'visualizar_aula' proxima_aula.pk %}" class="btn btn-primary btn-sm">
+                    <a href="{% url 'visualizar_aula' proxima_aula.uuid %}" class="btn btn-primary btn-sm">
                         Próxima Aula <i class="fas fa-arrow-right ms-1"></i>
                     </a>
                 {% endif %}
@@ -1356,7 +1356,7 @@
             <div class="extra-card" style="background: #e8f4fd; border: 1px solid #b6d4fe; padding: 12px; border-radius: 8px; margin-top: 20px;">
                 <h4 style="color: #0d6efd; margin-bottom: 8px; border-bottom: none; padding-bottom: 0;">🧠 Quiz da Aula</h4>
                 <p style="font-size: 0.85rem; margin-bottom: 10px; color: #333; text-align: justify;">Teste seus conhecimentos sobre este capítulo.</p>
-                <a href="{% url 'responder_quiz' aula.quizzes.first.pk %}" class="btn btn-primary btn-sm w-100" style="text-decoration: none;">
+                <a href="{% url 'responder_quiz' aula.quizzes.first.uuid %}" class="btn btn-primary btn-sm w-100" style="text-decoration: none;">
                     Responder Quiz
                 </a>
             </div>
@@ -1419,7 +1419,7 @@
                                 <span>📍 {{ comentario.identificador_ancora }}</span>
                                 <span class="acoes-nota">
                                     <a href="#" onclick="preencherEdicao('{{ comentario.pk }}', '{{ comentario.identificador_ancora|escapejs }}', '{{ comentario.texto|escapejs }}')" class="btn-editar-nota" title="Editar">✏️</a>
-                                    <a href="{% url 'excluir_comentario_contextual' comentario.pk %}" onclick="return confirm('Deseja excluir esta nota?')" class="btn-excluir-nota" title="Excluir">🗑️</a>
+                                    <a href="{% url 'excluir_comentario_contextual' comentario.uuid %}" onclick="return confirm('Deseja excluir esta nota?')" class="btn-excluir-nota" title="Excluir">🗑️</a>
                                 </span>
                             </div>
                             <p style="margin: 0; line-height: 1.3; text-align: justify;">{{ comentario.texto }}</p>
@@ -1434,7 +1434,7 @@
                         <h5 id="form-titulo-nota" style="font-size: 0.85rem; color: #2d3748; margin-top: 0; margin-bottom: 10px; font-weight: bold;">
                             + Nova Nota Manual
                         </h5>
-                        <form method="post" action="{% url 'adicionar_comentario_contextual' aula.pk %}">
+                        <form method="post" action="{% url 'adicionar_comentario_contextual' aula.uuid %}">
                             {% csrf_token %}
                             <input type="hidden" name="comentario_id" id="comentario_id" value="">
                             <div style="margin-bottom: 8px;">
@@ -1507,7 +1507,7 @@
             }, 1000);
 
             btn.onclick = function() {
-                fetch("{% url 'marcar_aula_lida' aula.pk %}", {
+                fetch("{% url 'marcar_aula_lida' aula.uuid %}", {
                     method: 'POST',
                     headers: { 'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json' }
                 }).then(r => r.json()).then(() => {

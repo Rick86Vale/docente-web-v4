@@ -67,23 +67,26 @@
 <div class="container">
     <div class="page-header">
         <h1>Minhas Instituições</h1>
-        <a href="{% url 'criar_instituicao' %}" class="btn-save">+ Nova Instituição</a>
+        <a href="{% url 'criar_turma' %}" class="btn-save">+ Nova Turma</a>
     </div>
+    <p style="color: #718096; margin-top: -10px;">As instituições são cadastradas automaticamente quando você digita o nome no cadastro da turma.
+       Aqui você pode corrigir o nome ou excluir; excluir uma instituição <strong>não apaga</strong> as turmas, que apenas ficam sem instituição.</p>
 
     <div class="cards-grid">
         {% for inst in instituicoes %}
             <div class="inst-card">
                 <h3>{{ inst.nome }}</h3>
+                <p style="color: #718096; font-size: .85rem; margin: 0 0 10px;">{{ inst.turmas.count }} turma{{ inst.turmas.count|pluralize }}</p>
                 <div class="actions">
-                    <a href="{% url 'editar_instituicao' inst.pk %}" class="btn-action btn-edit">Editar</a>
-                    <a href="{% url 'excluir_instituicao' inst.pk %}" class="btn-action btn-delete" 
-                       onclick="return confirm('Deseja realmente excluir esta instituição?')">Excluir</a>
+                    <a href="{% url 'editar_instituicao' inst.uuid %}" class="btn-action btn-edit">Editar</a>
+                    <a href="{% url 'excluir_instituicao' inst.uuid %}" class="btn-action btn-delete" 
+                       onclick="return confirm('Excluir esta instituição? As turmas dela serão mantidas, apenas sem instituição.')">Excluir</a>
                 </div>
             </div>
         {% empty %}
             <div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: #718096; background: #f7fafc; border-radius: 12px;">
-                <p>Nenhuma instituição cadastrada.</p>
-                <a href="{% url 'criar_instituicao' %}" class="btn-save" style="display:inline-block; margin-top:10px;">Cadastrar Primeira Instituição</a>
+                <p>Nenhuma instituição ainda. Ela é criada ao informar o nome no cadastro de uma turma.</p>
+                <a href="{% url 'criar_turma' %}" class="btn-save" style="display:inline-block; margin-top:10px;">Criar uma turma</a>
             </div>
         {% endfor %}
     </div>

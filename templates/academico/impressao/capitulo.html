@@ -1,0 +1,18 @@
+{% extends 'academico/impressao/base.html' %}
+{% load impressao_extras %}
+{# Impressão de um único capítulo (aula): sem capa e sem sumário da disciplina. #}
+
+{% block titulo %}{{ aula.titulo }} — {{ disciplina.nome }}{% endblock %}
+
+{% block paginas %}
+        @page {{ aula.ancora }} { @top-right { content: {{ aula.titulo|css_texto:70 }}; } }
+{% endblock %}
+
+{% block barra_esquerda %}
+    <a href="{% url 'visualizar_aula' aula.uuid %}">← Voltar à aula</a>
+    <span class="info">Impressão do capítulo</span>
+{% endblock %}
+
+{% block conteudo %}
+    {% include 'academico/impressao/_capitulo.html' %}
+{% endblock %}

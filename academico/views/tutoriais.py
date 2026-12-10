@@ -62,7 +62,8 @@ def excluir_tutorial(request, pk):
         tutorial.delete()
         messages.success(request, "Tutorial excluído com sucesso!")
         return redirect('listar_tutoriais')
-    return render(request, 'academico/tutoriais/excluir_tutorial.html', {'tutorial': tutorial})
+    # A exclusão é feita pelo formulário (POST) da lista; o template de confirmação nunca existiu
+    return redirect('listar_tutoriais')
 
 @login_required
 @user_passes_test(eh_professor_ou_admin)
@@ -106,7 +107,7 @@ def listar_tutoriais(request):
             ).distinct().order_by('-data_criacao')
             
         except Aluno.DoesNotExist:
-            tutoriais = Tutorial.none()
+            tutoriais = Tutorial.objects.none()
             
     return render(request, 'academico/tutoriais/listar_tutoriais.html', {'tutoriais': tutoriais})
 

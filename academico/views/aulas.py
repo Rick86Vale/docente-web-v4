@@ -1,23 +1,27 @@
 # Path: views/aulas.py
 
-# Módulo responsável pelo gerenciamento completo de aulas e recursos associados, incluindo CRUD de aulas, upload de mídias, controle de publicação, gestão de vídeos, PDFs e links (com opção de replicação em lote), reordenação de itens, geração automática de slides em PowerPoint, registro de leitura pelos alunos e comentários contextuais do professor.
+# Módulo responsável pelo gerenciamento completo de aulas e recursos associados, incluindo CRUD de aulas, upload de mídias, controle de publicação, gestão de vídeos, PDFs e links (com opção de replicação em lote), reordenação de itens, geração automática de slides em PowerPoint, e registro de leitura pelos alunos.
 
 
 import json
+import uuid
 import os
 import io
 import logging
 
+from django.contrib.auth.decorators import user_passes_test
+from ..permissoes import eh_professor_ou_staff
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.files.storage import default_storage
+from django.core.files.images import get_image_dimensions
 from django.http import JsonResponse, HttpResponse
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.db import transaction
 from django.views.decorators.http import require_POST
-from django.views.decorators.csrf import csrf_exempt
 
 from academico.utils.gerador_slides import criar_apresentacao
 from academico.models import (
@@ -27,10 +31,10 @@ from academico.models import (
     PDF, 
     LinkUtil, 
     Aluno, 
-    AulaLida, 
-    ComentarioContextual
+    AulaLida,
 )
 from usuarios.views import eh_professor
+from ..permissoes import aula_do_professor, disciplina_do_professor, exigir_acesso_a_aula
 
 from ..forms import (
     AulaForm, 
@@ -48,6 +52,7 @@ logger = logging.getLogger(__name__)
 # 1. Listagem de Aulas
 @login_required
 def gerenciar_aulas(request, disciplina_id):
+    disciplina_do_professor(request, disciplina_id)  # só o professor dono (404 para os demais)
     # Fluxo estrito do PROFESSOR
     disciplina = get_object_or_404(Disciplina, pk=disciplina_id)
     # A lógica aqui pode ser focada apenas em EDITAR/CRIAR
@@ -82,9 +87,9 @@ def criar_aula(request, disciplina_id):
 
 # 3. Excluir Aula
 @login_required
+@require_POST
 def excluir_aula(request, pk):
-    aula = get_object_or_404(Aula, pk=pk)
-    # Opcional: checar se o usuário é o professor da disciplina
+    aula = aula_do_professor(request, pk)
     disciplina_id = aula.disciplina.id
     aula.delete()
     return redirect('gerenciar_aulas', disciplina_id=disciplina_id)
@@ -123,28 +128,31 @@ def editar_aula(request, pk):
 
 
 #4.1 - Inserir imagem na aula
-@csrf_exempt # Necessário se o form estiver fora do contexto padrão
+@login_required
+@require_POST
 def upload_imagem_ajax(request):
-    if request.method == 'POST' and request.FILES.get('image'):
+    # Só professor/staff; o token CSRF é enviado pelos templates (X-CSRFToken)
+    if not (request.user.is_staff or eh_professor(request.user)):
+        raise PermissionDenied("Acesso negado.")
+    if request.FILES.get('image'):
         file = request.FILES['image']
-        # Salva o arquivo no caminho media/aulas/nome_do_arquivo
-        save_path = default_storage.save(os.path.join('aulas', file.name), file)
+        extensao = os.path.splitext(file.name)[1].lower()
+        if extensao not in ('.png', '.jpg', '.jpeg', '.gif', '.webp') or not get_image_dimensions(file)[0]:
+            return JsonResponse({'error': 'Envie uma imagem PNG, JPG, GIF ou WEBP.'}, status=400)
+        file.seek(0)
+        # Nome aleatório: evita sobrescrever arquivos e caminhos/nomes enviados pelo usuário
+        save_path = default_storage.save(os.path.join('aulas', f"{uuid.uuid4().hex}{extensao}"), file)
         # Retorna a URL pública da imagem
         image_url = default_storage.url(save_path)
         return JsonResponse({'url': image_url})
     return JsonResponse({'error': 'Falha no upload'}, status=400)
 
 # 5. Visualizar Aula
+@login_required
 def visualizar_aula(request, aula_id):
-    # Busca a aula pelo ID
-    aula = get_object_or_404(Aula, pk=aula_id)
-    
-    # Define se o usuário tem permissão de autor ou staff
-    e_autor = (request.user == aula.disciplina.professor or request.user.is_staff)
-    
-    # Verifica a permissão de visualização (se não publicado e não for autor)
-    if not aula.publicado and not e_autor:
-        raise PermissionDenied("Esta aula ainda não foi publicada.")
+    aula = get_object_or_404(Aula.objects.select_related('disciplina'), pk=aula_id)
+    # Autor (professor dono/staff) vê tudo; aluno só se matriculado numa turma da disciplina e se publicada
+    e_autor = exigir_acesso_a_aula(request, aula)
     
     
     return render(request, 'academico/aulas/visualizar_aula.html', {
@@ -157,7 +165,7 @@ def visualizar_aula(request, aula_id):
 # 5.1 Edição de Slides da aula
 @login_required
 def editar_conteudo_slide(request, aula_id):
-    aula = get_object_or_404(Aula, pk=aula_id)
+    aula = aula_do_professor(request, aula_id)
     
     if request.method == 'POST':
         # CAPTURA O CONTEÚDO EDITADO PELO USUÁRIO NO TEMPLATE
@@ -186,14 +194,39 @@ def editar_conteudo_slide(request, aula_id):
 @login_required
 @require_POST
 def alternar_publicacao(request, aula_id):
-    aula = get_object_or_404(Aula, pk=aula_id)
-    if request.user == aula.disciplina.professor or request.user.is_staff:
-        aula.publicado = not aula.publicado
-        aula.save()
+    aula = aula_do_professor(request, aula_id)  # só o professor dono (404 para os demais)
+    aula.publicado = not aula.publicado
+    aula.save(update_fields=['publicado'])
+    messages.success(request, f"Aula “{aula.titulo}” {'publicada' if aula.publicado else 'ocultada dos alunos'}.")
+    voltar = request.POST.get('next', '')
+    if voltar and url_has_allowed_host_and_scheme(voltar, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(voltar)
     return redirect('gerenciar_aulas', disciplina_id=aula.disciplina.id)
+
+# 6.1 Impressão editorial de um único capítulo (aula)
+@login_required
+def imprimir_aula(request, aula_id):
+    """Só o capítulo atual, no estilo da apostila (sem capa nem sumário da disciplina).
+
+    Mesmo acesso da visualização: autor/staff, ou aluno matriculado se a aula estiver publicada.
+    """
+    from ..exportacao import metadados_disciplina, modo_de_impressao, preparar_capitulos
+
+    aula = get_object_or_404(Aula.objects.select_related('disciplina__professor'), pk=aula_id)
+    exigir_acesso_a_aula(request, aula)
+    disciplina = aula.disciplina
+    aula = preparar_capitulos(disciplina, [aula])[0]
+    return render(request, 'academico/impressao/capitulo.html', {
+        'disciplina': disciplina,
+        'aula': aula,
+        'modo': modo_de_impressao(request),
+        'imprimir_automatico': request.GET.get('imprimir') == '1',
+        **metadados_disciplina(disciplina),
+    })
 
 # 7. Seletor de Disciplina
 @login_required
+@user_passes_test(eh_professor_ou_staff)
 def selecionar_disciplina_para_aula(request):
     disciplinas = Disciplina.objects.filter(professor=request.user)
     if request.method == 'POST':
@@ -204,13 +237,13 @@ def selecionar_disciplina_para_aula(request):
 # -- 7.1 Menu de Recursos
 @login_required
 def menu_recursos(request, aula_id):
-    aula = get_object_or_404(Aula, pk=aula_id)
+    aula = aula_do_professor(request, aula_id)
     return render(request, 'academico/recursos/menu_recursos.html', {'aula': aula})
 
 # -- 7.1.1 Videos
 @login_required
 def gerenciar_videos(request, aula_id):
-    aula = get_object_or_404(Aula, pk=aula_id)
+    aula = aula_do_professor(request, aula_id)
     
     if request.method == 'POST':
         formset = VideoFormSet(request.POST, instance=aula)
@@ -253,7 +286,7 @@ def listar_videos_disciplina(request, disciplina_id):
 # -- 7.1.2 PDF
 @login_required
 def gerenciar_pdfs(request, aula_id):
-    aula = get_object_or_404(Aula, pk=aula_id)
+    aula = aula_do_professor(request, aula_id)
     
     if request.method == 'POST':
         formset = PDFFormSet(request.POST, instance=aula)
@@ -293,7 +326,7 @@ def gerenciar_pdfs(request, aula_id):
 # -- 7.1.3 Links Úteis
 @login_required
 def gerenciar_links(request, aula_id):
-    aula = get_object_or_404(Aula, pk=aula_id)
+    aula = aula_do_professor(request, aula_id)
     
     if request.method == 'POST':
         formset = LinkUtilFormSet(request.POST, instance=aula)
@@ -334,8 +367,9 @@ def gerenciar_links(request, aula_id):
 
 
 # Quiz 
+@login_required
 def verificar_quizzes_disciplina(request, disciplina_id):
-    disciplina = get_object_or_404(Disciplina, pk=disciplina_id)
+    disciplina = disciplina_do_professor(request, disciplina_id)
     
     aulas_com_status = []
     for aula in disciplina.aulas.all():
@@ -356,49 +390,75 @@ def verificar_quizzes_disciplina(request, disciplina_id):
 
 @login_required
 def reordenar_aulas_template(request, pk):
-    disciplina = get_object_or_404(Disciplina, pk=pk)
+    disciplina = disciplina_do_professor(request, pk)
     aulas = disciplina.aulas.all().order_by('ordem')
     return render(request, 'academico/aulas/reordenar_aulas.html', {'disciplina': disciplina, 'aulas': aulas})
 
 from django.db import transaction, models  # Adicione o ', models' aqui
 
+def _voltar_para(request, padrao):
+    """Redireciona para o 'next' enviado no POST (se for deste site) ou para o padrão."""
+    voltar = request.POST.get('next', '')
+    if voltar and url_has_allowed_host_and_scheme(voltar, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return redirect(voltar)
+    return padrao
+
+
 @login_required
+@require_POST
 def reordenar_aulas_salvar(request, pk):
-    if request.method == 'POST':
-        try:
-            data = json.loads(request.body)
-            with transaction.atomic():
-                # 1. Primeiro, reseta ordens para evitar conflitos de UNIQUE constraint
-                Aula.objects.filter(disciplina_id=pk).update(ordem=models.F('ordem') + 10000)
-                
-                # 2. Aplica a nova ordem enviada
-                for item in data['ordem']:
-                    aula = Aula.objects.get(pk=item['id'])
-                    aula.ordem = item['nova_ordem']
-                    aula.save()
-            
-            # 3. Regra de Negócio: Garante que a aula marcada como 'sempre_ultima' receba a maior ordem
-            disciplina = get_object_or_404(Disciplina, pk=pk)
-            ultima_fixa = disciplina.aulas.filter(sempre_ultima=True).first()
-            if ultima_fixa:
-                max_ordem = disciplina.aulas.exclude(pk=ultima_fixa.pk).aggregate(models.Max('ordem'))['ordem__max'] or 0
-                ultima_fixa.ordem = max_ordem + 1
-                ultima_fixa.save()
-            
-            return JsonResponse({'status': 'success', 'redirect_url': reverse('reordenar_confirmacao', args=[pk])})
-        except Exception as e:
-            return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+    """Recebe a nova sequência das aulas (JSON) e grava 1, 2, 3...
+
+    Aceita {"ordem": [{"id": <pk ou uuid>, "nova_ordem": n}, ...]} (página de reordenar) ou
+    {"ordem": ["<uuid>", ...]} (página da disciplina). A lista precisa conter todas as aulas da
+    disciplina. A aula marcada como "sempre última" continua no fim. Responde com a ordem final.
+    """
+    disciplina = disciplina_do_professor(request, pk)
+    try:
+        itens = json.loads(request.body)['ordem']
+        if itens and isinstance(itens[0], dict):
+            itens = [i['id'] for i in sorted(itens, key=lambda i: int(i['nova_ordem']))]
+        chaves = [str(i) for i in itens]
+    except (ValueError, KeyError, TypeError):
+        return JsonResponse({'status': 'error', 'message': 'Requisição inválida.'}, status=400)
+
+    aulas = list(disciplina.aulas.all())
+    por_chave = {}
+    for aula in aulas:
+        por_chave[str(aula.pk)] = aula
+        por_chave[str(aula.uuid)] = aula
+    sequencia = [por_chave.get(c) for c in chaves]
+    if None in sequencia or len(set(a.pk for a in sequencia)) != len(aulas) or len(sequencia) != len(aulas):
+        return JsonResponse({'status': 'error',
+                             'message': 'A lista de aulas está desatualizada. Recarregue a página e tente de novo.'}, status=409)
+
+    # A aula fixada como última fica sempre no fim
+    sequencia.sort(key=lambda a: a.sempre_ultima)
+    with transaction.atomic():
+        # Afasta as ordens atuais para não violar o unique (disciplina, ordem) durante a troca
+        disciplina.aulas.update(ordem=models.F('ordem') + 10000)
+        for posicao, aula in enumerate(sequencia, start=1):
+            Aula.objects.filter(pk=aula.pk).update(ordem=posicao)
+
+    return JsonResponse({
+        'status': 'success',
+        'ordem': [str(a.uuid) for a in sequencia],
+        'redirect_url': reverse('gerenciar_aulas', args=[disciplina.uuid]),
+    })
 
 @login_required
 def reordenar_confirmacao(request, pk):
-    disciplina = get_object_or_404(Disciplina, pk=pk)
-    return render(request, 'academico/aulas/confirmar_reordenacao.html', {'disciplina': disciplina})
+    # O template de confirmação nunca existiu; volta para a lista de aulas com uma mensagem.
+    disciplina = disciplina_do_professor(request, pk)
+    messages.success(request, "Ordem das aulas atualizada.")
+    return redirect('gerenciar_aulas', disciplina_id=disciplina.pk)
 
 
 @login_required
 def marcar_aula_lida(request, aula_id):
-    aula = get_object_or_404(Aula, pk=aula_id)
+    aula = get_object_or_404(Aula.objects.select_related('disciplina'), pk=aula_id)
     aluno = get_object_or_404(Aluno, user=request.user)
+    exigir_acesso_a_aula(request, aula)
     
     # Validação de tempo (ex: 30 segundos)
     # Se você quiser uma regra de negócio, pode checar data_criacao ou similar
@@ -407,8 +467,10 @@ def marcar_aula_lida(request, aula_id):
     return JsonResponse({'status': 'success'})
 
 
+@login_required
 def baixar_slides(request, aula_id):
-    aula = Aula.objects.get(pk=aula_id)
+    aula = get_object_or_404(Aula.objects.select_related('disciplina'), pk=aula_id)
+    exigir_acesso_a_aula(request, aula)
     prs = criar_apresentacao(aula.titulo, aula.conteudo)
     
     # Salva na memória em vez de disco
@@ -422,65 +484,21 @@ def baixar_slides(request, aula_id):
 
 
 @login_required
-def adicionar_comentario_contextual(request, aula_pk):
-    aula = get_object_or_404(Aula, pk=aula_pk)
-    
-    if request.method == 'POST' and aula.disciplina.professor == request.user:
-        comentario_id = request.POST.get('comentario_id')
-        identificador = request.POST.get('identificador_ancora')
-        texto = request.POST.get('texto')
-        
-        if identificador and texto:
-            if comentario_id:
-                # Atualizar (Update) se veio ID
-                comentario = get_object_or_404(ComentarioContextual, pk=comentario_id, professor=request.user)
-                comentario.identificador_ancora = identificador
-                comentario.texto = texto
-                comentario.save()
-                messages.success(request, "Nota atualizada com sucesso!")
-            else:
-                # Criar (Create) se não veio ID
-                ComentarioContextual.objects.create(
-                    aula=aula,
-                    professor=request.user,
-                    identificador_ancora=identificador,
-                    texto=texto
-                )
-                messages.success(request, "Nota adicionada com sucesso!")
-        else:
-            messages.error(request, "Preencha todos os campos da nota.")
-            
-    return redirect('visualizar_aula', aula_id=aula.pk)
-
-@login_required
-def excluir_comentario_contextual(request, comentario_pk):
-    comentario = get_object_or_404(ComentarioContextual, pk=comentario_pk)
-    
-    # Valida se o usuário logado é o dono do comentário/professor
-    if comentario.professor == request.user:
-        aula_pk = comentario.aula.pk
-        comentario.delete()
-        messages.success(request, "Nota excluída com sucesso!")
-        return redirect('visualizar_aula', aula_id=aula_pk)
-    
-    raise PermissionDenied("Acesso negado.")
-
-
-@login_required
 @require_POST
 def alternar_sempre_ultima(request, aula_id):
-    aula = get_object_or_404(Aula, pk=aula_id)
-    if request.user == aula.disciplina.professor or request.user.is_staff:
-        novo_status = not aula.sempre_ultima
-        if novo_status:
-            Aula.objects.filter(disciplina=aula.disciplina).update(sempre_ultima=False)
-            aula.sempre_ultima = True
-            aula.save()
-        else:
+    """Fixa (ou desafixa) a aula como a última da disciplina; só uma aula pode estar fixada."""
+    aula = aula_do_professor(request, aula_id)  # só o professor dono (404 para os demais)
+    with transaction.atomic():
+        if aula.sempre_ultima:
             aula.sempre_ultima = False
-            aula.save()
-            
-    return redirect('gerenciar_aulas', disciplina_id=aula.disciplina.id)
+            aula.save(update_fields=['sempre_ultima'])
+            messages.success(request, f"“{aula.titulo}” não está mais fixada como última aula.")
+        else:
+            aula.disciplina.aulas.exclude(pk=aula.pk).update(sempre_ultima=False)
+            aula.sempre_ultima = True
+            aula.save()  # o save() do modelo move a aula para o fim
+            messages.success(request, f"“{aula.titulo}” fixada como última aula da disciplina.")
+    return _voltar_para(request, redirect('gerenciar_aulas', disciplina_id=aula.disciplina.id))
 
 
 @login_required

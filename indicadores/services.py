@@ -18,13 +18,13 @@ def get_dashboard_indicadores():
     
     for prof in professores:
         total_turmas = Turma.objects.filter(
-            Q(disciplinas__professor=prof) | Q(instituicao__professor=prof)
+            Q(disciplinas__professor=prof) | Q(professor=prof)
         ).distinct().count()
         prof.total_turmas_impactadas = total_turmas
         
         total_alunos = Aluno.objects.filter(
             turmas__in=Turma.objects.filter(
-                Q(disciplinas__professor=prof) | Q(instituicao__professor=prof)
+                Q(disciplinas__professor=prof) | Q(professor=prof)
             )
         ).distinct().count()
         prof.total_alunos_impactados = total_alunos
@@ -51,7 +51,7 @@ def get_dashboard_data():
 def get_indicadores_professor(professor_user):
     # 1. Turmas vinculadas às disciplinas deste professor ou à instituição dele
     turmas_professor = Turma.objects.filter(
-        Q(disciplinas__professor=professor_user) | Q(instituicao__professor=professor_user)
+        Q(disciplinas__professor=professor_user) | Q(professor=professor_user)
     ).distinct()
 
     # 2. Alunos únicos vinculados a essas turmas

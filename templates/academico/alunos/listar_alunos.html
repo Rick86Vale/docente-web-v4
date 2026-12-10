@@ -16,7 +16,7 @@
         </div>
         <div>
             <span class="badge bg-light text-dark px-3 py-2 shadow-sm" style="font-size: 0.95rem; font-weight: 600; border-radius: 8px;">
-                Total: {{ alunos.count }} Aluno(s)
+                Total: {{ alunos|length }} Aluno(s)
             </span>
         </div>
     </div>
@@ -31,6 +31,7 @@
                         <th style="padding: 15px; color: #475569; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; width: 30%;">Nome do Aluno</th>
                         <th style="padding: 15px; color: #475569; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; width: 25%;">E-mail</th>
                         <th style="padding: 15px; color: #475569; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; width: 25%;">Turmas Matriculadas</th>
+                        <th style="padding: 15px; color: #475569; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; text-align: right;">Ações</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -39,8 +40,8 @@
                         <td style="padding: 15px; border-bottom: 1px solid #f1f5f9;">
                             <code class="text-primary bg-light px-2 py-1 rounded border fw-bold" style="font-size: 0.9rem;">{{ aluno.user.username }}</code>
                         </td>
-                        <td style="padding: 15px; border-bottom: 1px solid #f1f5f9; color: #1e293b; font-weight: 600;">
-                            {{ aluno.user.get_full_name|default:aluno.user.username }}
+                        <td style="padding: 15px; border-bottom: 1px solid #f1f5f9; font-weight: 600;">
+                            <a href="{% url 'detalhe_aluno' aluno.uuid %}" title="Ver dados do aluno" style="color: #1d4ed8; text-decoration: none; border-bottom: 1px dotted #93c5fd;">{{ aluno.user.get_full_name|default:aluno.user.username }}</a>
                         </td>
                         <td style="padding: 15px; border-bottom: 1px solid #f1f5f9; color: #64748b;">
                             {{ aluno.user.email|default:"Não informado" }}
@@ -56,10 +57,14 @@
                                 {% endfor %}
                             </div>
                         </td>
+                        <td style="padding: 15px; border-bottom: 1px solid #f1f5f9; text-align: right; white-space: nowrap;">
+                            <a href="{% url 'detalhe_aluno' aluno.uuid %}" style="display:inline-block; padding: 6px 12px; font-size: .8rem; font-weight: 600; border-radius: 6px; background: #e2e8f0; color: #334155; text-decoration: none;">Dados</a>
+                            <a href="{% url 'excluir_aluno' aluno.uuid %}" style="display:inline-block; padding: 6px 12px; font-size: .8rem; font-weight: 600; border-radius: 6px; background: #fff; color: #b91c1c; border: 1px solid #fecaca; text-decoration: none;">Excluir</a>
+                        </td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="4" class="text-center py-5 text-muted">
+                        <td colspan="5" class="text-center py-5 text-muted">
                             <i class="fas fa-users-slash fa-2x mb-3 text-secondary opacity-50 d-block"></i>
                             Nenhum aluno cadastrado no sistema.
                         </td>

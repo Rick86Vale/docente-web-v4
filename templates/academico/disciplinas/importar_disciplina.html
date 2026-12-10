@@ -14,16 +14,6 @@
         </a>
     </div>
 
-    <!-- Exibição de mensagens de erro ou sucesso, caso haja -->
-    {% if messages %}
-        <div style="margin-bottom: 20px;">
-            {% for message in messages %}
-                <div class="alert {% if message.tags %}alert-{{ message.tags }}{% else %}alert-info{% endif %}" style="padding: 10px 15px; border-radius: 6px; font-size: 0.9rem;">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        </div>
-    {% endif %}
 
     <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
@@ -34,7 +24,7 @@
                 Arquivo de Backup (JSON ou Pacote ZIP):
             </label>
             <input type="file" name="arquivo_json" accept=".json,.zip" required class="form-control" style="padding: 8px; border: 1px solid #cbd5e0; border-radius: 6px; width: 100%; box-sizing: border-box; background: #fdfdfd;">
-            <small style="color: #666; display: block; margin-top: 5px;">Selecione um arquivo `.json` individual ou um pacote compactado `.zip` completo contendo dados e imagens.</small>
+            <small style="color: #666; display: block; margin-top: 5px;">Use o pacote <strong>.zip</strong> baixado em “Exportar Disciplina” (traz aulas, imagens, vídeos, PDFs e links) ou um arquivo <strong>.json</strong> exportado pelo sistema. A disciplina é criada como uma nova cópia, em seu nome.</small>
         </div>
 
         <!-- Atribuir à Área de Conhecimento -->

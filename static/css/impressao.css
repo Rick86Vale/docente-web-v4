@@ -1,0 +1,255 @@
+/* static/css/impressao.css
+   Estilo editorial de impressão (apostila completa e capítulo avulso).
+   Usado com static/css/codigo.css. Os templates ficam em templates/academico/impressao/.
+   Cabeçalho e rodapé de cada página são definidos em @page no <head> do template
+   (precisam do título de cada capítulo). */
+
+:root {
+    --verde: #1f7a35;
+    --verde-escuro: #155d27;
+    --verde-claro: #d7ecd9;
+    --vermelho: #c8202a;
+    --tinta: #1c1f1d;
+    --texto: #2b2f2c;
+    --suave: #6b716c;
+    --fio: #dcdfdb;
+    --creme: #f6f4ee;
+    --codigo-fundo: #f4f2ec;
+    --sans: "Inter", "Helvetica Neue", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+    --mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, "Liberation Mono", monospace;
+    --serifa: Georgia, "Iowan Old Style", "Times New Roman", serif;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body.impressao {
+    margin: 0;
+    background: #d9dcd8;
+    color: var(--texto);
+    font-family: var(--sans);
+    font-size: 10.5pt;
+    line-height: 1.5;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+/* ---------- Barra de ações (só na tela) ---------- */
+.barra {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between;
+    padding: 10px 16px; background: #14201a; color: #fff; font-size: 13px;
+}
+.barra .grupo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.barra a, .barra button, .barra select {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px;
+    border: 1px solid rgba(255, 255, 255, .25); border-radius: 8px; background: transparent; color: #fff;
+    font: inherit; text-decoration: none; cursor: pointer;
+}
+.barra select option { color: #111; }
+.barra .principal { background: #fff; color: #14201a; border-color: #fff; font-weight: 600; }
+.barra .info { color: #b7c4bb; font-size: 12px; }
+
+/* ---------- Folhas (pré-visualização na tela) ---------- */
+.folha {
+    width: min(210mm, 100%);
+    margin: 22px auto;
+    padding: 20mm 18mm;
+    background: #fff;
+    box-shadow: 0 2px 14px rgba(0, 0, 0, .12);
+}
+
+/* Marcador ■■□● usado na capa, no sumário e na abertura dos capítulos */
+.marca { display: inline-flex; gap: 4px; align-items: center; }
+.marca i { display: block; width: 11px; height: 11px; border-radius: 2px; background: var(--verde); }
+.marca i:nth-child(1) { background: var(--verde-escuro); }
+.marca i:nth-child(3) { background: var(--verde-claro); }
+.marca i:nth-child(4) { background: var(--vermelho); border-radius: 50%; }
+
+/* ---------- Capa ---------- */
+.capa {
+    position: relative;
+    display: flex; flex-direction: column;
+    min-height: 297mm;
+    padding: 18mm 18mm 16mm 30mm;
+    background: var(--creme);
+    overflow: hidden;
+}
+.capa::before {               /* faixa lateral */
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 9mm; background: var(--verde);
+}
+.capa::after {                /* detalhe vermelho no alto da faixa */
+    content: ""; position: absolute; left: 0; top: 16mm; width: 9mm; height: 9mm; background: var(--vermelho);
+}
+.capa-topo { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; }
+.capa-selo { display: flex; flex-direction: column; gap: 8px; }
+.capa-selo .marca i { width: 14px; height: 14px; }
+.capa-selo strong { max-width: 70mm; color: var(--tinta); font-size: 10pt; line-height: 1.25; text-transform: uppercase; letter-spacing: .02em; }
+.capa-ident { margin: 0; color: var(--tinta); font-family: var(--mono); font-size: 8pt; line-height: 1.7; text-align: right; }
+.capa-ident b { font-weight: 700; }
+.capa-miolo { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding: 30mm 0 14mm; }
+.capa h1 {
+    margin: 0; color: var(--tinta);
+    font-size: 38pt; font-weight: 800; line-height: 1.04; letter-spacing: -.025em;
+    overflow-wrap: anywhere;
+}
+.capa-sub { margin: 6px 0 0; color: var(--verde); font-family: var(--serifa); font-size: 30pt; font-style: italic; line-height: 1.1; }
+.capa-tema { display: flex; gap: 12px; align-items: flex-start; margin-top: 12mm; color: var(--texto); font-size: 11pt; }
+.capa-tema .marca { flex: 0 0 auto; margin-top: 5px; }
+.capa-tema .marca i:nth-child(3) { display: none; }
+.capa-tema p { margin: 0; max-width: 135mm; }
+.capa-dados {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(38mm, 1fr)); gap: 10px 18px;
+    margin: 0; padding-top: 6mm; border-top: 1.5px solid #9aa19c;
+}
+.capa-dados div { min-width: 0; }
+.capa-dados dt { margin-bottom: 4px; color: var(--suave); font-family: var(--mono); font-size: 7pt; letter-spacing: .14em; text-transform: uppercase; }
+.capa-dados dd { margin: 0; color: var(--tinta); font-size: 9pt; line-height: 1.35; overflow-wrap: anywhere; }
+
+/* ---------- Sumário ---------- */
+.abertura .marca { margin-bottom: 12mm; }
+.abertura h1, .sumario-titulo {
+    margin: 0; color: var(--tinta);
+    font-size: 26pt; font-weight: 800; line-height: 1.12; letter-spacing: -.02em; overflow-wrap: anywhere;
+}
+.abertura .traco { display: block; width: 16mm; height: 2.5px; margin: 8mm 0 9mm; background: var(--verde); }
+.sumario { margin: 0; padding: 0; list-style: none; }
+.sumario > li { margin: 0 0 4.5mm; break-inside: avoid; }
+.sumario a { color: inherit; text-decoration: none; }
+.sumario .cap { display: flex; align-items: baseline; gap: 6px; color: var(--tinta); font-weight: 700; font-size: 11pt; }
+.sumario .cap .t { overflow-wrap: anywhere; }
+.sumario .cap .pontos { flex: 1; min-width: 8mm; border-bottom: 1.5px dotted #b9beba; transform: translateY(-3px); }
+.sumario .cap .n { color: var(--verde); font-family: var(--mono); font-size: 9.5pt; font-weight: 500; white-space: nowrap; }
+.sumario .cap .rasc { color: #b45309; font-family: var(--mono); font-size: 7.5pt; font-weight: 500; text-transform: uppercase; }
+.sumario ul { margin: 1.5mm 0 0; padding: 0 0 0 6mm; list-style: none; }
+.sumario ul li { color: var(--suave); font-size: 9.5pt; line-height: 1.55; overflow-wrap: anywhere; }
+
+/* ---------- Capítulo ---------- */
+.rotulo-cap { display: block; margin: -6mm 0 2mm; color: var(--verde); font-family: var(--mono); font-size: 8.5pt; letter-spacing: .12em; text-transform: uppercase; }
+.vazio { color: var(--suave); font-style: italic; }
+
+.conteudo { font-size: 10.5pt; line-height: 1.55; overflow-wrap: break-word; }
+.conteudo > :first-child { margin-top: 0; }
+.conteudo p { margin: 0 0 2.6mm; text-align: justify; hyphens: auto; orphans: 3; widows: 3; }
+.conteudo strong { color: var(--tinta); }
+.conteudo a { color: var(--verde-escuro); text-decoration: underline; text-decoration-thickness: .5px; }
+
+.conteudo h1, .conteudo h2, .conteudo h3, .conteudo h4 {
+    color: var(--tinta); line-height: 1.25;
+    break-after: avoid; page-break-after: avoid; break-inside: avoid;
+}
+/* Tópicos (nível mais alto do conteúdo): quadrado verde à esquerda, como na apostila de referência */
+.conteudo h1, .conteudo h2 {
+    position: relative; margin: 7mm 0 2.5mm; padding-left: 5.5mm;
+    color: var(--verde-escuro); font-size: 14pt; font-weight: 700;
+}
+.conteudo h1::before, .conteudo h2::before {
+    content: ""; position: absolute; left: 0; top: .42em; width: 2.6mm; height: 2.6mm; background: var(--verde);
+}
+.conteudo h1 { font-size: 15pt; }
+.conteudo h3 { margin: 5mm 0 2mm; font-size: 11.5pt; font-weight: 700; }
+.conteudo h4 { margin: 4mm 0 1.5mm; color: var(--suave); font-size: 10pt; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+
+.conteudo ul, .conteudo ol { margin: 0 0 3mm; padding-left: 6.5mm; }
+.conteudo ul { list-style: none; }
+.conteudo ul > li { position: relative; }
+.conteudo ul > li::before { content: "·"; position: absolute; left: -4mm; color: var(--tinta); font-weight: 700; }
+.conteudo li { margin-bottom: 1mm; }
+.conteudo li > p { margin-bottom: 1mm; text-align: left; }
+.conteudo ol > li::marker { color: var(--tinta); font-weight: 600; }
+
+.conteudo hr { margin: 6mm 0; border: 0; border-top: 1px solid var(--fio); }
+.conteudo img { display: block; max-width: 100%; height: auto; margin: 4mm auto; break-inside: avoid; }
+.conteudo iframe, .conteudo video { display: block; max-width: 100%; margin: 4mm auto; }
+
+/* Código em linha */
+.conteudo :not(pre) > code {
+    padding: .05em .3em; border: 0; border-radius: 3px; background: #efede6; color: var(--tinta);
+    font-family: var(--mono); font-size: .86em;
+}
+
+/* Tabelas: fios horizontais, sem grades verticais */
+.conteudo table { width: 100%; margin: 4mm 0; border-collapse: collapse; font-size: 9.5pt; break-inside: auto; }
+.conteudo thead th { border-bottom: 1.5px solid var(--tinta); font-weight: 700; color: var(--tinta); text-align: left; }
+.conteudo th, .conteudo td { padding: 1.6mm 2.4mm 1.6mm 0; border: 0; border-bottom: 1px solid var(--fio); vertical-align: top; text-align: left; }
+.conteudo tr { break-inside: avoid; }
+
+/* Quadros de destaque: barra lateral, fundo levemente tingido, texto escuro */
+.conteudo .callout, .conteudo blockquote {
+    margin: 4mm 0; padding: 3mm 4mm; border: 0; border-left: 3px solid var(--verde);
+    border-radius: 2px; background: #eef5ef; color: var(--texto); font-size: 10pt; text-align: left;
+    break-inside: avoid;
+}
+.conteudo blockquote { border-left-color: #8a918c; background: #f2f3f1; font-style: normal; }
+.conteudo .callout p, .conteudo blockquote p { margin: 0 0 1.5mm; text-align: left; }
+.conteudo .callout p:last-child, .conteudo blockquote p:last-child { margin-bottom: 0; }
+.conteudo .callout > strong:first-child,
+.conteudo .callout > p:first-child > strong:first-child {
+    color: inherit; font-family: var(--mono); font-size: 7.5pt; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+}
+.conteudo .callout-info    { border-left-color: #2f6fa8; background: #eef4fa; }
+.conteudo .callout-success { border-left-color: var(--verde); background: #eef5ef; }
+.conteudo .callout-warning { border-left-color: #d9822b; background: #fdf4ea; }
+.conteudo .callout-danger  { border-left-color: var(--vermelho); background: #fcefef; }
+.conteudo .callout-info > strong:first-child, .conteudo .callout-info > p:first-child > strong:first-child { color: #2f6fa8; }
+.conteudo .callout-success > strong:first-child, .conteudo .callout-success > p:first-child > strong:first-child { color: var(--verde-escuro); }
+.conteudo .callout-warning > strong:first-child, .conteudo .callout-warning > p:first-child > strong:first-child { color: #b5651d; }
+.conteudo .callout-danger > strong:first-child, .conteudo .callout-danger > p:first-child > strong:first-child { color: var(--vermelho); }
+
+/* Blocos de código: fundo creme e barra verde; números de linha mantidos (codigo.css) */
+.conteudo .codehilite {
+    --code-bg: var(--codigo-fundo);
+    --code-borda: #e3dfd5;
+    --code-num: #a39e93;
+    margin: 4mm 0;
+    border: 0;
+    border-left: 3px solid var(--verde);
+    border-radius: 2px;
+    background: var(--codigo-fundo);
+}
+.conteudo .codehilite pre { padding: 3mm 3.5mm 3mm 0; font-family: var(--mono); font-size: 8.6pt; line-height: 1.6; }
+
+/* ---------- Tela pequena ---------- */
+@media (max-width: 640px) {
+    .folha { margin: 0 0 10px; padding: 22px 16px; box-shadow: none; }
+    .capa { min-height: 90vh; padding: 22px 16px 22px 32px; }
+    .capa::before { width: 14px; }
+    .capa::after { top: 22px; width: 14px; height: 14px; }
+    .capa h1 { font-size: 28pt; }
+    .capa-sub { font-size: 22pt; }
+    .capa-topo { flex-direction: column; }
+    .capa-ident { text-align: left; }
+    .conteudo p { text-align: left; hyphens: manual; }
+}
+
+/* ---------- Impressão ---------- */
+@media print {
+    body.impressao { background: #fff; }
+    .barra, .so-tela { display: none !important; }
+    .folha { width: auto; margin: 0; padding: 0; box-shadow: none; }
+    .capa { height: 297mm; min-height: 0; padding: 18mm 18mm 16mm 30mm; }
+    .conteudo .codehilite { background: var(--codigo-fundo) !important; border-left: 3px solid var(--verde) !important; border-radius: 2px !important; }
+    .conteudo .codehilite pre { padding: 3mm 3.5mm 3mm 0 !important; font-size: 8.4pt !important; line-height: 1.5 !important; }
+    .conteudo .codehilite .linenos { border-right-color: #e3dfd5 !important; color: #a39e93 !important; }
+    .conteudo a { color: inherit; }
+    .conteudo iframe, .conteudo video { display: none; }       /* vídeo não imprime */
+    .sumario a { color: inherit; }
+}
+
+/* ---------- Modos de impressão (capítulo avulso e apostila) ---------- */
+/* Duas colunas: corpo do capítulo em duas colunas, abertura ocupando a largura toda */
+body.modo-colunas .conteudo { column-count: 2; column-gap: 7mm; column-rule: 1px solid var(--fio); font-size: 9pt; }
+body.modo-colunas .conteudo p { text-align: left; hyphens: auto; }
+body.modo-colunas .conteudo h1, body.modo-colunas .conteudo h2 { font-size: 11.5pt; margin-top: 4mm; }
+body.modo-colunas .conteudo .codehilite { --code-gutter: 2.9em; }
+body.modo-colunas .conteudo .codehilite pre { font-size: 7.4pt !important; }
+body.modo-colunas .conteudo img { margin: 2.5mm auto; }
+
+/* Acessibilidade: letras grandes e espaçamento generoso */
+body.modo-acessibilidade .conteudo { font-size: 16pt; line-height: 1.6; }
+body.modo-acessibilidade .conteudo p { text-align: left; hyphens: manual; }
+body.modo-acessibilidade .conteudo h1, body.modo-acessibilidade .conteudo h2 { font-size: 20pt; }
+body.modo-acessibilidade .conteudo h3 { font-size: 17pt; }
+body.modo-acessibilidade .conteudo .callout, body.modo-acessibilidade .conteudo blockquote,
+body.modo-acessibilidade .conteudo table { font-size: 14pt; }
+body.modo-acessibilidade .conteudo .codehilite pre { font-size: 12.5pt !important; }
+body.modo-acessibilidade .abertura h1 { font-size: 30pt; }

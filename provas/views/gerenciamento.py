@@ -157,9 +157,9 @@ def imprimir_gabarito(request, prova_pk):
 # ==========================================
 @login_required
 @user_passes_test(eh_professor)
-def folha_resposta_generica(request, pk):
+def folha_resposta_generica(request, prova_pk):
     """Exibe a folha de respostas genérica para preenchimento manual ou OCR."""
-    prova_mestra = get_object_or_404(ProvaMestra, pk=pk, criador=request.user)
+    prova_mestra = get_object_or_404(ProvaMestra, pk=prova_pk, criador=request.user)
     versoes = prova_mestra.versoes.all().order_by('nome_versao')
     primeira_versao = versoes.first()
     itens = primeira_versao.itens.select_related('questao') if primeira_versao else []

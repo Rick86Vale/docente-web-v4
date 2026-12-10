@@ -45,20 +45,21 @@
         </div>
     </div>
 
-    {% for inst in instituicoes %}
+    {% regroup turmas by instituicao_nome as grupos %}
+    {% for grupo in grupos %}
         <section style="margin-bottom: 40px;">
             <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
                 <span style="font-size: 1.5em;">🏢</span>
-                <h2 style="margin: 0; color: #34495e;">{{ inst.nome }}</h2>
+                <h2 style="margin: 0; color: #34495e;">{{ grupo.grouper|default:"Sem instituição" }}</h2>
             </div>
 
             <!-- Turmas em cascata (uma abaixo da outra) -->
             <div style="display: flex; flex-direction: column; gap: 20px;">
-                {% for turma in inst.turmas.all %}
+                {% for turma in grupo.list %}
                 <div style="background: #ffffff; border: 1px solid #e1e8ed; border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px;">
                         <h3 style="margin: 0; color: #2c3e50;">🎓 {{ turma.nome }}</h3>
-                        <a href="{% url 'listar_alunos_turma' turma.pk %}" style="font-size: 0.85em; background: #eef6ff; color: #007bff; padding: 5px 10px; border-radius: 6px; text-decoration: none; font-weight: 600;">
+                        <a href="{% url 'listar_alunos_turma' turma.uuid %}" style="font-size: 0.85em; background: #eef6ff; color: #007bff; padding: 5px 10px; border-radius: 6px; text-decoration: none; font-weight: 600;">
                             {{ turma.alunos_na_turma.count }} Alunos
                         </a>
                     </div>
@@ -68,7 +69,7 @@
                         <div style="display: flex; flex-direction: column; gap: 10px;">
                             {% for disc in turma.disciplinas.all %}
                             <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #f8f9fa; border: 1px solid #eef0f2; border-radius: 8px;">
-                                <a href="{% url 'detalhes_disciplina' disc.pk %}" style="text-decoration: none; color: #2c3e50; font-weight: 500;">
+                                <a href="{% url 'detalhes_disciplina' disc.uuid %}" style="text-decoration: none; color: #2c3e50; font-weight: 500;">
                                     {{ disc.nome }}
                                 </a>
                                 {% with aulas=disc.aulas.all %}
@@ -85,13 +86,13 @@
                     </div>
                 </div>
                 {% empty %}
-                <p>Nenhuma turma cadastrada nesta instituição.</p>
+                <p>Nenhuma turma.</p>
                 {% endfor %}
             </div>
         </section>
     {% empty %}
         <div style="text-align: center; padding: 40px; background: #f8f9fa; border-radius: 12px;">
-            <p>Você ainda não tem instituições cadastradas.</p>
+            <p>Você ainda não tem turmas. <a href="{% url 'criar_turma' %}">Criar a primeira turma</a> (a instituição é informada no próprio cadastro).</p>
         </div>
     {% endfor %}
 </div>

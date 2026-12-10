@@ -1,0 +1,167 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Início · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/home.css' %}">{% endblock %}
+
+{% block content %}
+<div class="home aluno">
+
+  {# ---------- Boas-vindas ---------- #}
+  <section class="home-hero">
+    <span class="selo">Área do aluno</span>
+    <h1>Olá, {{ user.first_name|default:user.username }}!</h1>
+    {% if turmas %}
+      <p>Aqui estão as disciplinas que seus professores liberaram para as suas turmas, os questionários que estão esperando por você e os avisos mais recentes.</p>
+      <div class="atalhos">
+        <a class="botao principal" href="{% url 'ver_disciplinas_aluno' %}"><i class="fas fa-book-open"></i> Minhas disciplinas</a>
+        <a class="botao" href="{% url 'listar_questionarios_aluno' %}"><i class="fas fa-list-check"></i> Meus questionários</a>
+        <a class="botao" href="{% url 'listar_turmas_aluno' %}"><i class="fas fa-bullhorn"></i> Mural de avisos</a>
+      </div>
+    {% else %}
+      <p>Para começar, entre na sua turma com o <strong>código de convite</strong> que o professor passou (3 letras ou números). Depois disso, as disciplinas da turma aparecem aqui.</p>
+      <form class="entrar-turma" method="post" action="{% url 'matricular_aluno_manual' %}">
+        {% csrf_token %}
+        <label for="turma_codigo" class="visually-hidden" style="position:absolute;left:-9999px">Código da turma</label>
+        <input id="turma_codigo" name="turma_codigo" maxlength="3" placeholder="Ex.: A7K" autocomplete="off" required>
+        <button class="botao principal" type="submit"><i class="fas fa-right-to-bracket"></i> Entrar na turma</button>
+      </form>
+    {% endif %}
+  </section>
+
+  {% if turmas %}
+  {# ---------- Números ---------- #}
+  <div class="home-numeros">
+    <a class="home-numero" href="{% url 'ver_disciplinas_aluno' %}">
+      <div class="rotulo">Disciplinas</div><div class="valor">{{ resumo.disciplinas }}</div>
+      <div class="detalhe">em {{ resumo.turmas }} turma{{ resumo.turmas|pluralize }}</div></a>
+    <div class="home-numero">
+      <div class="rotulo">Aulas estudadas</div><div class="valor">{{ resumo.aulas_lidas }}<small style="font-size:1rem;color:var(--suave)">/{{ resumo.aulas_publicadas }}</small></div>
+      <div class="barra" style="margin-top:6px"><span style="width:{{ resumo.progresso }}%"></span></div></div>
+    <a class="home-numero" href="{% url 'listar_questionarios_aluno' %}">
+      <div class="rotulo">Questionários pendentes</div>
+      <div class="valor" {% if resumo.pendentes %}style="color:var(--alerta)"{% endif %}>{{ resumo.pendentes }}</div>
+      <div class="detalhe">{{ resumo.concluidos }} concluído{{ resumo.concluidos|pluralize }}</div></a>
+  </div>
+
+  <div class="home-colunas home-secao">
+    {# ---------- Disciplinas com progresso ---------- #}
+    <section class="home-cartao">
+      <div class="home-secao" style="margin-bottom:0">
+        <div class="titulo"><h2>Continue estudando</h2><a href="{% url 'ver_disciplinas_aluno' %}">Ver todas</a></div>
+        {% if disciplinas %}
+        <ul class="lista">
+          {% for d in disciplinas %}
+          <li><div class="linha1"><a href="{% url 'detalhes_disciplina' d.uuid %}">{{ d.nome }}</a>
+              <span class="meta">{{ d.n_lidas }}/{{ d.n_publicadas }} aula{{ d.n_publicadas|pluralize }}</span></div>
+              <div class="meta">Prof. {{ d.professor.get_full_name|default:d.professor.username }}</div>
+              <div class="barra {% if d.progresso == 100 %}ok{% endif %}"><span style="width:{{ d.progresso }}%"></span></div></li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="vazio">Sua turma ainda não tem disciplinas liberadas. Assim que o professor vincular uma disciplina à turma, ela aparece aqui.</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <div style="display:flex;flex-direction:column;gap:20px">
+      {# ---------- Questionários abertos ---------- #}
+      <section class="home-cartao">
+        <div class="home-secao" style="margin-bottom:0">
+          <div class="titulo"><h2>Para responder</h2><a href="{% url 'listar_questionarios_aluno' %}">Todos</a></div>
+          {% if pendentes %}
+          <ul class="lista">
+            {% for q in pendentes %}
+            <li><div class="linha1"><a href="{% url 'responder_questionario' q.uuid %}">{{ q.titulo }}</a><span class="etiqueta aberto">Aberto</span></div>
+                <div class="meta">{% if q.disciplina %}{{ q.disciplina.nome }} · {% endif %}até {{ q.data_fim|date:"d/m \à\s H:i" }}</div></li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="vazio">Nenhum questionário aberto agora. 🎉</p>
+          {% endif %}
+        </div>
+      </section>
+
+      {# ---------- Avisos e eventos ---------- #}
+      <section class="home-cartao">
+        <div class="home-secao" style="margin-bottom:0">
+          <div class="titulo"><h2>Avisos e agenda</h2><a href="{% url 'listar_turmas_aluno' %}">Mural</a></div>
+          {% if avisos or eventos %}
+          <ul class="lista">
+            {% for a in avisos %}
+            <li><div class="linha1"><a href="{% url 'listar_avisos' a.turma.uuid %}">{{ a.titulo }}</a>
+                {% if a.prioridade == 'ALTA' %}<span class="etiqueta urgente">Urgente</span>{% endif %}</div>
+                <div class="meta">{{ a.turma.nome }} · {{ a.data_criacao|date:"d/m/Y" }}</div></li>
+            {% endfor %}
+            {% for e in eventos %}
+            <li><div class="linha1"><a href="{% url 'listar_avisos' e.turma.uuid %}"><i class="far fa-calendar"></i> {{ e.titulo }}</a>
+                <span class="meta">{{ e.data|date:"d/m" }}</span></div>
+                <div class="meta">{{ e.turma.nome }}</div></li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="vazio">Nenhum aviso ou evento por enquanto.</p>
+          {% endif %}
+        </div>
+      </section>
+    </div>
+  </div>
+  {% endif %}
+
+  {# ---------- Funcionalidades para o aluno ---------- #}
+  <section class="home-secao">
+    <div class="titulo"><h2>Como estudar no Docente Web</h2><p>O que você encontra em cada disciplina liberada para a sua turma.</p></div>
+    <div class="funcionalidades">
+      <article class="funcionalidade">
+        <div class="icone"><i class="fas fa-book-open"></i></div>
+        <h3>Aulas da disciplina</h3>
+        <p>Leia as aulas na ordem proposta pelo professor e marque cada uma como lida para acompanhar seu progresso.</p>
+        <div class="links"><a href="{% url 'ver_disciplinas_aluno' %}">Minhas disciplinas</a></div>
+      </article>
+      <article class="funcionalidade">
+        <div class="icone"><i class="fas fa-photo-film"></i></div>
+        <h3>Vídeos, PDFs e links</h3>
+        <p>Cada aula pode trazer materiais extras indicados pelo professor para aprofundar o conteúdo.</p>
+      </article>
+      <article class="funcionalidade">
+        <div class="icone"><i class="fas fa-bolt"></i></div>
+        <h3>Quiz da aula</h3>
+        <p>Teste o que acabou de estudar com perguntas rápidas no fim da aula e veja na hora o que acertou.</p>
+      </article>
+      <article class="funcionalidade">
+        <div class="icone"><i class="fas fa-list-check"></i></div>
+        <h3>Questionários avaliativos</h3>
+        <p>Responda dentro do prazo, em sala ou em casa. Quando o professor liberar, revise suas respostas com o gabarito.</p>
+        <div class="links"><a href="{% url 'listar_questionarios_aluno' %}">Meus questionários</a></div>
+      </article>
+      <article class="funcionalidade">
+        <div class="icone"><i class="fas fa-bullhorn"></i></div>
+        <h3>Mural da turma</h3>
+        <p>Avisos do professor (os urgentes ficam destacados) e as datas importantes da sua turma.</p>
+        <div class="links"><a href="{% url 'listar_turmas_aluno' %}">Mural de avisos</a></div>
+      </article>
+      {% if tem_tutoriais %}
+      <article class="funcionalidade">
+        <div class="icone"><i class="fas fa-graduation-cap"></i></div>
+        <h3>Tutoriais</h3>
+        <p>Guias passo a passo preparados pelos professores.</p>
+        <div class="links"><a href="{% url 'listar_tutoriais' %}">Ver tutoriais</a></div>
+      </article>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if turmas %}
+  <section class="home-cartao home-secao">
+    <div class="titulo" style="border:none;padding:0;margin-bottom:4px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <h2 style="font-size:1rem">Entrar em outra turma</h2>
+      <span class="meta" style="color:var(--suave);font-size:.85rem">Você está em: {% for t in turmas %}{{ t.nome }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+    </div>
+    <form class="entrar-turma" method="post" action="{% url 'matricular_aluno_manual' %}">
+      {% csrf_token %}
+      <input name="turma_codigo" maxlength="3" placeholder="Código" autocomplete="off" required aria-label="Código da turma">
+      <button class="botao" type="submit">Entrar</button>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

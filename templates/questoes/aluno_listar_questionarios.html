@@ -55,9 +55,9 @@
                                                 Nota: {{ q.tentativa_aluno.nota_obtida|floatformat:1 }} / 10.0 pts
                                             </span>
                                         </div>
-                                        <a href="{% url 'revisar_questionario' q.pk %}" class="btn btn-sm btn-outline-primary w-100">Ver Revisão</a>
+                                        <a href="{% url 'revisar_questionario' q.uuid %}" class="btn btn-sm btn-outline-primary w-100">Ver Revisão</a>
                                     {% else %}
-                                        <a href="{% url 'responder_questionario' q.pk %}" class="btn btn-primary">Responder Agora</a>
+                                        <a href="{% url 'responder_questionario' q.uuid %}" class="btn btn-primary">Responder Agora</a>
                                     {% endif %}
                                 </div>
                             </div>

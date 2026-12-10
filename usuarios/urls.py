@@ -24,12 +24,12 @@ urlpatterns = [
     path('logout/', auth_views.LogoutView.as_view(next_page='login'), name='logout'),
     
     # Dashboards
-    path('dashboard/', views.dashboard_aluno, name='dashboard'), # Rota aluno
-    path('dashboard-professor/', views.dashboard_professor, name='dashboard_professor'), # Rota professor
+    path('painel/', views.dashboard_aluno, name='dashboard'), # Rota aluno
+    path('painel-professor/', views.dashboard_professor, name='dashboard_professor'), # Rota professor
 
     # Backup do Professor
-    path('professor/backup/', exportar_backup_professor, name='exportar_backup_professor'),
-    path('professor/importar-backup/', importar_backup_professor, name='importar_backup_professor'),
+    path('backup/exportar/', exportar_backup_professor, name='exportar_backup_professor'),
+    path('backup/importar/', importar_backup_professor, name='importar_backup_professor'),
 
     #Usuários
     path('', include('django.contrib.auth.urls')), 

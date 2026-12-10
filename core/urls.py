@@ -3,23 +3,33 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
-from django.shortcuts import redirect
+from django.views.generic import RedirectView
+
+from core.conversores import registrar as registrar_conversores
+
+# <turma:pk>, <disciplina:pk>, <aula:...> etc.: a URL mostra o UUID, a view recebe o ID interno
+registrar_conversores()
 
 urlpatterns = [
     # ==========================================
     # SEÇÃO 1: ADMINISTRAÇÃO E RAIZ
     # ==========================================
     path('admin/', admin.site.urls),
-    path('', lambda request: redirect('login'), name='home'),
 
     # ==========================================
     # SEÇÃO 2: MÓDULOS DO SISTEMA
     # ==========================================
-    path('usuarios/', include('usuarios.urls')),
-    path('academico/', include('academico.urls')),
+    # Conta do usuário: login, cadastro, painéis, perfil, senha
+    path('conta/', include('usuarios.urls')),
     path('indicadores/', include('indicadores.urls')),
     path('questoes/', include('questoes.urls')),
     path('provas/', include('provas.urls')),
+    # Área principal na raiz: /turmas/, /disciplinas/, /aulas/, /alunos/, ... ('' = início)
+    path('', include('academico.urls')),
+
+    # Endereços antigos mais usados (favoritos): redirecionam para os novos
+    path('academico/', RedirectView.as_view(pattern_name='index', permanent=True)),
+    path('usuarios/login/', RedirectView.as_view(pattern_name='login', permanent=True, query_string=True)),
 ]
 
 # ==========================================

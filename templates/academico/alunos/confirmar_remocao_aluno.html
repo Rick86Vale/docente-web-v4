@@ -1,0 +1,35 @@
+<!-- Path: templates/academico/alunos/confirmar_remocao_aluno.html -->
+{% extends 'base.html' %}
+
+{% block content %}
+<div style="max-width: 520px; margin: 50px auto; padding: 0 15px;">
+  <div style="background: #fff; padding: 28px; border-radius: 12px; border: 1px solid #fecaca; box-shadow: 0 4px 12px rgba(0,0,0,.05);">
+    <h2 style="color: #b91c1c; margin: 0 0 14px; font-size: 1.4rem;">Remover aluno da turma</h2>
+
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; margin-bottom: 16px;">
+      <div style="font-weight: 700; color: #0f172a;">{{ aluno.user.get_full_name|default:aluno.user.username }}</div>
+      <div style="font-family: monospace; color: #1d4ed8;">{{ aluno.user.username }}</div>
+      <div style="color: #64748b; font-size: .9rem; margin-top: 4px;">Turma: <strong>{{ turma.nome }}</strong> ({{ turma.ano }})</div>
+    </div>
+
+    <p style="color: #475569; font-size: .92rem; line-height: 1.5;">
+      O aluno deixa de ver as disciplinas e os questionários desta turma.
+      A <strong>conta dele não é apagada</strong>{% if outras_turmas %} e ele continua em: {% for t in outras_turmas %}<strong>{{ t.nome }}</strong>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}.
+      Você pode incluí-lo de novo depois pela matrícula.
+    </p>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <label for="{{ form.senha.id_for_label }}" style="display: block; font-weight: 600; margin: 16px 0 6px; color: #334155;">Digite a sua senha para confirmar</label>
+      {{ form.senha }}
+      {% for erro in form.senha.errors %}<div style="color: #b91c1c; font-size: .88rem; margin-top: 6px;">{{ erro }}</div>{% endfor %}
+
+      <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap;">
+        <a href="{% url 'listar_alunos_turma' turma.uuid %}" style="text-decoration: none; padding: 10px 16px; background: #e2e8f0; color: #334155; border-radius: 6px; font-weight: 600;">Cancelar</a>
+        <button type="submit" style="padding: 10px 16px; background: #b91c1c; color: #fff; border: 0; border-radius: 6px; cursor: pointer; font-weight: 600;">Remover da turma</button>
+      </div>
+    </form>
+  </div>
+</div>
+<style>#{{ form.senha.id_for_label }} { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1rem; }</style>
+{% endblock %}

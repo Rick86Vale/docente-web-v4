@@ -72,6 +72,7 @@
 
     <form method="post">
             {% csrf_token %}
+            {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
             
             {% for field in form %}
                 {% if field.name == 'disciplinas' %}
@@ -92,9 +93,16 @@
                     <div class="form-group">
                         {{ field.label_tag }}
                         {{ field }}
+                        {% if field.help_text %}<small style="color: #718096; display: block; margin-top: 6px;">{{ field.help_text }}</small>{% endif %}
+                        {% if field.errors %}<small style="color: #c53030; display: block; margin-top: 6px;">{{ field.errors|join:" " }}</small>{% endif %}
                     </div>
                 {% endif %}
             {% endfor %}
+
+            {# Sugestões para o campo Instituição (nomes já usados pelo professor) #}
+            <datalist id="instituicoes-sugeridas">
+                {% for nome in form.sugestoes_instituicao %}<option value="{{ nome }}">{% endfor %}
+            </datalist>
 
             <div class="btn-group">
                 <button type="submit" class="btn-save">Salvar Turma</button>

@@ -2,6 +2,7 @@
 import datetime
 import random
 import string
+import uuid
 from django.db import models
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -16,6 +17,8 @@ User = get_user_model()
 # ==========================================
 
 class Questao(models.Model):
+    # Identificador público usado nas URLs (evita expor o ID sequencial)
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, verbose_name="Identificador público")
     TIPO_CHOICES = [
         ('MULTIPLA_ESCOLHA', 'Múltipla Escolha'),
         ('CERTO_ERRADO', 'Certo ou Errado'),
@@ -148,6 +151,8 @@ class Alternativa(models.Model):
 # ==========================================
 
 class Questionario(models.Model):
+    # Identificador público usado nas URLs (evita expor o ID sequencial)
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, verbose_name="Identificador público")
     titulo = models.CharField(max_length=200)
     disciplina = models.ForeignKey('academico.Disciplina', on_delete=models.CASCADE, null=True, blank=True)
     
@@ -227,6 +232,8 @@ class ExcecaoAlunoQuestionario(models.Model):
 # ==========================================
 
 class QuizCapitulo(models.Model):
+    # Identificador público usado nas URLs (evita expor o ID sequencial)
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, verbose_name="Identificador público")
     titulo = models.CharField(max_length=200, verbose_name="Título do Quiz")
     # Vínculo alterado de Disciplina para Aula
     aula = models.ForeignKey('academico.Aula', on_delete=models.CASCADE, related_name='quizzes', null=True, blank=True)

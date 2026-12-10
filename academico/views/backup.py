@@ -5,6 +5,8 @@ import json
 import zipfile
 import tempfile
 from pathlib import Path
+from django.contrib.auth.decorators import user_passes_test
+from ..permissoes import eh_professor_ou_staff
 from django.core import serializers
 from django.http import HttpResponse, Http404
 from django.contrib.auth.decorators import login_required
@@ -14,6 +16,7 @@ from django.contrib import messages
 from usuarios.models import ConfiguracaoBackup
 
 @login_required
+@user_passes_test(eh_professor_ou_staff)
 def meu_painel_backup(request):
     """
     Painel onde o próprio professor gerencia a periodicidade e aciona o backup.
@@ -34,6 +37,7 @@ def meu_painel_backup(request):
 
 
 @login_required
+@user_passes_test(eh_professor_ou_staff)
 def meu_exportar_backup_zip(request):
     """
     Gera e baixa um arquivo .zip contendo os dados textuais (JSON) e mídias do professor logado.
@@ -43,7 +47,7 @@ def meu_exportar_backup_zip(request):
     from academico.models import Instituicao, Disciplina, Turma
 
     # Filtra os dados de forma segura baseando-se nos relacionamentos existentes
-    instituicoes_qs = Instituicao.objects.none() # Ajuste se houver vínculo direto com instituição
+    instituicoes_qs = Instituicao.objects.filter(professor=professor)
     
     # Se Disciplina possui campo 'professor' ou 'criado_por'
     try:
@@ -54,8 +58,8 @@ def meu_exportar_backup_zip(request):
         except Exception:
             disciplinas_qs = Disciplina.objects.none()
 
-    # Turmas associadas às disciplinas do professor
-    turmas_qs = Turma.objects.filter(disciplinas__in=disciplinas_qs).distinct()
+    # Turmas do professor (com ou sem instituição)
+    turmas_qs = Turma.objects.filter(professor=professor)
 
     dados_exportacao = {
         "usuario_id": professor.id,
@@ -90,6 +94,7 @@ def meu_exportar_backup_zip(request):
     raise Http404("Erro ao gerar o arquivo de backup.")
 
 @login_required
+@user_passes_test(eh_professor_ou_staff)
 def meu_importar_backup_zip(request):
     """
     Processa o upload do arquivo .zip enviado pelo professor, restaurando dados e mídias.
@@ -119,13 +124,7 @@ def meu_importar_backup_zip(request):
                     for item in dados_backup.get("instituicoes", []):
                         fields = item.get("fields", {})
                         # Remove IDs antigos para o banco gerar novos ou mapear corretamente
-                        inst, created = Instituicao.objects.update_or_create(
-                            nome=fields.get('nome'),
-                            defaults={
-                                'professor': request.user,
-                                'descricao': fields.get('descricao', '')
-                            }
-                        )
+                        Instituicao.objects.get_or_create(nome=fields.get('nome'), professor=request.user)
 
                     # Restaura Disciplinas vinculando ao professor logado
                     for item in dados_backup.get("disciplinas", []):
@@ -139,20 +138,21 @@ def meu_importar_backup_zip(request):
                             }
                         )
 
-                    # Restaura Turmas
+                    # Restaura Turmas (pertencem ao professor; a instituição é opcional)
+                    insts_backup = {i.get("pk"): i.get("fields", {}).get("nome") for i in dados_backup.get("instituicoes", [])}
                     for item in dados_backup.get("turmas", []):
                         fields = item.get("fields", {})
-                        # Tenta encontrar uma instituição do professor para associar caso o ID original mude
-                        inst = Instituicao.objects.filter(professor=request.user).first()
-                        if inst:
-                            Turma.objects.update_or_create(
-                                nome=fields.get('nome'),
-                                instituicao=inst,
-                                defaults={
-                                    'ano': fields.get('ano'),
-                                    'codigo_convite': fields.get('codigo_convite')
-                                }
-                            )
+                        nome_inst = insts_backup.get(fields.get('instituicao'))
+                        inst = Instituicao.objects.filter(professor=request.user, nome=nome_inst).first() if nome_inst else None
+                        Turma.objects.update_or_create(
+                            nome=fields.get('nome'),
+                            professor=request.user,
+                            defaults={
+                                'ano': fields.get('ano'),
+                                'instituicao': inst,
+                                'codigo_convite': fields.get('codigo_convite')
+                            }
+                        )
 
                 # 2. PROCESSAR OS ARQUIVOS DE MÍDIA
                 extracted_media = Path(temp_dir) / 'media'

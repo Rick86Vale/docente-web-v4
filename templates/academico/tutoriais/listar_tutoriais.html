@@ -69,15 +69,15 @@
                 </p>
                                 
                 <div style="display: flex; gap: 10px; align-items: center;">
-                    <a href="{% url 'detalhe_tutorial' tut.pk %}" class="btn btn-primary btn-sm">Ler Completo</a>
+                    <a href="{% url 'detalhe_tutorial' tut.uuid %}" class="btn btn-primary btn-sm">Ler Completo</a>
                     
                     <!-- Botões de gestão liberados para Admin e Professor -->
                     {% if user.is_staff or user.tipo_usuario == 'PROFESSOR' %}
                         {% if tut.pk %}
                             <div style="margin-left: auto; display: flex; gap: 5px;">
-                                <a href="{% url 'editar_conteudo_tutorial' tut.pk %}" class="btn btn-info btn-sm" title="Editar Markdown">Markdown</a>
-                                <a href="{% url 'editar_tutorial' tut.pk %}" class="btn btn-warning btn-sm">Editar</a>
-                                <form method="post" action="{% url 'excluir_tutorial' tut.pk %}" style="margin:0;">
+                                <a href="{% url 'editar_conteudo_tutorial' tut.uuid %}" class="btn btn-info btn-sm" title="Editar Markdown">Markdown</a>
+                                <a href="{% url 'editar_tutorial' tut.uuid %}" class="btn btn-warning btn-sm">Editar</a>
+                                <form method="post" action="{% url 'excluir_tutorial' tut.uuid %}" style="margin:0;">
                                     {% csrf_token %}
                                     <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Excluir?')">X</button>
                                 </form>

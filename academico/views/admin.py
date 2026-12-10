@@ -1,9 +1,10 @@
 # Path: academico/views/admin.py
+import io
 import os
 from django.shortcuts import get_object_or_404, redirect, render
 from django.conf import settings
 from django.contrib import messages
-from django.db.models import Count
+from django.db.models import Count, Prefetch
 from django.contrib.admin.views.decorators import staff_member_required
 from ..models import Turma, Instituicao, Aluno, Disciplina
 from academico.models import Aula
@@ -23,8 +24,12 @@ def dashboard_administrativo(request):
     # Buscamos professores com suas instituições e disciplinas, 
     # sem tentar prefetchar campos inexistentes na Turma
     professores = User.objects.filter(tipo_usuario='PROFESSOR').prefetch_related(
-        'instituicao_set', 
-        'disciplina_set'
+        'instituicao_set',
+        Prefetch('disciplina_set', queryset=Disciplina.objects.annotate(
+            n_alunos=Count('turmas__alunos_na_turma', distinct=True)).order_by('nome')),
+    ).annotate(
+        n_turmas=Count('turmas_professor', distinct=True),
+        n_alunos=Count('turmas_professor__alunos_na_turma', distinct=True),
     )
     
     turmas = Turma.objects.all() # Prefetch simplificado

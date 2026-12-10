@@ -14,7 +14,7 @@
             <div style="display: flex; align-items: center; justify-content: space-between; padding: 15px; border: 1px solid #e1e8ed; border-radius: 8px; background: #fff;">
                 <div style="display: flex; align-items: center; gap: 15px;">
                     <span style="background: #eef2f7; color: #34495e; padding: 5px 12px; border-radius: 5px; font-weight: bold;">
-                        {{ item.aula.ordem }}
+                        {% if forloop.first %}<i class="fas fa-flag" title="Apresentação (sem número)" aria-label="Apresentação"></i>{% else %}{{ forloop.counter0 }}{% endif %}
                     </span>
                     <span style="font-weight: 500;">{{ item.aula.titulo }}</span>
                 </div>
@@ -26,7 +26,7 @@
                         </span>
                         
                         <!-- Botão de Desativar -->
-                        <form action="{% url 'excluir_quiz' item.aula.quizzes.first.pk %}" method="post" onsubmit="return confirm('Tem certeza que deseja remover este quiz?');">
+                        <form action="{% url 'excluir_quiz' item.aula.quizzes.first.uuid %}" method="post" onsubmit="return confirm('Tem certeza que deseja remover este quiz?');">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-sm btn-danger">Desativar</button>
                         </form>
@@ -36,7 +36,7 @@
                         </span>
                         
                         <!-- Link para Configurar -->
-                        <a href="{% url 'configurar_quiz' item.aula.pk %}" class="btn btn-sm btn-primary">Configurar</a>
+                        <a href="{% url 'configurar_quiz' item.aula.uuid %}" class="btn btn-sm btn-primary">Configurar</a>
                     {% endif %}
                 </div>
             </div>
@@ -47,7 +47,7 @@
         {% endfor %}
     </div>
 
-    <a href="{% url 'detalhes_disciplina' disciplina.pk %}" style="display: inline-block; margin-top: 30px; color: #7f8c8d; text-decoration: none;">
+    <a href="{% url 'detalhes_disciplina' disciplina.uuid %}" style="display: inline-block; margin-top: 30px; color: #7f8c8d; text-decoration: none;">
         <i class="fas fa-arrow-left"></i> Voltar para a Disciplina
     </a>
 </div>

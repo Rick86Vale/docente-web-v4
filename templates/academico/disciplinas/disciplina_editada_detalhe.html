@@ -13,7 +13,8 @@
         <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 20px 0;">
             <h4 style="color: #061c78;">{{ disciplina.nome }}</h4>
             <p style="margin: 5px 0;"><strong>Área:</strong> {{ disciplina.area.nome|default:"Sem área definida" }}</p>
-            <p style="margin: 5px 0;"><strong>Instituição:</strong> {{ disciplina.instituicao.nome }}</p>
+            <p style="margin: 5px 0;"><strong>Turmas:</strong>
+                {% for t in disciplina.turmas.all %}{{ t.nome }}{% if t.instituicao %} ({{ t.instituicao.nome }}){% endif %}{% if not forloop.last %}, {% endif %}{% empty %}Ainda não vinculada a nenhuma turma{% endfor %}</p>
         </div>
 
     </div>

@@ -1,0 +1,12 @@
+{# Um capítulo (aula) no estilo editorial. Usado pela apostila e pela impressão avulsa. #}
+<section class="folha capitulo" id="{{ aula.ancora }}" style="page: {{ aula.ancora }}">
+    <header class="abertura">
+        <span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        {% if aula.capitulo %}<span class="rotulo-cap">Aula {{ aula.capitulo|stringformat:"02d" }}</span>{% endif %}
+        <h1>{{ aula.titulo }}</h1>
+        <span class="traco" aria-hidden="true"></span>
+    </header>
+    <div class="conteudo markdown-body">
+        {% if aula.html.strip %}{{ aula.html|safe }}{% else %}<p class="vazio">Aula sem conteúdo.</p>{% endif %}
+    </div>
+</section>

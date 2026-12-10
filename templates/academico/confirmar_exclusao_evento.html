@@ -8,7 +8,7 @@
         {% csrf_token %}
         <div style="display: flex; gap: 10px; margin-top: 20px;">
             <button type="submit" class="btn btn-danger">Sim, excluir permanentemente</button>
-            <a href="{% url 'listar_avisos' turma.pk %}" class="btn btn-secondary">Cancelar</a>
+            <a href="{% url 'listar_avisos' turma.uuid %}" class="btn btn-secondary">Cancelar</a>
         </div>
     </form>
 </div>

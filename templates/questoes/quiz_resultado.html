@@ -39,7 +39,7 @@
 
             <div class="text-center">
                 {% if quiz.aula %}
-                    <a href="{% url 'visualizar_aula' quiz.aula.pk %}" class="btn btn-secondary px-5 py-2">Voltar à Aula</a>
+                    <a href="{% url 'visualizar_aula' quiz.aula.uuid %}" class="btn btn-secondary px-5 py-2">Voltar à Aula</a>
                 {% else %}
                     <a href="{% url 'listar_questionarios_aluno' %}" class="btn btn-secondary px-5 py-2">Voltar</a>
                 {% endif %}

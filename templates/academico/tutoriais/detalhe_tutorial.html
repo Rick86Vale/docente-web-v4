@@ -27,7 +27,7 @@
         <a href="{% url 'listar_tutoriais' %}" class="btn btn-secondary">← Voltar para a lista</a>
         
         {% if user.is_staff %}
-            <a href="{% url 'editar_tutorial' tutorial.pk %}" class="btn btn-warning">Editar Tutorial</a>
+            <a href="{% url 'editar_tutorial' tutorial.uuid %}" class="btn btn-warning">Editar Tutorial</a>
         {% endif %}
     </div>
 </div>

@@ -1,0 +1,106 @@
+{% extends 'academico/impressao/base.html' %}
+{% load impressao_extras %}
+{# Apostila completa: capa, sumário e todos os capítulos na ordem da disciplina. #}
+
+{% block titulo %}Apostila — {{ disciplina.nome }}{% endblock %}
+
+{% block paginas %}
+        /* Capa: sangria total, sem cabeçalho/rodapé e fora da contagem (o sumário é a página 1) */
+        @page capa {
+            margin: 0;
+            counter-increment: page 0;
+            @top-left { content: none; } @top-right { content: none; }
+            @bottom-left { content: none; } @bottom-right { content: none; }
+        }
+        @page sumario { @top-right { content: "Sum\E1 rio"; } }
+        {% for aula in aulas %}
+        @page {{ aula.ancora }} { @top-right { content: {{ aula.titulo|css_texto:70 }}; } }
+        {% endfor %}
+{% endblock %}
+
+{% block barra_esquerda %}
+    {% if not offline %}
+        <a href="{% url 'detalhes_disciplina' disciplina.uuid %}">← Voltar à disciplina</a>
+        <span class="info">{{ aulas|length }} aula{{ aulas|length|pluralize }} na apostila</span>
+    {% endif %}
+{% endblock %}
+
+{% block barra_direita %}
+    {% if total_rascunhos %}
+        {% if incluir_rascunhos %}
+            <a href="?modo={{ modo }}">Só aulas publicadas</a>
+        {% else %}
+            <a href="?rascunhos=1&amp;modo={{ modo }}" title="Há {{ total_rascunhos }} aula{{ total_rascunhos|pluralize }} em rascunho fora da apostila">Incluir rascunhos ({{ total_rascunhos }})</a>
+        {% endif %}
+    {% endif %}
+{% endblock %}
+
+{% block conteudo %}
+    <!-- ===================== CAPA ===================== -->
+    <section class="folha capa" style="page: capa">
+        <div class="capa-topo">
+            <div class="capa-selo">
+                <span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                {% if instituicoes %}<strong>{{ instituicoes|join:" · " }}</strong>{% endif %}
+            </div>
+            <p class="capa-ident">
+                {% if disciplina.codigo %}<b>{{ disciplina.codigo }}</b><br>{% endif %}
+                Apostila da disciplina<br>
+                {{ aulas|length }} aula{{ aulas|length|pluralize }}
+            </p>
+        </div>
+
+        <div class="capa-miolo">
+            <h1>{{ disciplina.nome }}</h1>
+            <p class="capa-sub">Apostila</p>
+            {% if disciplina.descricao %}
+                <div class="capa-tema">
+                    <span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                    <p>{{ disciplina.descricao|truncatewords:45 }}</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <dl class="capa-dados">
+            <div><dt>Professor(a)</dt><dd>{{ professor_nome }}</dd></div>
+            {% if instituicoes %}<div><dt>Instituição</dt><dd>{{ instituicoes|join:", " }}</dd></div>{% endif %}
+            {% if turmas %}<div><dt>Turma{{ turmas|length|pluralize }}</dt><dd>{{ turmas|join:", " }}</dd></div>{% endif %}
+            {% if disciplina.area %}<div><dt>Área</dt><dd>{{ disciplina.area }}</dd></div>{% endif %}
+            <div><dt>Edição</dt><dd>{{ gerada_em|date:"F \d\e Y"|capfirst }}</dd></div>
+        </dl>
+    </section>
+
+    <!-- ===================== SUMÁRIO ===================== -->
+    <section class="folha" style="page: sumario">
+        <header class="abertura">
+            <span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <h1 class="sumario-titulo">Sumário</h1>
+            <span class="traco" aria-hidden="true"></span>
+        </header>
+        {% if aulas %}
+            <ol class="sumario">
+                {% for aula in aulas %}
+                    <li>
+                        <a class="cap" href="#{{ aula.ancora }}">
+                            <span class="t">{{ aula.titulo }}</span>
+                            {% if not aula.publicado %}<span class="rasc">rascunho</span>{% endif %}
+                            {% if aula.capitulo %}<span class="pontos"></span><span class="n">Aula {{ aula.capitulo|stringformat:"02d" }}</span>{% endif %}
+                        </a>
+                        {% if aula.topicos %}
+                            <ul>
+                                {% for ancora, texto in aula.topicos %}<li><a href="#{{ ancora }}">{{ texto }}</a></li>{% endfor %}
+                            </ul>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ol>
+        {% else %}
+            <p class="vazio">Esta disciplina ainda não tem aulas publicadas.</p>
+        {% endif %}
+    </section>
+
+    <!-- ===================== CAPÍTULOS ===================== -->
+    {% for aula in aulas %}
+        {% include 'academico/impressao/_capitulo.html' %}
+    {% endfor %}
+{% endblock %}

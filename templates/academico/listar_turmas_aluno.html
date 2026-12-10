@@ -11,7 +11,7 @@
                 <div class="card" style="padding: 20px; border: 1px solid #ddd; border-radius: 12px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
                     <h4 style="margin-top: 0;">{{ turma.nome }}</h4>
                     <p>Ano: {{ turma.ano }}</p>
-                    <a href="{% url 'listar_avisos' turma.pk %}" class="btn btn-primary">Acessar Mural</a>
+                    <a href="{% url 'listar_avisos' turma.uuid %}" class="btn btn-primary">Acessar Mural</a>
                 </div>
             {% endfor %}
         </div>

@@ -1,73 +1,183 @@
-<!-- Path: academico/alunos/listar_alunos_turma.html -->
+<!-- Path: templates/academico/listar_alunos_turma.html -->
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="container" style="max-width: 1050px; margin: 40px auto; padding: 0 15px;">
-    
-    <!-- Cabeçalho com Destaque Visual Distinto (Gradiente Verde/Azulado) -->
-    <div style="background: linear-gradient(135deg, #0f766e 0%, #042f2e 100%); color: #ffffff; border-radius: 12px; padding: 30px; margin-bottom: 30px; box-shadow: 0 6px 15px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
-        <div>
-            <span style="background: #14b8a6; color: #fff; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">
-                Turma Específica
-            </span>
-            <h1 style="margin: 10px 0 0 0; color: #ffffff; font-size: 2rem; font-weight: 700; line-height: 1.2;">
-                📚 Alunos da Turma: {{ turma.nome|default:"Turma" }}
-            </h1>
+<style>
+  .gat { max-width: 1050px; margin: 30px auto; padding: 0 15px; color: #1e293b; }
+  .gat-topo { background: linear-gradient(135deg, #0f766e 0%, #042f2e 100%); color: #fff; border-radius: 12px; padding: 26px 30px; margin-bottom: 24px;
+              display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+  .gat-topo h1 { margin: 8px 0 4px; color: #fff; font-size: 1.8rem; line-height: 1.2; }
+  .gat-topo p { margin: 0; color: #ccfbf1; font-size: .9rem; }
+  .gat-etiqueta { background: #14b8a6; color: #fff; padding: 3px 12px; border-radius: 20px; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+  .gat-total { background: #fff; color: #0f172a; padding: 8px 14px; border-radius: 8px; font-weight: 700; }
+  .gat-codigo { font-family: monospace; background: rgba(255,255,255,.15); padding: 1px 6px; border-radius: 4px; }
+
+  .gat-cartao { background: #fff; border: 1px solid #e1e8ed; border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,.04); margin-bottom: 24px; }
+  .gat-cartao h2 { font-size: 1.1rem; margin: 0 0 4px; color: #0f172a; }
+  .gat-ajuda { color: #64748b; font-size: .85rem; margin: 0 0 14px; }
+  .gat-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .gat-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .gat-campos .inteiro { grid-column: 1 / -1; }
+  .gat label { display: block; font-size: .8rem; font-weight: 600; color: #475569; margin-bottom: 4px; }
+  .gat input[type=text], .gat input[type=email], .gat input[type=password], .gat input[type=file] {
+      width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: .95rem; background: #fff; }
+  .gat-ou { text-align: center; color: #94a3b8; font-size: .75rem; font-weight: 700; letter-spacing: 1px; margin: 4px 0; grid-column: 1 / -1; }
+  .gat-btn { display: inline-block; border: 0; border-radius: 6px; padding: 9px 16px; font-weight: 600; cursor: pointer; text-decoration: none; font-size: .9rem; }
+  .gat-btn-verde { background: #0f766e; color: #fff; }
+  .gat-btn-claro { background: #e2e8f0; color: #334155; }
+  .gat-btn-perigo { background: #fff; color: #b91c1c; border: 1px solid #fecaca; padding: 6px 12px; font-size: .8rem; }
+  .gat-btn-perigo:hover { background: #fef2f2; }
+  .gat-acoes { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .gat code.formato { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: .8rem; }
+
+  .gat-aviso { border-radius: 10px; padding: 16px 18px; margin-bottom: 24px; }
+  .gat-aviso.credenciais { background: #fffbeb; border: 1px solid #fcd34d; }
+  .gat-aviso.ignorados { background: #fef2f2; border: 1px solid #fecaca; }
+  .gat-aviso h3 { margin: 0 0 6px; font-size: 1rem; }
+  .gat-aviso table { width: 100%; border-collapse: collapse; font-size: .88rem; margin-top: 8px; }
+  .gat-aviso td, .gat-aviso th { padding: 6px 8px; border-bottom: 1px solid rgba(0,0,0,.06); text-align: left; }
+
+  .gat-tabela { width: 100%; border-collapse: collapse; }
+  .gat-tabela th { text-align: left; padding: 12px; color: #475569; font-size: .78rem; text-transform: uppercase; letter-spacing: .5px; background: #f8fafc; border-bottom: 2px solid #e2e8f0; }
+  .gat-tabela td { padding: 12px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+  .gat-matricula { font-family: monospace; font-weight: 700; color: #1d4ed8; background: #eff6ff; border: 1px solid #dbeafe; padding: 2px 8px; border-radius: 4px; }
+  .gat-pilula { display: inline-block; background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; padding: 2px 9px; border-radius: 999px; font-size: .78rem; margin: 2px 2px 2px 0; }
+  .gat-pilula.atual { background: #ccfbf1; border-color: #99f6e4; color: #0f766e; }
+  .gat-vazio { text-align: center; padding: 40px 10px; color: #64748b; }
+
+  @media (max-width: 760px) {
+    .gat-grade, .gat-campos { grid-template-columns: 1fr; }
+    .gat-topo { padding: 20px; } .gat-topo h1 { font-size: 1.4rem; }
+    .gat-tabela thead { display: none; }
+    .gat-tabela, .gat-tabela tbody { display: block; width: 100%; }
+    .gat-tabela tr { box-sizing: border-box; width: 100%; }
+    .gat-tabela td:last-child { text-align: left !important; padding-top: 8px; }
+    .gat-tabela tr { display: block; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+    .gat-tabela td { display: block; border: 0; padding: 4px 0; }
+    .gat-tabela td[data-rotulo]::before { content: attr(data-rotulo); display: block; font-size: .7rem; color: #94a3b8; text-transform: uppercase; letter-spacing: .5px; }
+  }
+  @media print { .gat-cartao.form, .gat-btn, .gat-acoes { display: none !important; } }
+</style>
+
+<div class="gat">
+  <div class="gat-topo">
+    <div>
+      <span class="gat-etiqueta">Turma</span>
+      <h1>{{ turma.nome }}</h1>
+      <p>{% if turma.instituicao %}{{ turma.instituicao.nome }} · {% endif %}{{ turma.ano }} · código de convite <span class="gat-codigo">{{ turma.codigo_convite }}</span></p>
+    </div>
+    <span class="gat-total">{{ alunos|length }} aluno{{ alunos|length|pluralize }}</span>
+  </div>
+
+  {% if resultado.credenciais %}
+  <div class="gat-aviso credenciais" id="credenciais">
+    <h3>🔑 Contas criadas: anote ou baixe as senhas agora</h3>
+    <p class="gat-ajuda" style="margin:0">Por segurança, estas senhas provisórias aparecem <strong>só esta vez</strong>. Entregue a cada aluno a matrícula (login) e a senha; ele pode trocá-la depois de entrar.</p>
+    <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>Aluno</th><th>Matrícula (login)</th><th>Senha provisória</th><th>E-mail</th></tr></thead>
+      <tbody>
+        {% for c in resultado.credenciais %}
+        <tr><td>{{ c.nome }}</td><td><span class="gat-matricula">{{ c.matricula }}</span></td><td><code>{{ c.senha }}</code></td><td>{{ c.email|default:"—" }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <div class="gat-acoes">
+      <button type="button" class="gat-btn gat-btn-verde" onclick="baixarCredenciais()">⬇ Baixar CSV com as senhas</button>
+      <button type="button" class="gat-btn gat-btn-claro" onclick="window.print()">🖨 Imprimir</button>
+    </div>
+    {{ resultado.credenciais|json_script:"dados-credenciais" }}
+  </div>
+  {% endif %}
+
+  {% if resultado.ignorados %}
+  <div class="gat-aviso ignorados">
+    <h3>⚠ Linhas do CSV não importadas ({{ resultado.ignorados|length }})</h3>
+    <table>
+      <thead><tr><th style="width:90px">Linha</th><th>Motivo</th></tr></thead>
+      <tbody>{% for i in resultado.ignorados %}<tr><td>{{ i.linha }}</td><td>{{ i.motivo }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <div class="gat-grade">
+    <div class="gat-cartao form">
+      <h2>➕ Adicionar aluno</h2>
+      <p class="gat-ajuda">Aluno que já tem conta: informe só a <strong>matrícula</strong> (ou o e-mail). Aluno novo: nome e sobrenome. A matrícula e uma senha provisória são geradas automaticamente.</p>
+      <form method="post" action="{% url 'adicionar_aluno_turma' turma.uuid %}">
+        {% csrf_token %}
+        <div class="gat-campos">
+          <div class="inteiro"><label for="{{ form_manual.matricula.id_for_label }}">{{ form_manual.matricula.label }}</label>{{ form_manual.matricula }}</div>
+          <div class="gat-ou">— OU ALUNO NOVO —</div>
+          <div><label for="{{ form_manual.nome.id_for_label }}">{{ form_manual.nome.label }}</label>{{ form_manual.nome }}</div>
+          <div><label for="{{ form_manual.sobrenome.id_for_label }}">{{ form_manual.sobrenome.label }}</label>{{ form_manual.sobrenome }}</div>
+          <div class="inteiro"><label for="{{ form_manual.email.id_for_label }}">{{ form_manual.email.label }} (opcional)</label>{{ form_manual.email }}</div>
         </div>
-        <div>
-            <span class="badge bg-light text-dark px-3 py-2 shadow-sm" style="font-size: 0.95rem; font-weight: 600; border-radius: 8px;">
-                Total: {{ alunos.count }} Aluno(s)
-            </span>
-        </div>
+        <div class="gat-acoes"><button type="submit" class="gat-btn gat-btn-verde">Adicionar à turma</button></div>
+      </form>
     </div>
 
-    <!-- Tabela Estilizada -->
-    <div style="background: #ffffff; border: 1px solid #e1e8ed; border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.04);">
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0" style="border-collapse: separate; border-spacing: 0;">
-                <thead style="background-color: #f8fafc; border-bottom: 2px solid #e2e8f0;">
-                    <tr>
-                        <th style="padding: 15px; color: #475569; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; width: 20%;">Matrícula</th>
-                        <th style="padding: 15px; color: #475569; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; width: 30%;">Nome do Aluno</th>
-                        <th style="padding: 15px; color: #475569; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; width: 25%;">E-mail</th>
-                        <th style="padding: 15px; color: #475569; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; width: 25%;">Turmas Matriculadas</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for aluno in alunos %}
-                    <tr style="transition: background-color 0.2s ease;">
-                        <td style="padding: 15px; border-bottom: 1px solid #f1f5f9;">
-                            <code class="text-primary bg-light px-2 py-1 rounded border fw-bold" style="font-size: 0.9rem;">{{ aluno.user.username }}</code>
-                        </td>
-                        <td style="padding: 15px; border-bottom: 1px solid #f1f5f9; color: #1e293b; font-weight: 600;">
-                            {{ aluno.user.get_full_name|default:aluno.user.username }}
-                        </td>
-                        <td style="padding: 15px; border-bottom: 1px solid #f1f5f9; color: #64748b;">
-                            {{ aluno.user.email|default:"Não informado" }}
-                        </td>
-                        <td style="padding: 15px; border-bottom: 1px solid #f1f5f9;">
-                            <div class="d-flex flex-wrap gap-1">
-                                {% for t in aluno.turmas.all %}
-                                    <span class="d-inline-flex align-items-center bg-light text-secondary border px-2 py-1 rounded-pill shadow-sm" style="font-size: 0.8rem; font-weight: 500;">
-                                        <i class="fas fa-users me-1 text-muted" style="font-size: 0.75rem;"></i> {{ t.nome }}
-                                    </span>
-                                {% empty %}
-                                    <span class="text-muted fst-italic" style="font-size: 0.85rem;">Sem turma</span>
-                                {% endfor %}
-                            </div>
-                        </td>
-                    </tr>
-                    {% empty %}
-                    <tr>
-                        <td colspan="4" class="text-center py-5 text-muted">
-                            <i class="fas fa-users-slash fa-2x mb-3 text-secondary opacity-50 d-block"></i>
-                            Nenhum aluno encontrado nesta turma.
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+    <div class="gat-cartao form">
+      <h2>📄 Importar alunos por CSV</h2>
+      <p class="gat-ajuda">Primeira linha com os títulos das colunas, separadas por <code class="formato">;</code> ou <code class="formato">,</code>:<br>
+        <code class="formato">nome;sobrenome;email;matricula</code><br>
+        Também aceita <code class="formato">nome_completo</code> no lugar de nome e sobrenome. Alunos que já têm conta (mesma matrícula ou e-mail) são só vinculados. Até 1.000 linhas, até 1 MB.</p>
+      <form method="post" action="{% url 'importar_alunos_turma_csv' turma.uuid %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <label for="{{ form_csv.arquivo.id_for_label }}">{{ form_csv.arquivo.label }}</label>
+        {{ form_csv.arquivo }}
+        <div class="gat-acoes">
+          <button type="submit" class="gat-btn gat-btn-verde">Importar</button>
+          <a href="{% url 'modelo_csv_alunos' turma.uuid %}" class="gat-btn gat-btn-claro">⬇ Baixar modelo</a>
         </div>
+      </form>
     </div>
+  </div>
+
+  <div class="gat-cartao">
+    <div style="overflow-x:auto">
+    <table class="gat-tabela">
+      <thead>
+        <tr><th>Matrícula</th><th>Nome do aluno</th><th>E-mail</th><th>Turmas</th><th style="text-align:right">Ações</th></tr>
+      </thead>
+      <tbody>
+        {% for aluno in alunos %}
+        <tr>
+          <td data-rotulo="Matrícula"><span class="gat-matricula">{{ aluno.user.username }}</span></td>
+          <td data-rotulo="Nome" style="font-weight:600">{{ aluno.user.get_full_name|default:aluno.user.username }}</td>
+          <td data-rotulo="E-mail" style="color:#64748b">{{ aluno.user.email|default:"Não informado" }}</td>
+          <td data-rotulo="Turmas">
+            {% for t in aluno.turmas.all %}<span class="gat-pilula{% if t.pk == turma.pk %} atual{% endif %}">{{ t.nome }}</span>{% endfor %}
+          </td>
+          <td style="text-align:right; white-space:nowrap">
+            <a href="{% url 'progresso_aluno_individual' turma.uuid aluno.uuid %}" class="gat-btn gat-btn-claro" style="padding:6px 12px; font-size:.8rem">Progresso</a>
+            <a href="{% url 'remover_aluno_da_turma' turma.uuid aluno.uuid %}" class="gat-btn gat-btn-perigo">Remover</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="gat-vazio">Nenhum aluno nesta turma ainda. Adicione manualmente, importe um CSV ou compartilhe o código <strong>{{ turma.codigo_convite }}</strong> com os alunos.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <a href="{% url 'detalhes_turma' turma.uuid %}" class="gat-btn gat-btn-claro">← Voltar para a turma</a>
 </div>
+
+{% if resultado.credenciais %}
+<script>
+function baixarCredenciais() {
+  const dados = JSON.parse(document.getElementById('dados-credenciais').textContent);
+  const esc = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const linhas = [['nome', 'matricula', 'senha_provisoria', 'email']].concat(dados.map(c => [c.nome, c.matricula, c.senha, c.email]));
+  const blob = new Blob(['﻿' + linhas.map(l => l.map(esc).join(';')).join('\r\n')], {type: 'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'senhas_{{ turma.codigo_convite }}.csv';
+  a.click();
+}
+</script>
+{% endif %}
 {% endblock %}

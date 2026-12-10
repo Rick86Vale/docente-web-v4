@@ -32,7 +32,7 @@
                         <!-- Faixa Colorida usando a cor fixa calculada na View -->
                         <div style="padding: 20px; background-color: {{ d.cor_final }}; color: #fff;">
                             <h3 style="margin: 0;">
-                                <a href="{% url 'detalhes_disciplina' d.pk %}" style="text-decoration: none; color: #fff;">{{ d.nome }}</a>
+                                <a href="{% url 'detalhes_disciplina' d.uuid %}" style="text-decoration: none; color: #fff;">{{ d.nome }}</a>
                             </h3>
                         </div>
                         
@@ -49,13 +49,13 @@
                         <div style="padding: 15px 20px; border-top: 1px solid #eee; display: flex; flex-wrap: wrap; gap: 6px; background: #fcfcfc; align-items: center;">
                             
                             <!-- Botão Detalhes da Disciplina -->
-                            <a href="{% url 'detalhes_disciplina' d.pk %}" class="btn btn-sm btn-dark" title="Ver Detalhes da Disciplina">
+                            <a href="{% url 'detalhes_disciplina' d.uuid %}" class="btn btn-sm btn-dark" title="Ver Detalhes da Disciplina">
                                 <i class="fas fa-info-circle"></i> Detalhes
                             </a>
 
                             
                             <!-- Botão de Download do Pacote ZIP da Disciplina (no rodapé) -->
-                            <a href="{% url 'exportar_disciplina_zip' d.pk %}" class="btn btn-sm btn-secondary ms-auto" title="Baixar Pacote ZIP Completo (Dados + Imagens)">
+                            <a href="{% url 'exportar_disciplina_zip' d.uuid %}" class="btn btn-sm btn-secondary ms-auto" title="Baixar Pacote ZIP Completo (Dados + Imagens)">
                                 <i class="fas fa-file-archive"></i> ZIP
                             </a>
                         </div>

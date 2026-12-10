@@ -21,20 +21,9 @@
             </tr>
             <tr>
                 <td style="padding: 10px; border: 1px solid #dee2e6;">{{ prof.instituicao_set.count }}</td>
-                <td style="padding: 10px; border: 1px solid #dee2e6;">
-                    {% for inst in prof.instituicao_set.all %}{{ inst.turmas.count }} {% endfor %}
-                </td>
+                <td style="padding: 10px; border: 1px solid #dee2e6;">{{ prof.n_turmas }}</td>
                 <td style="padding: 10px; border: 1px solid #dee2e6;">{{ prof.disciplina_set.count }}</td>
-                <td style="padding: 10px; border: 1px solid #dee2e6;">
-                    {% with total_a=0 %}
-                        {% for inst in prof.instituicao_set.all %}
-                            {% for turma in inst.turmas.all %}
-                                {% with total_a=total_a|add:turma.turmas.count %}{% endwith %}
-                            {% endfor %}
-                        {% endfor %}
-                        {{ total_a }}
-                    {% endwith %}
-                </td>
+                <td style="padding: 10px; border: 1px solid #dee2e6;">{{ prof.n_alunos }}</td>
             </tr>
         </table>
 
@@ -51,12 +40,7 @@
                 <tr>
                     <td style="padding: 10px; border: 1px solid #dee2e6;">{{ disc.nome }}</td>
                     <td style="padding: 10px; border: 1px solid #dee2e6;">
-                        {% with disc_alunos=0 %}
-                            {% for turma in disc.turmas.all %}
-                                {% with disc_alunos=disc_alunos|add:turma.turmas.count %}{% endwith %}
-                            {% endfor %}
-                            {{ disc_alunos }}
-                        {% endwith %}
+                        {{ disc.n_alunos }}
                     </td>
                 </tr>
                 {% empty %}

@@ -10,19 +10,62 @@ from .models import (
 # SEÇÃO 1: TURMAS
 # ==========================================
 class TurmaForm(forms.ModelForm):
+    """
+    A instituição é digitada no próprio cadastro (texto livre, opcional). Ao salvar,
+    reaproveita a instituição do professor com o mesmo nome (sem diferenciar maiúsculas)
+    ou cria uma nova. Não é preciso cadastrar a instituição antes.
+    """
+    instituicao_nome = forms.CharField(
+        label="Instituição",
+        max_length=200,
+        required=False,
+        help_text="Opcional. Digite o nome; se ainda não existir, será cadastrada automaticamente.",
+        widget=forms.TextInput(attrs={'list': 'instituicoes-sugeridas', 'autocomplete': 'off',
+                                      'placeholder': 'Ex.: Instituto Federal do Piauí'}),
+    )
+
     class Meta:
         model = Turma
-        fields = ['instituicao', 'nome', 'ano', 'disciplinas']
+        fields = ['nome', 'ano', 'disciplinas']
         widgets = {
             'disciplinas': forms.CheckboxSelectMultiple(),
         }
 
     def __init__(self, *args, **kwargs):
-        user = kwargs.pop('user', None)
+        self.user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
-        if user:
-            self.fields['disciplinas'].queryset = Disciplina.objects.filter(professor=user)
-            self.fields['instituicao'].queryset = Instituicao.objects.filter(professor=user)
+        # Instituição logo no início do formulário
+        self.order_fields(['instituicao_nome', 'nome', 'ano', 'disciplinas'])
+        if self.instance.pk and self.instance.instituicao_id:
+            self.initial.setdefault('instituicao_nome', self.instance.instituicao.nome)
+        if self.user:
+            self.fields['disciplinas'].queryset = Disciplina.objects.filter(professor=self.user).order_by('nome')
+        self.fields['disciplinas'].required = False
+        self.fields['disciplinas'].help_text = "Os alunos da turma terão acesso às aulas publicadas destas disciplinas."
+
+    def sugestoes_instituicao(self):
+        """Nomes já usados pelo professor (para o <datalist> do campo)."""
+        if not self.user:
+            return []
+        return Instituicao.objects.filter(professor=self.user).order_by('nome').values_list('nome', flat=True)
+
+    def clean_instituicao_nome(self):
+        return " ".join(self.cleaned_data.get('instituicao_nome', '').split())  # tira espaços extras
+
+    def save(self, commit=True):
+        turma = super().save(commit=False)
+        dono = turma.professor if turma.professor_id else self.user
+        turma.professor = dono
+        nome = self.cleaned_data.get('instituicao_nome')
+        if nome:
+            inst = Instituicao.objects.filter(professor=dono, nome__iexact=nome).first()
+            turma.instituicao = inst or Instituicao.objects.create(professor=dono, nome=nome)
+        else:
+            turma.instituicao = None
+        if commit:
+            turma.save()
+            self.save_m2m()
+        return turma
 
 
 # ==========================================
@@ -104,7 +147,7 @@ class TutorialForm(forms.ModelForm):
         user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
         if user and not user.is_staff:
-            self.fields['turmas'].queryset = Turma.objects.filter(instituicao__professor=user).distinct()
+            self.fields['turmas'].queryset = Turma.objects.filter(professor=user).distinct()
 
 
 # ==========================================
@@ -113,3 +156,54 @@ class TutorialForm(forms.ModelForm):
 VideoFormSet = inlineformset_factory(Aula, Video, fields=('titulo', 'url', 'thumbnail_url'), extra=1, can_delete=True)
 PDFFormSet = inlineformset_factory(Aula, PDF, fields=('titulo', 'link'), extra=1, can_delete=True)
 LinkUtilFormSet = inlineformset_factory(Aula, LinkUtil, fields=('titulo', 'url'), extra=1, can_delete=True)
+
+# ==========================================
+# SEÇÃO 9: ALUNOS DA TURMA (inclusão manual, CSV e remoção)
+# ==========================================
+class AdicionarAlunoTurmaForm(forms.Form):
+    """
+    Inclusão manual. Informe a matrícula (ou o e-mail) de um aluno já cadastrado para
+    apenas vinculá-lo, ou nome + sobrenome (+ e-mail opcional) para cadastrar um novo.
+    """
+    matricula = forms.CharField(label="Matrícula (se o aluno já tem conta)", max_length=150, required=False,
+                                widget=forms.TextInput(attrs={'placeholder': 'Ex.: NJT2026162', 'autocomplete': 'off'}))
+    nome = forms.CharField(label="Nome", max_length=150, required=False)
+    sobrenome = forms.CharField(label="Sobrenome", max_length=150, required=False)
+    email = forms.EmailField(label="E-mail", required=False)
+
+    def clean(self):
+        dados = super().clean()
+        if not dados.get('matricula') and not dados.get('email') and not (dados.get('nome') and dados.get('sobrenome')):
+            raise forms.ValidationError(
+                "Informe a matrícula ou o e-mail de um aluno já cadastrado, ou nome e sobrenome para cadastrar um novo.")
+        return dados
+
+
+class ImportarAlunosCSVForm(forms.Form):
+    arquivo = forms.FileField(label="Arquivo CSV",
+                              widget=forms.ClearableFileInput(attrs={'accept': '.csv,text/csv'}))
+
+    def clean_arquivo(self):
+        arquivo = self.cleaned_data['arquivo']
+        if not arquivo.name.lower().endswith('.csv'):
+            raise forms.ValidationError("Envie um arquivo com extensão .csv.")
+        return arquivo
+
+
+class ConfirmarSenhaProfessorForm(forms.Form):
+    """Confirmação de ação destrutiva com a senha do professor logado (check_password)."""
+    senha = forms.CharField(label="Sua senha", strip=False, required=False,
+                            widget=forms.PasswordInput(attrs={'autocomplete': 'current-password', 'autofocus': True}))
+
+    def __init__(self, *args, usuario=None, erro_senha="Senha incorreta. O aluno não foi removido.", **kwargs):
+        self.usuario = usuario
+        self.erro_senha = erro_senha
+        super().__init__(*args, **kwargs)
+
+    def clean_senha(self):
+        senha = self.cleaned_data.get('senha', '')
+        if not senha:
+            raise forms.ValidationError("Digite sua senha para confirmar.")
+        if not (self.usuario and self.usuario.check_password(senha)):
+            raise forms.ValidationError(self.erro_senha)
+        return senha

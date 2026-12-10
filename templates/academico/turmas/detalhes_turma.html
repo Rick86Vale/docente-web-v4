@@ -7,7 +7,7 @@
 
 <div class="turma-info" style="margin-top: 20px;">
     <p><strong>Ano:</strong> {{ turma.ano }}</p>
-    <p><strong>Instituição:</strong> {{ turma.instituicao.nome }}</p>
+    <p><strong>Instituição:</strong> {{ turma.instituicao.nome|default:"Não informada" }}</p>
     
     <h3>Disciplinas</h3>
     <ul>
@@ -21,7 +21,7 @@
     <h3>Link de Matrícula</h3>
     <p>Envie este link para seus alunos:</p>
     <code style="background: #eee; padding: 5px; display: block; word-break: break-all;">
-        {{ request.scheme }}://{{ request.get_host }}{% url 'matricular_aluno' turma.pk %}
+        {{ request.scheme }}://{{ request.get_host }}{% url 'matricular_aluno' turma.uuid %}
     </code>
 </div>
 <div style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 20px 0; border: 1px dashed #007bff;">

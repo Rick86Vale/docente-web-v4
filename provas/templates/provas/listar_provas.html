@@ -65,12 +65,12 @@
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                                             <li>
-                                                <a class="dropdown-item text-dark" href="{% url 'editar_prova' prova.pk %}">
+                                                <a class="dropdown-item text-dark" href="{% url 'editar_prova' prova.uuid %}">
                                                     <i class="fas fa-edit text-success me-2"></i> Editar Prova
                                                 </a>
                                             </li>
                                             <li>
-                                                <form action="{% url 'duplicar_prova' prova.pk %}" method="POST" class="d-inline">
+                                                <form action="{% url 'duplicar_prova' prova.uuid %}" method="POST" class="d-inline">
                                                     {% csrf_token %}
                                                     <button type="submit" class="dropdown-item text-dark">
                                                         <i class="fas fa-copy text-primary me-2"></i> Duplicar Prova
@@ -79,7 +79,7 @@
                                             </li>
                                             <li><hr class="dropdown-divider"></li>
                                             <li>
-                                                <a class="dropdown-item text-danger fw-semibold" href="{% url 'excluir_prova' prova.pk %}">
+                                                <a class="dropdown-item text-danger fw-semibold" href="{% url 'excluir_prova' prova.uuid %}">
                                                     <i class="fas fa-trash-alt me-2"></i> Excluir Prova
                                                 </a>
                                             </li>
@@ -100,24 +100,24 @@
                             <div>
                                 <!-- Botões principais de Impressão em Lote e Gabarito -->
                                 <div class="mb-2 d-flex gap-2">
-                                    <a href="{% url 'imprimir_todas_versoes' prova.pk %}" class="btn btn-success btn-sm w-50 fw-bold shadow-sm py-2" title="Imprimir todas as versões cadastradas">
+                                    <a href="{% url 'imprimir_todas_versoes' prova.uuid %}" class="btn btn-success btn-sm w-50 fw-bold shadow-sm py-2" title="Imprimir todas as versões cadastradas">
                                         <i class="fas fa-print me-1"></i> Imprimir Provas
                                     </a>
-                                    <a href="{% url 'imprimir_gabarito' prova.pk %}" class="btn btn-outline-primary btn-sm w-50 fw-bold shadow-sm py-2" title="Imprimir gabarito oficial com as respostas">
+                                    <a href="{% url 'imprimir_gabarito' prova.uuid %}" class="btn btn-outline-primary btn-sm w-50 fw-bold shadow-sm py-2" title="Imprimir gabarito oficial com as respostas">
                                         <i class="fas fa-key me-1"></i> Imprimir Gabarito
                                     </a>
                                 </div>
 
                                 <!-- Botão da Folha de Respostas Genérica -->
                                 <div class="mb-2">
-                                    <a href="{% url 'folha_resposta_generica' prova.pk %}" class="btn btn-dark btn-sm w-100 fw-bold shadow-sm py-2" title="Imprimir folha de respostas com campo para marcação do modelo">
+                                    <a href="{% url 'folha_resposta_generica' prova.uuid %}" class="btn btn-dark btn-sm w-100 fw-bold shadow-sm py-2" title="Imprimir folha de respostas com campo para marcação do modelo">
                                         <i class="fas fa-th-list me-1"></i> Imprimir Folha de Respostas Genérica
                                     </a>
                                 </div>
 
                                 <!-- Botão de Correção via Celular (OCR) -->
                                 <div class="mb-3">
-                                    <a href="{% url 'corrigir_prova_celular' prova.pk %}" class="btn btn-warning btn-sm w-100 fw-bold text-dark shadow-sm py-2" title="Enviar foto da folha de respostas tirada pelo celular">
+                                    <a href="{% url 'corrigir_prova_celular' prova.uuid %}" class="btn btn-warning btn-sm w-100 fw-bold text-dark shadow-sm py-2" title="Enviar foto da folha de respostas tirada pelo celular">
                                         <i class="fas fa-camera me-1"></i> Corrigir via Celular (OCR)
                                     </a>
                                 </div>
@@ -126,7 +126,7 @@
                                 <div class="d-flex flex-wrap gap-2 pt-2 border-top align-items-center">
                                     <span class="small text-muted fw-bold me-1">Versões:</span>
                                     {% for versao in prova.versoes.all %}
-                                        <a href="{% url 'detalhe_versao_prova' versao.pk %}" class="btn btn-outline-dark btn-sm px-2 fw-semibold" title="Imprimir Prova {{ versao.nome_versao }}" style="font-size: 0.8rem;">
+                                        <a href="{% url 'detalhe_versao_prova' versao.uuid %}" class="btn btn-outline-dark btn-sm px-2 fw-semibold" title="Imprimir Prova {{ versao.nome_versao }}" style="font-size: 0.8rem;">
                                             <i class="fas fa-file-alt text-primary me-1"></i> {{ versao.nome_versao }}
                                         </a>
                                     {% endfor %}

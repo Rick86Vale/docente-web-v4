@@ -1,0 +1,51 @@
+<!-- Path: templates/academico/alunos/confirmar_acao_aluno.html -->
+{# Confirmação com a senha do professor: acao = "excluir" (conta do aluno) ou "senha" (nova senha provisória) #}
+{% extends 'base.html' %}
+
+{% block content %}
+<div style="max-width: 540px; margin: 50px auto; padding: 0 15px;">
+  <div style="background: #fff; padding: 28px; border-radius: 12px; border: 1px solid {% if acao == 'excluir' %}#fecaca{% else %}#bfdbfe{% endif %}; box-shadow: 0 4px 12px rgba(0,0,0,.05);">
+    <h2 style="color: {% if acao == 'excluir' %}#b91c1c{% else %}#1d4ed8{% endif %}; margin: 0 0 14px; font-size: 1.4rem;">
+      {% if acao == 'excluir' %}Excluir aluno do sistema{% else %}Gerar nova senha provisória{% endif %}
+    </h2>
+
+    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px; margin-bottom: 16px;">
+      <div style="font-weight: 700; color: #0f172a;">{{ aluno.user.get_full_name|default:aluno.user.username }}</div>
+      <div style="font-family: monospace; color: #1d4ed8;">{{ aluno.user.username }}</div>
+      {% if aluno.user.email %}<div style="color: #64748b; font-size: .9rem;">{{ aluno.user.email }}</div>{% endif %}
+    </div>
+
+    {% if acao == 'excluir' %}
+      <p style="color: #475569; font-size: .92rem; line-height: 1.5; margin: 0 0 8px;">
+        A <strong>conta do aluno será apagada</strong> e ele não conseguirá mais entrar. Também serão apagados:
+      </p>
+      <ul style="color: #475569; font-size: .9rem; line-height: 1.6; margin: 0 0 8px;">
+        <li>matrícula em {{ turmas|length }} turma{{ turmas|length|pluralize }}{% if turmas %}: {% for t in turmas %}{{ t.nome }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</li>
+        <li>{{ apagados.aulas_lidas }} registro{{ apagados.aulas_lidas|pluralize }} de aula lida</li>
+        <li>{{ apagados.tentativas_questionarios }} tentativa{{ apagados.tentativas_questionarios|pluralize }} de questionário e {{ apagados.tentativas_quizzes }} de quiz</li>
+        <li>{{ apagados.notas }} nota{{ apagados.notas|pluralize }} lançada{{ apagados.notas|pluralize }}</li>
+      </ul>
+      <p style="color: #b91c1c; font-size: .9rem; font-weight: 600;">Esta ação não pode ser desfeita.</p>
+    {% else %}
+      <p style="color: #475569; font-size: .92rem; line-height: 1.5;">
+        A senha atual do aluno deixará de funcionar e uma nova senha provisória será mostrada <strong>uma única vez</strong> para você entregar a ele.
+      </p>
+    {% endif %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <label for="{{ form.senha.id_for_label }}" style="display: block; font-weight: 600; margin: 16px 0 6px; color: #334155;">Digite a sua senha para confirmar</label>
+      {{ form.senha }}
+      {% for erro in form.senha.errors %}<div style="color: #b91c1c; font-size: .88rem; margin-top: 6px;">{{ erro }}</div>{% endfor %}
+
+      <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap;">
+        <a href="{% if acao == 'excluir' %}{% url 'listar_alunos' %}{% else %}{% url 'detalhe_aluno' aluno.uuid %}{% endif %}" style="text-decoration: none; padding: 10px 16px; background: #e2e8f0; color: #334155; border-radius: 6px; font-weight: 600;">Cancelar</a>
+        <button type="submit" style="padding: 10px 16px; background: {% if acao == 'excluir' %}#b91c1c{% else %}#1d4ed8{% endif %}; color: #fff; border: 0; border-radius: 6px; cursor: pointer; font-weight: 600;">
+          {% if acao == 'excluir' %}Excluir aluno{% else %}Gerar nova senha{% endif %}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+<style>#{{ form.senha.id_for_label }} { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 1rem; }</style>
+{% endblock %}

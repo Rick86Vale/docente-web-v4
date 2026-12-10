@@ -455,7 +455,7 @@
 <nav class="navbar" aria-label="Navegação principal">
 
     <div class="logo">
-        <a href="{% url 'login' %}" aria-label="Docente Web - página inicial">
+        <a href="{% url 'index' %}" aria-label="Docente Web - página inicial">
             <span class="logo-mark" aria-hidden="true">DW</span>
             <strong>DOCENTE WEB</strong>
         </a>
@@ -547,7 +547,7 @@
                             {% for d in navbar_disciplinas %}
                                 <li>
                                     <a
-                                        href="{% url 'detalhes_disciplina' d.pk %}"
+                                        href="{% url 'detalhes_disciplina' d.uuid %}"
                                         class="discipline-link"
                                         title="{{ d.nome }}"
                                     >
@@ -577,11 +577,10 @@
                     </a>
 
                     <ul class="dropdown-menu">
-                        <li><a href="{% url 'criar_instituicao' %}">+ Nova Instituição</a></li>
-                        <li><a href="{% url 'criar_area' %}">+ Nova Área</a></li>
-                        <li><a href="{% url 'criar_turma' %}">+ Nova Turma</a></li>
                         <li><a href="{% url 'criar_disciplina' %}">+ Nova Disciplina</a></li>
                         <li><a href="{% url 'selecionar_disciplina_para_aula' %}">+ Nova Aula</a></li>
+                        <li><a href="{% url 'criar_turma' %}">+ Nova Turma</a></li>
+                        <li><a href="{% url 'criar_area' %}">+ Nova Área</a></li>
                         <li><hr></li>
                         <li><a href="{% url 'criar_tutorial' %}">+ Novo Tutorial</a></li>
                     </ul>

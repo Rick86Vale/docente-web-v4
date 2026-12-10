@@ -249,7 +249,7 @@
                                         <td class="text-center">
                                             <div class="d-flex justify-content-center gap-2">
                                                 {% if item.tentativa and item.tentativa.finalizado %}
-                                                    <a href="{% url 'visualizar_resposta_aluno' questionario.pk item.aluno.user.id %}" 
+                                                    <a href="{% url 'visualizar_resposta_aluno' questionario.uuid item.aluno.user.uuid %}" 
                                                        class="btn btn-sm btn-outline-info px-2 py-1" 
                                                        title="Visualizar Prova do Aluno">
                                                         <i class="fas fa-eye me-1"></i> Ver Prova
@@ -257,7 +257,7 @@
                                                 {% endif %}
 
                                                 {% if item.tentativa %}
-                                                    <a href="{% url 'liberar_tentativa_aluno' questionario.pk item.aluno.user.id %}" 
+                                                    <a href="{% url 'liberar_tentativa_aluno' questionario.uuid item.aluno.user.uuid %}" 
                                                        class="btn btn-sm btn-outline-warning px-2 py-1" 
                                                        onclick="return confirm('Deseja realmente liberar uma nova tentativa para este aluno?');"
                                                        title="Liberar Nova Tentativa">

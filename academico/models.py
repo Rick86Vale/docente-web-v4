@@ -2,6 +2,7 @@
 import datetime
 import random
 import string
+import uuid
 from django.db import models
 from django.contrib.auth import get_user_model
 from django import forms
@@ -19,6 +20,8 @@ User = get_user_model()
 
 # 1. Área de Conhecimento
 class AreaConhecimento(models.Model):
+    # Identificador público usado nas URLs (evita expor o ID sequencial)
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, verbose_name="Identificador público")
     nome = models.CharField(max_length=100)
     professor = models.ForeignKey(User, on_delete=models.CASCADE)
 
@@ -27,6 +30,9 @@ class AreaConhecimento(models.Model):
 
 # 2. Instituição: A raiz do sistema
 class Instituicao(models.Model):
+    """Opcional: criada/reaproveitada automaticamente pelo nome digitado no cadastro da Turma."""
+    # Identificador público usado nas URLs (evita expor o ID sequencial)
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, verbose_name="Identificador público")
     nome = models.CharField(max_length=200, verbose_name="Nome da Instituição")
     professor = models.ForeignKey(
         User, 
@@ -40,6 +46,8 @@ class Instituicao(models.Model):
 
 # 3. Disciplina
 class Disciplina(models.Model):
+    # Identificador público usado nas URLs (evita expor o ID sequencial)
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, verbose_name="Identificador público")
     codigo = models.CharField(
         max_length=20, 
         unique=True, 
@@ -96,9 +104,24 @@ class Disciplina(models.Model):
 
 # 4. Turma: Vinculada à Instituição e possui M2M com Disciplina
 class Turma(models.Model):
+    # Identificador público usado nas URLs (evita expor o ID sequencial)
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, verbose_name="Identificador público")
+    # Dono da turma. Antes era descoberto via instituicao.professor; agora é direto,
+    # para a instituição poder ser opcional.
+    professor = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='turmas_professor',
+        limit_choices_to={'tipo_usuario': 'PROFESSOR'},
+        verbose_name="Professor Responsável",
+    )
+    # Opcional: informada pelo nome no próprio cadastro da turma (TurmaForm reaproveita
+    # ou cria o registro). Apagar a instituição não apaga mais as turmas.
     instituicao = models.ForeignKey(
-        Instituicao, 
-        on_delete=models.CASCADE, 
+        Instituicao,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name='turmas',
         verbose_name="Instituição"
     )
@@ -112,6 +135,13 @@ class Turma(models.Model):
     )
 
     codigo_convite = models.CharField(max_length=3, unique=True, editable=False, blank=True)
+
+    def __str__(self):
+        return f"{self.nome} ({self.ano})"
+
+    @property
+    def instituicao_nome(self):
+        return self.instituicao.nome if self.instituicao_id else ""
 
     def save(self, *args, **kwargs):
         if not self.codigo_convite:
@@ -130,6 +160,8 @@ class Turma(models.Model):
 
 # 1. Aula
 class Aula(models.Model):
+    # Identificador público usado nas URLs (evita expor o ID sequencial)
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, verbose_name="Identificador público")
     disciplina = models.ForeignKey(
         Disciplina, 
         on_delete=models.CASCADE, 
@@ -236,6 +268,8 @@ class LinkUtil(models.Model):
 
 # 5. Manual do Professor
 class ComentarioContextual(models.Model):
+    # Identificador público usado nas URLs (evita expor o ID sequencial)
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, verbose_name="Identificador público")
     aula = models.ForeignKey(
         'Aula', 
         on_delete=models.CASCADE, 
@@ -278,6 +312,8 @@ class Convite(models.Model):
 
 # 2. Aluno
 class Aluno(models.Model):
+    # Identificador público usado nas URLs (evita expor o ID sequencial)
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, verbose_name="Identificador público")
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     # Mudamos o related_name para algo que NÃO existe em nenhum outro lugar
     turmas = models.ManyToManyField(Turma, related_name='alunos_na_turma', blank=True)
@@ -293,6 +329,8 @@ class Aluno(models.Model):
 
 # 1. Tutoriais
 class Tutorial(models.Model):
+    # Identificador público usado nas URLs (evita expor o ID sequencial)
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, verbose_name="Identificador público")
     titulo = models.CharField(max_length=200)
     slug = models.SlugField(unique=True, blank=True, null=True)
     descricao = models.TextField(blank=True, null=True, help_text="Descrição curta do tutorial")
@@ -316,6 +354,8 @@ class Tutorial(models.Model):
 
 # 2. Avisos e Comunicações
 class Aviso(models.Model):
+    # Identificador público usado nas URLs (evita expor o ID sequencial)
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, verbose_name="Identificador público")
     turma = models.ForeignKey('academico.Turma', on_delete=models.CASCADE, related_name='avisos')
     titulo = models.CharField(max_length=200)
     conteudo = models.TextField()
@@ -329,6 +369,8 @@ class Aviso(models.Model):
 
 # 3. Evento
 class Evento(models.Model):
+    # Identificador público usado nas URLs (evita expor o ID sequencial)
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, verbose_name="Identificador público")
     turma = models.ForeignKey(Turma, on_delete=models.CASCADE, related_name='eventos')
     titulo = models.CharField(max_length=100)
     data = models.DateField()

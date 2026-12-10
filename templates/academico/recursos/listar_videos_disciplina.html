@@ -9,7 +9,7 @@
             <h2 class="text-dark fw-bold mb-1" style="letter-spacing: -0.5px;">Vídeo-Aulas da Disciplina</h2>
             <p class="text-muted mb-0 small">{{ disciplina.codigo }} - {{ disciplina.nome }}</p>
         </div>
-        <a href="{% url 'detalhes_disciplina' disciplina.pk %}" class="btn btn-outline-secondary btn-sm px-3 shadow-sm">
+        <a href="{% url 'detalhes_disciplina' disciplina.uuid %}" class="btn btn-outline-secondary btn-sm px-3 shadow-sm">
             <i class="fas fa-arrow-left me-1"></i> Voltar à Disciplina
         </a>
     </div>
@@ -40,7 +40,7 @@
                 
                 <!-- Rodapé do Card -->
                 <div style="margin-top: auto; padding-top: 10px; border-top: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: center;">
-                    <a href="{% url 'visualizar_aula' video.aula.pk %}" class="small text-decoration-none fw-semibold text-muted">
+                    <a href="{% url 'visualizar_aula' video.aula.uuid %}" class="small text-decoration-none fw-semibold text-muted">
                         <i class="fas fa-book-reader me-1"></i> Capítulo
                     </a>
                     <a href="{{ video.url }}" target="_blank" class="btn btn-primary btn-sm px-3 rounded-pill shadow-sm" style="font-size: 0.75rem;">

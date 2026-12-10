@@ -3,7 +3,7 @@
 {% block content %}
 <div style="max-width: 800px; margin: 0 auto; padding: 20px;">
     <div class="header" style="margin-bottom: 25px;">
-        <a href="{% url 'gerenciar_aulas' disciplina.pk %}" class="btn btn-secondary">
+        <a href="{% url 'gerenciar_aulas' disciplina.uuid %}" class="btn btn-secondary">
             <i class="fas fa-arrow-left"></i> Voltar
         </a>
         <h1 style="margin-top: 15px;">Reordenar: {{ disciplina.nome }}</h1>
@@ -16,7 +16,7 @@
              style="padding: 20px; border: 1px solid #ddd; background: #fff; border-radius: 8px; 
                     display: flex; align-items: center; cursor: grab; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
             <i class="fas fa-grip-vertical" style="margin-right: 15px; color: #ccc;"></i>
-            <span style="font-weight: bold; margin-right: 15px; color: #007bff;">{{ aula.ordem }}</span>
+            <span style="font-weight: bold; margin-right: 15px; color: #007bff;" class="num-cap">{% if forloop.first %}<i class="fas fa-flag" title="Apresentação (sem número)" aria-label="Apresentação"></i>{% else %}{{ forloop.counter0 }}{% endif %}</span>
             <span>{{ aula.titulo }}</span>
         </div>
         {% endfor %}
@@ -35,8 +35,18 @@
     const el = document.getElementById('lista-reordenar');
     new Sortable(el, {
         animation: 150,
-        ghostClass: 'sortable-ghost'
+        ghostClass: 'sortable-ghost',
+        onEnd: renumerarCapitulos
     });
+
+    // A primeira aula (Apresentação) fica sem número; as demais contam a partir de 1
+    function renumerarCapitulos() {
+        el.querySelectorAll('.num-cap').forEach((span, i) => {
+            span.innerHTML = i === 0
+                ? '<i class="fas fa-flag" title="Apresentação (sem número)" aria-label="Apresentação"></i>'
+                : String(i);
+        });
+    }
 
    // Dentro do seu script em reordenar_aulas.html
 function salvarNovaOrdem() {
@@ -50,7 +60,7 @@ function salvarNovaOrdem() {
     const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]') ? 
                       document.querySelector('[name=csrfmiddlewaretoken]').value : '';
 
-    fetch("{% url 'reordenar_aulas' disciplina.pk %}", {
+    fetch("{% url 'reordenar_aulas' disciplina.uuid %}", {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -62,7 +72,7 @@ function salvarNovaOrdem() {
         .then(response => response.json())
         .then(data => {
             if(data.status === 'success') {
-                window.location.href = "{% url 'gerenciar_aulas' disciplina.pk %}";
+                window.location.href = "{% url 'gerenciar_aulas' disciplina.uuid %}";
             } else {
                 alert("Erro ao salvar: " + (data.message || "Tente novamente"));
             }

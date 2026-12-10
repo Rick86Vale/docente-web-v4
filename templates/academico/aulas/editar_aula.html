@@ -219,13 +219,13 @@
             <button type="submit" class="btn btn-success">
                 <i class="fas fa-save"></i> Salvar Aula
             </button>
-            <a href="{% url 'alternar_conclusao_edicao_aula' aula.pk %}" 
+            <a href="{% url 'alternar_conclusao_edicao_aula' aula.uuid %}" 
                class="btn {% if aula.edicao_concluida %}btn-success{% else %}btn-outline-secondary{% endif %}" 
                title="Alternar status de conclusão da edição">
                 <i class="fas {% if aula.edicao_concluida %}fa-check-double{% else %}fa-check{% endif %}"></i> 
                 {% if aula.edicao_concluida %}Edição Concluída{% else %}Marcar Concluída{% endif %}
             </a>
-            <a href="{% url 'gerenciar_aulas' aula.disciplina.pk %}" class="btn btn-secondary">
+            <a href="{% url 'gerenciar_aulas' aula.disciplina.uuid %}" class="btn btn-secondary">
                 <i class="fas fa-arrow-left"></i> Voltar
             </a>
         </div>

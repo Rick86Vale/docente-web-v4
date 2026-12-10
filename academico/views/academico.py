@@ -1,5 +1,7 @@
 # Path: academico/views/academico.py
 
+from django.contrib.auth.decorators import user_passes_test
+from ..permissoes import eh_professor_ou_staff
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
@@ -22,16 +24,15 @@ def verificar_senha_e_executar(request, acao_func, pk=None):
 # --- 1. INDEX ---
 @login_required
 def index(request):
+    """Página inicial: cada perfil tem a sua (Admin mantém o painel original)."""
+    from ..home import contexto_home_aluno, contexto_home_professor
+
     user = request.user
-    # Apenas passamos o 'tipo_view' para o template decidir o que exibir
     if user.is_staff:
-        tipo_view = 'ADMIN'
-    elif user.tipo_usuario == 'PROFESSOR':
-        tipo_view = 'PROFESSOR'
-    else:
-        tipo_view = 'ALUNO'
-        
-    return render(request, 'home.html', {'tipo_view': tipo_view})
+        return render(request, 'home.html', {'tipo_view': 'ADMIN'})
+    if user.tipo_usuario == 'PROFESSOR':
+        return render(request, 'home/professor.html', contexto_home_professor(user))
+    return render(request, 'home/aluno.html', contexto_home_aluno(user))
 
 # --- 2. INSTITUIÇÕES ---
 @login_required
@@ -47,11 +48,13 @@ def criar_instituicao(request):
     return render(request, 'academico/criar_instituicao.html', {'form': InstituicaoForm()})
 
 @login_required
+@user_passes_test(eh_professor_ou_staff)
 def listar_instituicoes(request):
     instituicoes = Instituicao.objects.filter(professor=request.user)
     return render(request, 'academico/listar_instituicoes.html', {'instituicoes': instituicoes})
 
 @login_required
+@user_passes_test(eh_professor_ou_staff)
 def editar_instituicao(request, pk):
     inst = get_object_or_404(Instituicao, pk=pk, professor=request.user)
     def acao_editar(req, p):
@@ -64,6 +67,7 @@ def editar_instituicao(request, pk):
     return render(request, 'academico/criar_instituicao.html', {'form': InstituicaoForm(instance=inst)})
 
 @login_required
+@user_passes_test(eh_professor_ou_staff)
 def excluir_instituicao(request, pk):
     def acao_excluir(req, p):
         get_object_or_404(Instituicao, pk=p, professor=req.user).delete()
@@ -72,27 +76,31 @@ def excluir_instituicao(request, pk):
 
 # --- 3. TURMAS ---
 @login_required
+@user_passes_test(eh_professor)
 def criar_turma(request):
     if request.method == 'POST':
         form = TurmaForm(request.POST, user=request.user)
         if form.is_valid():
             form.save()
             return redirect('listar_turmas')
-    return render(request, 'academico/turmas/criar_turma.html', {'form': TurmaForm(user=request.user)})
+    else:
+        form = TurmaForm(user=request.user)
+    return render(request, 'academico/turmas/criar_turma.html', {'form': form})
 
 @login_required
+@user_passes_test(eh_professor_ou_staff)
 def listar_turmas(request):
-    turmas = Turma.objects.filter(instituicao__professor=request.user).order_by('instituicao__nome', 'nome')
+    turmas = Turma.objects.filter(professor=request.user).order_by('instituicao__nome', 'nome')
     return render(request, 'academico/turmas/listar_turmas.html', {'turmas': turmas})
 
 @login_required
 def detalhes_turma(request, pk):
-    turma = get_object_or_404(Turma, pk=pk, instituicao__professor=request.user)
+    turma = get_object_or_404(Turma, pk=pk, professor=request.user)
     return render(request, 'academico/turmas/detalhes_turma.html', {'turma': turma})
 
 @login_required
 def editar_turma(request, pk):
-    turma = get_object_or_404(Turma, pk=pk, instituicao__professor=request.user)
+    turma = get_object_or_404(Turma, pk=pk, professor=request.user)
     if request.method == 'POST':
         form = TurmaForm(request.POST, instance=turma, user=request.user)
         if form.is_valid():
@@ -103,6 +111,7 @@ def editar_turma(request, pk):
     return render(request, 'academico/turmas/criar_turma.html', {'form': form})
 
 @login_required
+@user_passes_test(eh_professor_ou_staff)
 def excluir_turma(request, pk):
     def acao_excluir(req, p):
         get_object_or_404(Turma, pk=p, professor=req.user).delete()
@@ -112,7 +121,7 @@ def excluir_turma(request, pk):
 @login_required
 @user_passes_test(eh_professor)
 def remover_aluno_turma(request, aluno_id):
-    aluno = get_object_or_404(Aluno, pk=aluno_id, turmas__instituicao__professor=request.user)
+    aluno = get_object_or_404(Aluno, pk=aluno_id, turmas__professor=request.user)
     aluno.turma = None
     aluno.save()
     messages.success(request, f"Matrícula do aluno {aluno.user.username} removida com sucesso.")
@@ -126,6 +135,7 @@ def listar_turmas_aluno(request):
 
 # --- 4. ÁREAS DO CONHECIMENTO ---
 @login_required
+@user_passes_test(eh_professor_ou_staff)
 def criar_area(request):
     if request.method == 'POST':
         form = AreaConhecimentoForm(request.POST)
@@ -137,11 +147,13 @@ def criar_area(request):
     return render(request, 'academico/criar_area.html', {'form': AreaConhecimentoForm()})
 
 @login_required
+@user_passes_test(eh_professor_ou_staff)
 def listar_areas(request):
     areas = AreaConhecimento.objects.filter(professor=request.user)
     return render(request, 'academico/lista_areas.html', {'areas': areas})
 
 @login_required
+@user_passes_test(eh_professor_ou_staff)
 def editar_area(request, pk):
     area = get_object_or_404(AreaConhecimento, pk=pk, professor=request.user)
     def acao_editar(req, p):
@@ -154,6 +166,7 @@ def editar_area(request, pk):
     return render(request, 'academico/criar_area.html', {'form': AreaConhecimentoForm(instance=area)})
 
 @login_required
+@user_passes_test(eh_professor_ou_staff)
 def excluir_area(request, pk):
     area = get_object_or_404(AreaConhecimento, pk=pk, professor=request.user)
     

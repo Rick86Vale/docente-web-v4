@@ -508,7 +508,7 @@
                     <h3>{{ turma.nome }}</h3>
 
                     <a
-                        href="{% url 'listar_avisos' turma.pk %}"
+                        href="{% url 'listar_avisos' turma.uuid %}"
                         class="btn-avisos"
                     >
                         <i class="fas fa-bullhorn" aria-hidden="true"></i>
@@ -526,7 +526,7 @@
                             </p>
 
                             <a
-                                href="{% url 'detalhes_disciplina' disciplina.pk %}"
+                                href="{% url 'detalhes_disciplina' disciplina.uuid %}"
                                 class="btn-disciplina"
                             >
                                 Acessar aulas →

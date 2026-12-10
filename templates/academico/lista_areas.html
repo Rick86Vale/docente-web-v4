@@ -74,10 +74,10 @@
             <div class="area-card">
                 <h3>{{ area.nome }}</h3>
                 <div class="actions">
-    <a href="{% url 'editar_area' area.pk %}" class="btn-action btn-edit">Editar</a>
+    <a href="{% url 'editar_area' area.uuid %}" class="btn-action btn-edit">Editar</a>
     
     <!-- Link GET simples que direciona para a tela de confirmação de senha -->
-    <a href="{% url 'excluir_area' area.pk %}" class="btn-action btn-delete" style="text-decoration: none;">Excluir</a>
+    <a href="{% url 'excluir_area' area.uuid %}" class="btn-action btn-delete" style="text-decoration: none;">Excluir</a>
     </div>
                 </div>
             {% empty %}

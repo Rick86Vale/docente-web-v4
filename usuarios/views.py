@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.views import LoginView
 from django.core import serializers
+from django.db.models import F
 from django.http import JsonResponse
 from django.shortcuts import render, redirect
 from django.urls import reverse_lazy
@@ -37,10 +38,15 @@ class ProfessorRegisterView(CreateView):
 class RegistroSucessoView(TemplateView):
     template_name = 'usuarios/registro_sucesso.html'
 
+    def get(self, request, *args, **kwargs):
+        # Sem cadastro recente na sessão (acesso direto ao endereço): vai para o login
+        if not CustomUser.objects.filter(id=request.session.get('novo_aluno_id')).exists():
+            return redirect('login')
+        return super().get(request, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        aluno_id = self.request.session.get('novo_aluno_id')
-        context['aluno'] = CustomUser.objects.get(id=aluno_id)
+        context['aluno'] = CustomUser.objects.get(id=self.request.session.get('novo_aluno_id'))
         return context
 
 # --- Login ---
@@ -67,9 +73,12 @@ def dashboard_aluno(request):
 @user_passes_test(eh_professor, login_url='login')
 def dashboard_professor(request):
     indicadores = get_indicadores_professor(request.user)
-    instituicoes = Instituicao.objects.filter(professor=request.user).prefetch_related('turmas__disciplinas__aulas')
+    # Turmas do professor agrupadas pela instituição no template (turmas sem instituição ficam no fim)
+    turmas = (Turma.objects.filter(professor=request.user)
+              .select_related('instituicao').prefetch_related('disciplinas__aulas', 'alunos_na_turma')
+              .order_by(F('instituicao__nome').asc(nulls_last=True), 'nome'))
     return render(request, 'usuarios/dashboard_professor.html', {
-        'instituicoes': instituicoes,
+        'turmas': turmas,
         'indicadores': indicadores,
     })
 
@@ -78,7 +87,7 @@ def dashboard_professor(request):
 @user_passes_test(eh_professor, login_url='login')
 def exportar_backup_professor(request):
     instituicoes = Instituicao.objects.filter(professor=request.user)
-    turmas = Turma.objects.filter(instituicao__in=instituicoes)
+    turmas = Turma.objects.filter(professor=request.user)
     disciplinas = Disciplina.objects.filter(turmas__in=turmas).distinct()
     aulas = Aula.objects.filter(disciplina__in=disciplinas)
 
@@ -107,12 +116,12 @@ def importar_backup_professor(request):
                 obj, _ = Instituicao.objects.get_or_create(nome=item['fields']['nome'], professor=request.user)
                 inst_map[item['pk']] = obj
 
-            # 2. Turmas
+            # 2. Turmas (a instituição é opcional)
             for item in dados.get('turmas', []):
-                inst = inst_map.get(item['fields']['instituicao'])
-                if inst:
-                    obj, _ = Turma.objects.get_or_create(nome=item['fields']['nome'], instituicao=inst)
-                    turma_map[item['pk']] = obj
+                inst = inst_map.get(item['fields'].get('instituicao'))
+                obj, _ = Turma.objects.get_or_create(nome=item['fields']['nome'], professor=request.user,
+                                                     defaults={'instituicao': inst})
+                turma_map[item['pk']] = obj
 
             # 3. Disciplinas
             for item in dados.get('disciplinas', []):
