@@ -1,3 +1,4 @@
+{% load static %}
 <!-- Path: templates/academico/aulas/editar_aula.html -->
 <!DOCTYPE html>
 <html lang="pt-br">
@@ -5,14 +6,15 @@
     <meta charset="UTF-8">
     <title>Editando: {{ aula.titulo }}</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/tema.css' %}">
     <style>
         /* ===== ESTILOS DO LIVRO / VISUALIZAÇÃO ===== */
         body, html {
             margin: 0;
             padding: 0;
             height: 100%;
-            font-family: Arial, Helvetica, sans-serif;
-            background: #e0dcd3;
+            font-family: var(--dw-fonte);
+            background: #e2e8f0;
         }
 
         .book-container {
@@ -44,12 +46,12 @@
         /* Tipografia e Estilos do Preview Markdown */
         .markdown-body {
             font-family: Arial, Helvetica, sans-serif !important;
-            color: #333333;
+            color: #334155;
             line-height: 1.6;
         }
 
         .markdown-body img {
-            max-width: 100% !important;
+            /* largura máxima (70%) e tamanhos: static/css/imagens-aula.css */
             height: auto !important;
             display: block;
             margin: 20px auto;
@@ -99,14 +101,14 @@
 
         .form-group label {
             font-weight: bold;
-            color: #333333;
+            color: #334155;
             font-size: 0.9rem;
         }
 
         .form-group input[type="text"],
         .form-group select {
             padding: 10px;
-            border: 1px solid #ccc;
+            border: 1px solid #cbd5e1;
             border-radius: 6px;
             font-size: 1rem;
             width: 100%;
@@ -117,7 +119,7 @@
         textarea {
             flex: 1;
             width: 100%;
-            border: 1px solid #ccc;
+            border: 1px solid #cbd5e1;
             border-radius: 6px;
             padding: 15px;
             font-family: 'Consolas', monospace;
@@ -130,7 +132,7 @@
 
         textarea:focus, input:focus {
             outline: none;
-            border-color: #16ac75;
+            border-color: #4f46e5;
             box-shadow: 0 0 5px rgba(22, 172, 117, 0.3);
         }
 
@@ -162,22 +164,43 @@
         }
 
         .btn-success {
-            background: #16ac75;
+            background: #4338ca;
         }
 
         .btn-secondary {
-            background: #6c757d;
+            background: #64748b;
         }
 
         .btn-outline-secondary {
             background: #ffffff;
-            color: #6c757d;
-            border: 1px solid #6c757d;
+            color: #64748b;
+            border: 1px solid #64748b;
         }
+
+        /* Rótulo do conteúdo + link para o Guia de Markdown */
+        .rotulo-conteudo { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .rotulo-conteudo label { margin-bottom: 0; }
+        .link-guia {
+            display: inline-flex; align-items: center; gap: 6px; margin-bottom: 5px;
+            padding: 4px 10px; border: 1px solid #c7d2fe; border-radius: 999px;
+            background: #eef2ff; color: #3730a3; font-size: .8rem; font-weight: 600; text-decoration: none;
+        }
+        .link-guia:hover { background: #4338ca; border-color: #4338ca; color: #fff; }
+        .link-guia .fa-arrow-up-right-from-square { font-size: .65rem; opacity: .8; }
+
+        /* Botões de tamanho da imagem */
+        .tam-imagem { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 6px; font-size: .78rem; color: #64748b; }
+        .tam-imagem > span:first-child { font-weight: 600; margin-right: 2px; }
+        .tam-imagem button {
+            padding: 3px 10px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff;
+            color: #334155; font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer;
+        }
+        .tam-imagem button:hover { border-color: #4338ca; background: #eef2ff; color: #3730a3; }
+        .tam-imagem .tam-aviso { color: #4338ca; font-weight: 600; }
 
         .preview-header {
             margin-top: 0;
-            color: #16ac75;
+            color: #4338ca;
             font-size: 1.8rem;
             border-bottom: 2px solid #eaeaea;
             padding-bottom: 8px;
@@ -195,6 +218,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="{% static 'css/imagens-aula.css' %}">
 </head>
 <body>
 
@@ -203,7 +227,7 @@
     
     <!-- PÁGINA ESQUERDA: EDITOR -->
     <div class="page page-left">
-        <h2 style="margin-top: 0; color: #061c78;">Editor de Aula</h2>
+        <h2 style="margin-top: 0; color: #0f172a;">Editor de Aula</h2>
         
         <div class="form-group">
             <label for="{{ form.titulo.id_for_label }}">Título:</label>
@@ -211,7 +235,22 @@
         </div>
 
         <div class="form-group" style="flex: 1; display: flex; flex-direction: column;">
-            <label for="{{ form.conteudo.id_for_label }}">Conteúdo (Markdown):</label>
+            <div class="rotulo-conteudo">
+                <label for="{{ form.conteudo.id_for_label }}">Conteúdo (Markdown):</label>
+                <a href="{% url 'guia_markdown' %}" target="_blank" rel="noopener" class="link-guia"
+                   title="Abre o Guia de Markdown em uma nova aba, sem sair do editor">
+                    <i class="fab fa-markdown" aria-hidden="true"></i> Guia de Markdown
+                    <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                </a>
+            </div>
+            <div class="tam-imagem" id="tam-imagem" role="group" aria-label="Tamanho da imagem">
+                <span><i class="fas fa-image" aria-hidden="true"></i> Tamanho da imagem:</span>
+                <button type="button" data-tamanho="pequena" title="30% da largura do texto">Pequena</button>
+                <button type="button" data-tamanho="media" title="50% da largura do texto">Média</button>
+                <button type="button" data-tamanho="grande" title="70% da largura do texto (máximo)">Grande</button>
+                <button type="button" data-tamanho="" title="Remove o tamanho escolhido (limite de 70%)">Original</button>
+                <span class="tam-aviso" aria-live="polite"></span>
+            </div>
             {{ form.conteudo }}
         </div>
         
@@ -225,7 +264,7 @@
                 <i class="fas {% if aula.edicao_concluida %}fa-check-double{% else %}fa-check{% endif %}"></i> 
                 {% if aula.edicao_concluida %}Edição Concluída{% else %}Marcar Concluída{% endif %}
             </a>
-            <a href="{% url 'gerenciar_aulas' aula.disciplina.uuid %}" class="btn btn-secondary">
+            <a href="{% url 'detalhes_disciplina' aula.disciplina.uuid %}" class="btn btn-secondary">
                 <i class="fas fa-arrow-left"></i> Voltar
             </a>
         </div>
@@ -239,6 +278,7 @@
 </form>
 
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="{% static 'js/markdown-imagens.js' %}"></script>
 <script>
     const textarea = document.querySelector('textarea[name="conteudo"]');
     const titleInput = document.querySelector('input[name="titulo"]');
@@ -247,7 +287,7 @@
 
     // Função de atualização do preview do Markdown e Título
     function updatePreview() {
-        previewDiv.innerHTML = marked.parse(textarea.value, { sanitize: false });
+        previewDiv.innerHTML = marked.parse(DWImagens.preparar(textarea.value), { sanitize: false });
         if (titleInput && titleInput.value) {
             previewTitle.textContent = titleInput.value;
         }
@@ -295,6 +335,9 @@
             }
         }
     });
+
+    // Botões Pequena / Média / Grande / Original (imagem da linha do cursor)
+    DWImagens.ligarBotoes(textarea, document.getElementById('tam-imagem'), updatePreview);
 
     updatePreview();
 </script>

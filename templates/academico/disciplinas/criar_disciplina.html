@@ -11,10 +11,10 @@
         margin: 2rem auto;
     }
 
-    h1 { color: #2c3e50; margin-bottom: 1.5rem; font-weight: 600; text-align: center; }
+    h1 { color: #0f172a; margin-bottom: 1.5rem; font-weight: 600; text-align: center; }
 
     .form-group { margin-bottom: 1.5rem; }
-    .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 500; color: #4a5568; }
+    .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 500; color: #475569; }
     
     .form-group input, .form-group select, .form-group textarea {
         width: 100%;
@@ -32,8 +32,8 @@
     }
 
     .btn-group { display: flex; gap: 10px; margin-top: 2rem; justify-content: flex-end; }
-    .btn-save { background: #3182ce; color: white; padding: 0.8rem 1.5rem; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; }
-    .btn-cancel { color: #718096; text-decoration: none; padding: 0.8rem 1.5rem; font-weight: 500; }
+    .btn-save { background: #4338ca; color: white; padding: 0.8rem 1.5rem; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; }
+    .btn-cancel { color: #64748b; text-decoration: none; padding: 0.8rem 1.5rem; font-weight: 500; }
 </style>
 {% endblock %}
 
@@ -49,7 +49,7 @@
                 {{ field.label_tag }}
                 {{ field }}
                 {% if field.errors %}
-                    <div style="color: #e53e3e; font-size: 0.8rem; margin-top: 5px;">{{ field.errors.0 }}</div>
+                    <div style="color: #dc2626; font-size: 0.8rem; margin-top: 5px;">{{ field.errors.0 }}</div>
                 {% endif %}
             </div>
         {% endfor %}

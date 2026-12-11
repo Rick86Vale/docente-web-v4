@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block extra_css %}
 <style>
@@ -15,7 +16,16 @@
     /* Inputs */
     textarea { flex: 1; width: 100%; border: 1px solid #ddd; border-radius: 4px; padding: 15px; font-family: monospace; resize: none; background: #fafafa; margin-top: 10px; }
 </style>
+<link rel="stylesheet" href="{% static 'css/imagens-aula.css' %}">
+<style>
+    .tam-imagem { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 6px 0; font-size: .78rem; color: #64748b; }
+    .tam-imagem > span:first-child { font-weight: 600; margin-right: 2px; }
+    .tam-imagem button { padding: 3px 10px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; color: #334155; font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; }
+    .tam-imagem button:hover { border-color: #4338ca; background: #eef2ff; color: #3730a3; }
+    .tam-imagem .tam-aviso { color: #4338ca; font-weight: 600; }
+</style>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="{% static 'js/markdown-imagens.js' %}"></script>
 {% endblock %}
 
 {% block content %}
@@ -31,7 +41,19 @@
         <label><strong>Título:</strong></label>
         {{ form.titulo }}
         
-        <label style="margin-top: 15px;"><strong>Conteúdo (Markdown):</strong></label>
+        <label style="margin-top: 15px;"><strong>Conteúdo (Markdown):</strong>
+            <a href="{% url 'guia_markdown' %}" target="_blank" rel="noopener" style="margin-left: 8px; font-size: .8rem; font-weight: 600;">
+                <i class="fab fa-markdown" aria-hidden="true"></i> Guia de Markdown
+            </a>
+        </label>
+        <div class="tam-imagem" id="tam-imagem" role="group" aria-label="Tamanho da imagem">
+            <span><i class="fas fa-image" aria-hidden="true"></i> Tamanho da imagem:</span>
+            <button type="button" data-tamanho="pequena" title="30% da largura do texto">Pequena</button>
+            <button type="button" data-tamanho="media" title="50% da largura do texto">Média</button>
+            <button type="button" data-tamanho="grande" title="70% da largura do texto (máximo)">Grande</button>
+            <button type="button" data-tamanho="" title="Remove o tamanho escolhido (limite de 70%)">Original</button>
+            <span class="tam-aviso" aria-live="polite"></span>
+        </div>
         {{ form.conteudo }}
         
         <div style="margin-top: 20px;">
@@ -55,12 +77,13 @@
     const previewTitle = document.getElementById('preview-title');
 
     function updatePreview() {
-        previewDiv.innerHTML = marked.parse(textarea.value, { sanitize: false });
+        previewDiv.innerHTML = marked.parse(DWImagens.preparar(textarea.value), { sanitize: false });
         previewTitle.textContent = titleInput.value || "Nova Aula";
     }
 
     textarea.addEventListener('input', updatePreview);
     titleInput.addEventListener('input', updatePreview);
+    DWImagens.ligarBotoes(textarea, document.getElementById('tam-imagem'), updatePreview);
 
     // Evento de Colar (Ctrl+V) para imagens
     textarea.addEventListener('paste', function(e) {

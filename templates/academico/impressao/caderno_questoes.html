@@ -1,0 +1,169 @@
+{% extends 'academico/impressao/base.html' %}
+{% load impressao_extras %}
+{# Caderno de questões: capa, sumário por capítulo, questões agrupadas por capítulo e gabarito. #}
+
+{% block titulo %}Caderno de questões — {{ disciplina.nome }}{% endblock %}
+
+{% block paginas %}
+        @page capa {
+            margin: 0;
+            counter-increment: page 0;
+            @top-left { content: none; } @top-right { content: none; }
+            @bottom-left { content: none; } @bottom-right { content: none; }
+        }
+        @page sumario { @top-right { content: "Sum\E1 rio"; } }
+        @page gabarito { @top-right { content: "Gabarito"; } }
+        {% for cap in capitulos %}
+        @page {{ cap.ancora }} { @top-right { content: {{ cap.titulo|css_texto:70 }}; } }
+        {% endfor %}
+{% endblock %}
+
+{% block barra_esquerda %}
+    <a href="{% url 'detalhes_disciplina' disciplina.uuid %}">← Voltar à disciplina</a>
+    <span class="info">{{ total_questoes }} quest{{ total_questoes|pluralize:"ão,ões" }} em {{ capitulos|length }} capítulo{{ capitulos|length|pluralize }}</span>
+{% endblock %}
+
+{% block barra_direita %}
+    {% if total_questoes %}
+        {% if com_gabarito %}
+            <a href="?gabarito=0&amp;modo={{ modo }}" title="Versão para os alunos, sem as respostas">Sem gabarito</a>
+        {% else %}
+            <a href="?modo={{ modo }}">Com gabarito no final</a>
+        {% endif %}
+    {% endif %}
+{% endblock %}
+
+{% block conteudo %}
+    <!-- ===================== CAPA ===================== -->
+    <section class="folha capa" style="page: capa">
+        <div class="capa-topo">
+            <div class="capa-selo">
+                <span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            </div>
+            <p class="capa-ident">
+                {% if disciplina.codigo %}<b>{{ disciplina.codigo }}</b><br>{% endif %}
+                Caderno de questões<br>
+                {{ total_questoes }} quest{{ total_questoes|pluralize:"ão,ões" }} · {{ capitulos|length }} capítulo{{ capitulos|length|pluralize }}
+            </p>
+        </div>
+
+        <div class="capa-miolo">
+            <h1>{{ disciplina.nome }}</h1>
+            <p class="capa-sub">Caderno de questões</p>
+            {% if capitulos %}
+                <div class="capa-tema">
+                    <span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                    <p>Exercícios organizados por capítulo: {% for cap in capitulos %}{{ cap.titulo }}{% if not forloop.last %}; {% endif %}{% endfor %}.</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <dl class="capa-dados">
+            <div><dt>Professor(a)</dt><dd>{{ professor_nome }}</dd></div>
+            {% if turmas %}<div><dt>Turma{{ turmas|length|pluralize }}</dt><dd>{{ turmas|join:", " }}</dd></div>{% endif %}
+            {% if disciplina.area %}<div><dt>Área</dt><dd>{{ disciplina.area }}</dd></div>{% endif %}
+            <div><dt>Edição</dt><dd>{{ gerada_em|date:"F \d\e Y"|capfirst }}</dd></div>
+        </dl>
+    </section>
+
+    <!-- ===================== SUMÁRIO ===================== -->
+    <section class="folha" style="page: sumario">
+        <header class="abertura">
+            <span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <h1 class="sumario-titulo">Sumário</h1>
+            <span class="traco" aria-hidden="true"></span>
+        </header>
+        {% if capitulos %}
+            <ol class="sumario">
+                {% for cap in capitulos %}
+                    <li>
+                        <a class="cap" href="#{{ cap.ancora }}">
+                            {% if cap.capitulo %}<span class="n">Aula {{ cap.capitulo|stringformat:"02d" }}</span>{% endif %}
+                            <span class="t">{{ cap.titulo }}</span>
+                            <span class="pontos"></span>
+                            <span class="n">{% if cap.primeira == cap.ultima %}Questão {{ cap.primeira }}{% else %}Questões {{ cap.primeira }}–{{ cap.ultima }}{% endif %}</span>
+                        </a>
+                        <ul><li>{{ cap.itens|length }} quest{{ cap.itens|length|pluralize:"ão,ões" }}</li></ul>
+                    </li>
+                {% endfor %}
+                {% if com_gabarito %}
+                    <li><a class="cap" href="#gabarito"><span class="t">Gabarito</span><span class="pontos"></span><span class="n">Respostas</span></a></li>
+                {% endif %}
+            </ol>
+        {% else %}
+            <p class="vazio">Nenhuma questão desta disciplina está ligada a um capítulo. Informe o capítulo ao criar ou editar a questão (ou use no tema o título da aula).</p>
+        {% endif %}
+    </section>
+
+    <!-- ===================== CAPÍTULOS ===================== -->
+    {% for cap in capitulos %}
+        <section class="folha capitulo" id="{{ cap.ancora }}" style="page: {{ cap.ancora }}">
+            <header class="abertura">
+                <span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                {% if cap.capitulo %}<span class="rotulo-cap">Aula {{ cap.capitulo|stringformat:"02d" }}</span>{% endif %}
+                <h1>{{ cap.titulo }}</h1>
+                <p class="cq-intervalo">{{ cap.itens|length }} quest{{ cap.itens|length|pluralize:"ão,ões" }} · {% if cap.primeira == cap.ultima %}questão {{ cap.primeira }}{% else %}questões {{ cap.primeira }} a {{ cap.ultima }}{% endif %}</p>
+                <span class="traco" aria-hidden="true"></span>
+            </header>
+
+            <div class="cq-lista">
+                {% for q in cap.itens %}
+                    <article class="cq">
+                        <div class="cq-cab">
+                            <span class="cq-num">{{ q.numero|stringformat:"02d" }}</span>
+                            <span class="cq-meta">
+                                {% if q.autoral %}Autoral{% elif q.banca %}{{ q.banca }}{% if q.ano %} · {{ q.ano }}{% endif %}{% endif %}
+                                {% if q.subtema %}{% if q.autoral or q.banca %} · {% endif %}{{ q.subtema }}{% endif %}
+                            </span>
+                            <span class="cq-id">{{ q.identificador }}</span>
+                        </div>
+                        <div class="cq-enunciado">{{ q.enunciado|linebreaksbr }}</div>
+                        {% if q.imagem %}<img class="cq-img" src="{{ q.imagem.url }}" alt="Imagem da questão {{ q.numero }}">{% endif %}
+
+                        {% if q.tipo == 'CERTO_ERRADO' %}
+                            <p class="cq-ce">( &nbsp; ) Certo &nbsp;&nbsp;&nbsp; ( &nbsp; ) Errado</p>
+                        {% elif q.tipo == 'DISSERTATIVA' %}
+                            <div class="cq-linhas" aria-label="Espaço para resposta"></div>
+                        {% else %}
+                            <ol class="cq-alts">
+                                {% for alt in q.alternativas_lista %}
+                                    <li><span class="l">{{ alt.letra }})</span>
+                                        <span>{{ alt.texto|default:"" }}{% if alt.imagem %}<br><img class="cq-img-alt" src="{{ alt.imagem.url }}" alt="Imagem da alternativa {{ alt.letra }}">{% endif %}</span>
+                                    </li>
+                                {% endfor %}
+                            </ol>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+    {% endfor %}
+
+    <!-- ===================== GABARITO ===================== -->
+    {% if com_gabarito and capitulos %}
+        <section class="folha" id="gabarito" style="page: gabarito">
+            <header class="abertura">
+                <span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                <h1>Gabarito</h1>
+                <span class="traco" aria-hidden="true"></span>
+            </header>
+            {% for cap in capitulos %}
+                <h2 class="gab-cap">{% if cap.capitulo %}Aula {{ cap.capitulo|stringformat:"02d" }} · {% endif %}{{ cap.titulo }}</h2>
+                <ol class="gab-grade">
+                    {% for q in cap.itens %}
+                        <li><b>{{ q.numero|stringformat:"02d" }}</b><span>{% if q.tipo == 'DISSERTATIVA' %}dissertativa{% else %}{{ q.letra_correta|default:"—" }}{% endif %}</span></li>
+                    {% endfor %}
+                </ol>
+            {% endfor %}
+
+            {% if tem_comentarios %}
+                <h2 class="gab-cap">Comentários</h2>
+                <dl class="gab-comentarios">
+                    {% for cap in capitulos %}{% for q in cap.itens %}{% if q.gabarito %}
+                        <div><dt>Questão {{ q.numero|stringformat:"02d" }}</dt><dd>{{ q.gabarito|linebreaksbr }}</dd></div>
+                    {% endif %}{% endfor %}{% endfor %}
+                </dl>
+            {% endif %}
+        </section>
+    {% endif %}
+{% endblock %}

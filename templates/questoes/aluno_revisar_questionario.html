@@ -8,23 +8,24 @@
     <title>Revisão - {{ questionario.titulo }}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
+    <link rel="stylesheet" href="{% static 'css/tema.css' %}">
     <style>
-        body { background-color: #f4f6f9; color: #333; font-family: Arial, sans-serif; margin: 0; padding-bottom: 50px; }
+        body { background-color: var(--dw-fundo); color: var(--dw-texto); font-family: var(--dw-fonte); margin: 0; padding-bottom: 50px; }
         .main-container { max-width: 900px; margin: 30px auto; padding: 0 20px; }
-        .card-questao { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 24px; margin-bottom: 20px; border: 1px solid #e0e0e0; }
+        .card-questao { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 24px; margin-bottom: 20px; border: 1px solid #e2e8f0; }
         .questao-meta { font-size: 11px; text-transform: uppercase; font-weight: 600; margin-bottom: 8px; }
-        .alternativa-option { padding: 10px 14px; border-radius: 6px; border: 1px solid #e0e0e0; margin-bottom: 8px; font-size: 14px; background-color: #fff; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+        .alternativa-option { padding: 10px 14px; border-radius: 6px; border: 1px solid #e2e8f0; margin-bottom: 8px; font-size: 14px; background-color: #fff; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
         .alt-correta { background-color: #d1e7dd !important; border-color: #badbcc !important; color: #0f5132; font-weight: 500; }
         .alt-errada-escolhida { background-color: #f8d7da !important; border-color: #f5c2c7 !important; color: #842029; font-weight: 500; }
-        .cabecalho-resumo { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 20px; border: 1px solid #e0e0e0; }
+        .cabecalho-resumo { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 20px; border: 1px solid #e2e8f0; }
 
-        .img-reduzida { max-width: 250px; max-height: 150px; object-fit: contain; cursor: zoom-in; transition: transform 0.2s ease; border-radius: 4px; border: 1px solid #ced4da; background: #fff; padding: 4px; }
+        .img-reduzida { max-width: 250px; max-height: 150px; object-fit: contain; cursor: zoom-in; transition: transform 0.2s ease; border-radius: 4px; border: 1px solid #cbd5e1; background: #fff; padding: 4px; }
         .img-reduzida:hover { transform: scale(1.02); }
-        .img-alternativa { max-width: 140px; max-height: 90px; object-fit: contain; cursor: zoom-in; transition: transform 0.2s ease; border-radius: 4px; border: 1px solid #ced4da; background: #fff; padding: 2px; }
+        .img-alternativa { max-width: 140px; max-height: 90px; object-fit: contain; cursor: zoom-in; transition: transform 0.2s ease; border-radius: 4px; border: 1px solid #cbd5e1; background: #fff; padding: 2px; }
         .img-alternativa:hover { transform: scale(1.02); }
     </style>
 </head>
-<body>
+<body class="tema-bs">
     {% include 'partials/navbar.html' %}
     <div class="main-container">
         
@@ -75,7 +76,7 @@
                     </div>
 
                     <!-- Enunciado -->
-                    <div class="fw-bold mb-2 mt-2" style="font-size: 15px; color: #212529; text-align: justify;">
+                    <div class="fw-bold mb-2 mt-2" style="font-size: 15px; color: #0f172a; text-align: justify;">
                         {{ q.enunciado|linebreaksbr }}
                     </div>
 

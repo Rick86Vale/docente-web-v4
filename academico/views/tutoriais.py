@@ -139,3 +139,14 @@ def detalhe_tutorial(request, pk):
         'conteudo_html': conteudo_html,
         'e_autor': e_autor
     })
+
+@login_required
+@user_passes_test(eh_professor_ou_admin)
+def guia_markdown(request):
+    """Tutorial fixo com os principais comandos de Markdown (somente professores/administração).
+    Os exemplos são renderizados no template com o mesmo filtro das aulas."""
+    from ..guia_markdown import RESUMO, SECOES
+    return render(request, 'academico/tutoriais/guia_markdown.html', {
+        'resumo': RESUMO,
+        'secoes': SECOES,
+    })

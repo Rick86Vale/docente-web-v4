@@ -1,767 +1,449 @@
-<!-- path: templates/navbar.html -->
-
+<!-- path: templates/partials/navbar.html -->
 <style>
-    /* ===== NAVBAR DOCENTE WEB ===== */
-
+    /* ===================================================================
+       NAVBAR DOCENTE WEB
+       Barra em gradiente; submenus brancos com ícones e rótulos de grupo;
+       "Gestão" em duas colunas; menu do usuário com as iniciais.
+       Até 1100px vira painel de tela cheia (submenus abrem por toque).
+       =================================================================== */
     .navbar {
-        position: relative;
+        --nav-alto: 68px;
+        position: sticky;
+        top: 0;
         z-index: 1000;
         display: flex;
         align-items: center;
+        flex-wrap: nowrap;               /* Bootstrap usa wrap em .navbar */
         justify-content: space-between;
-        gap: 28px;
-        min-height: 76px;
-        padding: 0 5%;
+        gap: 24px;
+        height: var(--nav-alto);
+        padding: 0 max(20px, 4%);
         background: linear-gradient(110deg, #1d4ed8, #4338ca 58%, #6d28d9);
-        box-shadow: 0 4px 18px rgba(30, 41, 59, 0.16);
+        box-shadow: 0 2px 14px rgba(30, 41, 59, .18);
+        color: #fff;
         font-family: inherit;
     }
+    .navbar * { box-sizing: border-box; }
 
-    .navbar * {
-        box-sizing: border-box;
-    }
-
-    /* Marca */
-
-    .navbar .logo {
-        flex-shrink: 0;
-    }
-
-    .navbar .logo a {
-        display: inline-flex;
-        align-items: center;
-        gap: 12px;
-        color: #ffffff;
-        text-decoration: none;
-    }
-
-    .navbar .logo strong {
-        color: #ffffff;
-        font-size: 1.12rem;
-        font-weight: 800;
-        letter-spacing: 1.2px;
-        white-space: nowrap;
-    }
-
+    /* ---------- Marca ---------- */
+    .navbar .logo { flex-shrink: 0; }
+    .navbar .logo a { display: inline-flex; align-items: center; gap: 11px; color: #fff; text-decoration: none; }
     .navbar .logo-mark {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 40px;
-        height: 40px;
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        border-radius: 12px;
-        background: rgba(255, 255, 255, 0.15);
-        color: #ffffff;
-        font-size: 1.25rem;
-        font-weight: 800;
-        box-shadow: 0 4px 12px rgba(30, 27, 75, 0.12);
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 38px; height: 38px; border-radius: 11px;
+        background: #fff; color: #4338ca;
+        font-size: 1.05rem; font-weight: 900; letter-spacing: -.5px;
+        box-shadow: 0 4px 12px rgba(30, 27, 75, .25);
     }
+    .navbar .logo-texto { display: flex; flex-direction: column; line-height: 1.05; }
+    .navbar .logo-texto strong { color: #fff; font-size: 1.02rem; font-weight: 800; letter-spacing: 1px; white-space: nowrap; }
+    .navbar .logo-texto small { color: rgba(255, 255, 255, .72); font-size: .68rem; font-weight: 600; letter-spacing: .4px; }
 
-    /* Menu principal */
-
+    /* ---------- Itens da barra ---------- */
     .navbar .nav-links {
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 5px;
-        margin: 0;
-        padding: 0;
-        list-style: none;
+        display: flex; align-items: center; justify-content: flex-end; gap: 2px;
+        margin: 0; padding: 0; list-style: none;
     }
-
-    .navbar .nav-links > li {
-        position: relative;
-        list-style: none;
+    .navbar .nav-links > li { position: relative; list-style: none; }
+    .navbar .nav-item {
+        display: inline-flex; align-items: center; gap: 8px;
+        height: 40px; padding: 0 12px; border: 0; border-radius: 10px;
+        background: transparent; color: rgba(255, 255, 255, .9);
+        font: inherit; font-size: .9rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+        cursor: pointer; transition: background .15s ease, color .15s ease;
     }
-
-    .navbar .nav-links > li > a,
-    .navbar .nav-links > li > .nav-user {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 7px;
-        min-height: 42px;
-        padding: 10px 12px;
-        border: 1px solid transparent;
-        border-radius: 10px;
-        color: rgba(255, 255, 255, 0.94);
-        background: transparent;
-        font-size: 0.9rem;
-        font-weight: 600;
-        text-decoration: none;
-        white-space: nowrap;
-        transition:
-            background 0.2s ease,
-            border-color 0.2s ease,
-            color 0.2s ease;
+    .navbar .nav-item > i:first-child { font-size: .85rem; opacity: .85; }
+    .navbar .nav-item:hover, .navbar .nav-item:focus-visible,
+    .navbar .dropdown:hover > .nav-item, .navbar .dropdown:focus-within > .nav-item {
+        background: rgba(255, 255, 255, .14); color: #fff;
     }
+    /* Seção atual: sublinhado claro sob o item */
+    .navbar .nav-item.ativo { color: #fff; background: rgba(255, 255, 255, .16); box-shadow: inset 0 -2px 0 #fff; }
 
-    .navbar .nav-links > li > a:hover,
-    .navbar .nav-links > li > a:focus-visible {
-        color: #ffffff;
-        background: rgba(255, 255, 255, 0.14);
-        border-color: rgba(255, 255, 255, 0.12);
-        outline: none;
+    /* Seta dos submenus */
+    .navbar .dropdown-toggle::after {
+        content: ""; display: inline-block; vertical-align: middle; width: 6px; height: 6px; margin: -3px 0 0 1px;
+        border: 0; border-right: 1.8px solid currentColor; border-bottom: 1.8px solid currentColor;
+        transform: rotate(45deg); opacity: .8; transition: transform .2s ease, margin .2s ease;
     }
+    .navbar .dropdown:hover > .dropdown-toggle::after,
+    .navbar .dropdown:focus-within > .dropdown-toggle::after,
+    .navbar .dropdown.open > .dropdown-toggle::after { transform: rotate(225deg); margin-top: 3px; }
 
-    /* Indicador de dropdown */
-
-    .navbar .dropdown > a::after {
-        content: "";
-        display: inline-block;
-        width: 7px;
-        height: 7px;
-        margin-top: -4px;
-        border-right: 1.8px solid currentColor;
-        border-bottom: 1.8px solid currentColor;
-        transform: rotate(45deg);
-        transition: transform 0.2s ease;
-    }
-
-    .navbar .dropdown:hover > a::after,
-    .navbar .dropdown:focus-within > a::after {
-        transform: rotate(225deg);
-        margin-top: 4px;
-    }
-
-    /* Menus suspensos */
-
+    /* ---------- Submenus ---------- */
     .navbar .dropdown-menu {
-        position: absolute;
-        top: 100%; /* Posicionado exatamente colado para eliminar o espaço vazio */
-        left: 0;
-        z-index: 1100;
-        display: block;
-        min-width: 235px;
-        max-width: min(320px, 90vw);
-        max-height: min(70vh, 560px);
-        margin: 0;
-        padding: 12px 8px 8px 8px; /* Padding superior maior cria a "ponte" para o mouse */
-        margin-top: -4px; /* Pequena sobreposição para garantir suavidade */
-        overflow-y: auto;
-        list-style: none;
-        border: 1px solid #e2e8f0;
-        border-radius: 14px;
-        background: #ffffff;
-        box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18);
-
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
-        transform: translateY(6px);
-        transition:
-            opacity 0.15s ease,
-            transform 0.15s ease,
-            visibility 0.15s ease;
+        position: absolute; top: 100%; left: 0; z-index: 1100;
+        display: block; min-width: 250px; max-height: min(78vh, 620px); overflow-y: auto;
+        margin: 0; padding: 14px 8px 8px; list-style: none;   /* topo maior = "ponte" para o mouse */
+        font-size: 1rem; text-align: left; color: #334155;
+        border: 1px solid #e2e8f0; border-radius: 14px; background: #fff;
+        box-shadow: 0 18px 44px rgba(15, 23, 42, .2);
+        opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(6px);
+        transition: opacity .15s ease, transform .15s ease, visibility .15s ease;
     }
-
+    .navbar .dropdown-menu.direita { left: auto; right: 0; }
     .navbar .dropdown:hover > .dropdown-menu,
-    .navbar .dropdown:focus-within > .dropdown-menu {
-        opacity: 1;
-        visibility: visible;
-        pointer-events: auto;
-        transform: translateY(0);
+    .navbar .dropdown:focus-within > .dropdown-menu { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
+    .navbar .dropdown-menu li { margin: 0; padding: 0; list-style: none; }
+    .navbar .dropdown-menu a, .navbar .dropdown-menu button.menu-acao {
+        display: flex; align-items: center; gap: 11px; width: 100%;
+        padding: 9px 12px; border: 0; border-radius: 9px; background: none;
+        color: #334155; font: inherit; font-size: .89rem; font-weight: 500; line-height: 1.3;
+        text-align: left; text-decoration: none; white-space: normal; cursor: pointer;
+        transition: background .12s ease, color .12s ease;
     }
-
-    .navbar .dropdown-menu li {
-        margin: 0;
-        padding: 0;
-        list-style: none;
+    .navbar .dropdown-menu a > i, .navbar .dropdown-menu button.menu-acao > i {
+        flex: 0 0 18px; color: #94a3b8; font-size: .9rem; text-align: center; transition: color .12s ease;
     }
-
-    .navbar .dropdown-menu a {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        padding: 11px 13px;
-        border-radius: 8px;
-        color: #334155;
-        font-size: 0.9rem;
-        font-weight: 500;
-        line-height: 1.4;
-        text-decoration: none;
-        white-space: normal;
-        transition:
-            color 0.15s ease,
-            background 0.15s ease,
-            padding-left 0.15s ease;
+    .navbar .dropdown-menu a:hover, .navbar .dropdown-menu a:focus-visible,
+    .navbar .dropdown-menu button.menu-acao:hover, .navbar .dropdown-menu button.menu-acao:focus-visible {
+        background: #eef2ff; color: #3730a3; outline: none;
     }
-
-    .navbar .dropdown-menu a:hover,
-    .navbar .dropdown-menu a:focus-visible {
-        padding-left: 17px;
-        color: #4338ca;
-        background: #eef2ff;
-        outline: none;
+    .navbar .dropdown-menu a:hover > i, .navbar .dropdown-menu a:focus-visible > i { color: #4f46e5; }
+    .navbar .dropdown-menu a.atual { color: #3730a3; font-weight: 650; background: #f5f7ff; }
+    .navbar .dropdown-menu a.atual > i { color: #4f46e5; }
+    .navbar .menu-rotulo {
+        padding: 8px 12px 4px; color: #94a3b8;
+        font-size: .68rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase;
     }
+    .navbar .menu-sep { height: 1px; margin: 6px 8px; background: #eef0f4; }
+    .navbar .dropdown-menu button.menu-acao.sair, .navbar .dropdown-menu button.menu-acao.sair > i { color: #b91c1c; }
+    .navbar .dropdown-menu button.menu-acao.sair:hover { background: #fef2f2; color: #991b1b; }
+    .navbar .dropdown-menu form { margin: 0; }
 
-    .navbar .dropdown-menu hr {
-        height: 1px;
-        margin: 7px 5px;
-        border: 0;
-        background: #e2e8f0;
+    /* "Gestão" em duas colunas: cadastros | minhas disciplinas */
+    .navbar .dropdown-menu.mega { display: grid; grid-template-columns: 230px 290px; gap: 0 6px; min-width: 0; }
+    .navbar .mega > li > ul { margin: 0; padding: 0; list-style: none; }
+    .navbar .mega .col-disciplinas { padding-left: 6px; border-left: 1px solid #eef0f4; }
+    .navbar .mega .col-disciplinas ul { max-height: 340px; overflow-y: auto; }
+    .navbar .dropdown-menu a.disciplina { font-size: .86rem; }
+    .navbar .dropdown-menu a.disciplina > i { font-size: .55rem; color: #a5b4fc; }
+    .navbar .dropdown-menu a.ver-todas { color: #4f46e5; font-size: .84rem; font-weight: 600; }
+    .navbar .menu-vazio { padding: 8px 12px; color: #94a3b8; font-size: .84rem; }
+
+    /* ---------- Usuário ---------- */
+    .navbar .usuario-btn { gap: 9px; height: 42px; padding: 0 10px 0 5px; margin-left: 8px; border: 1px solid rgba(255, 255, 255, .22); }
+    .navbar .avatar {
+        display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+        width: 32px; height: 32px; border-radius: 50%;
+        background: #fff; color: #4338ca; font-size: .78rem; font-weight: 800; letter-spacing: .3px;
     }
+    .navbar .usuario-nome { max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+    .navbar .usuario-topo { display: flex; align-items: center; gap: 11px; padding: 6px 12px 10px; }
+    .navbar .usuario-topo .avatar { width: 38px; height: 38px; background: #eef2ff; font-size: .85rem; }
+    .navbar .usuario-topo strong { display: block; color: #0f172a; font-size: .92rem; line-height: 1.2; }
+    .navbar .usuario-topo small { color: #64748b; font-size: .78rem; }
 
-    /* Disciplinas vinculadas ao professor */
+    .navbar .entrar { background: #fff; color: #4338ca; }
+    .navbar .entrar:hover { background: #eef2ff; color: #3730a3; }
 
-    .navbar .dropdown-menu .discipline-link {
-        padding-left: 20px;
-        color: #475569;
-        font-size: 0.86rem;
-    }
-
-    .navbar .dropdown-menu .discipline-link:hover {
-        padding-left: 24px;
-    }
-
-    /* Identificação do usuário */
-
-    .navbar .nav-user {
-        max-width: 190px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    .navbar .nav-user strong {
-        max-width: 125px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    /* Botão de sair */
-
-    .navbar .logout-form {
-        display: inline-flex;
-        margin: 0;
-    }
-
-    .navbar .logout-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 40px;
-        padding: 9px 15px;
-        border: 1px solid rgba(255, 255, 255, 0.38);
-        border-radius: 10px;
-        color: #ffffff;
-        background: rgba(255, 255, 255, 0.12);
-        font: inherit;
-        font-size: 0.9rem;
-        font-weight: 700;
-        cursor: pointer;
-        transition:
-            color 0.2s ease,
-            background 0.2s ease,
-            border-color 0.2s ease;
-    }
-
-    .navbar .logout-btn:hover {
-        color: #4338ca;
-        background: #ffffff;
-        border-color: #ffffff;
-    }
-
-    /* Botão do menu mobile */
-
+    /* ---------- Botão do celular ---------- */
     .navbar .menu-toggle {
-        display: none;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        width: 44px;
-        height: 44px;
-        padding: 0;
-        border: 1px solid rgba(255, 255, 255, 0.28);
-        border-radius: 11px;
-        color: #ffffff;
-        background: rgba(255, 255, 255, 0.12);
-        font-size: 1.45rem;
-        line-height: 1;
-        cursor: pointer;
-        transition: background 0.2s ease;
+        display: none; align-items: center; justify-content: center; flex-shrink: 0;
+        width: 44px; height: 44px; padding: 0; border: 1px solid rgba(255, 255, 255, .28); border-radius: 11px;
+        background: rgba(255, 255, 255, .12); color: #fff; font-size: 1.15rem; cursor: pointer;
     }
+    .navbar .menu-toggle:hover { background: rgba(255, 255, 255, .22); }
 
-    .navbar .menu-toggle:hover {
-        background: rgba(255, 255, 255, 0.22);
-    }
+    .navbar a:focus-visible, .navbar button:focus-visible { outline: 3px solid #bfdbfe; outline-offset: 2px; }
 
-    /* Acessibilidade */
-
-    .navbar a:focus-visible,
-    .navbar button:focus-visible {
-        outline: 3px solid #bfdbfe;
-        outline-offset: 3px;
-    }
-
-    /* ===== TABLETS E CELULARES ===== */
-
+    /* ===================== TABLETS E CELULARES ===================== */
     @media (max-width: 1100px) {
-        .navbar {
-            gap: 16px;
-            padding: 12px 4%;
-        }
-
-        .navbar .menu-toggle {
-            display: inline-flex;
-        }
-
+        .navbar { --nav-alto: 62px; gap: 12px; padding: 0 16px; }
+        .navbar .menu-toggle { display: inline-flex; }
         .navbar .nav-links {
-            position: absolute;
-            top: calc(100% + 1px);
-            left: 0;
-            right: 0;
-            display: none;
-            align-items: stretch;
-            flex-direction: column;
-            justify-content: flex-start;
-            gap: 5px;
-            max-height: calc(100vh - 90px);
-            padding: 14px 4% 20px;
-            overflow-y: auto;
-            background: linear-gradient(145deg, #1e40af, #4338ca 65%, #5b21b6);
-            box-shadow: 0 14px 24px rgba(15, 23, 42, 0.18);
+            position: fixed; top: var(--nav-alto); left: 0; right: 0; bottom: 0;
+            display: none; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px;
+            padding: 14px 16px 28px; overflow-y: auto; overscroll-behavior: contain;
+            background: linear-gradient(160deg, #1e3a8a, #3730a3 60%, #4c1d95);
         }
+        .navbar .nav-links.active { display: flex; }
+        .navbar .nav-links > li { width: 100%; }
+        .navbar .nav-item { width: 100%; height: 50px; padding: 0 14px; font-size: .98rem; }
+        .navbar .dropdown-toggle { justify-content: flex-start; }
+        .navbar .dropdown-toggle::after { margin-left: auto; }
+        .navbar .nav-item.ativo { box-shadow: inset 3px 0 0 #fff; }
 
-        .navbar .nav-links.active {
-            display: flex;
+        /* Submenus entram no fluxo, em cartão translúcido */
+        .navbar .dropdown-menu, .navbar .dropdown-menu.mega {
+            position: static; display: none; min-width: 0; max-height: none; overflow: visible;
+            margin: 2px 0 8px; padding: 6px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 12px;
+            background: rgba(15, 23, 42, .22); box-shadow: none;
+            opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition: none;
         }
+        .navbar .dropdown:hover > .dropdown-menu { display: none; }
+        .navbar .dropdown.open > .dropdown-menu, .navbar .dropdown:focus-within > .dropdown-menu { display: block; }
+        .navbar .mega .col-disciplinas { padding-left: 0; border-left: 0; border-top: 1px solid rgba(255, 255, 255, .14); margin-top: 6px; padding-top: 4px; }
+        .navbar .mega .col-disciplinas ul { max-height: none; }
+        .navbar .dropdown-menu a, .navbar .dropdown-menu button.menu-acao { min-height: 46px; color: #fff; font-size: .95rem; }
+        .navbar .dropdown-menu a > i, .navbar .dropdown-menu button.menu-acao > i { color: rgba(255, 255, 255, .7); }
+        .navbar .dropdown-menu a:hover, .navbar .dropdown-menu a:focus-visible,
+        .navbar .dropdown-menu button.menu-acao:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+        .navbar .dropdown-menu a:hover > i { color: #fff; }
+        .navbar .dropdown-menu a.atual { background: rgba(255, 255, 255, .14); color: #fff; }
+        .navbar .dropdown-menu a.atual > i, .navbar .dropdown-menu a.disciplina > i { color: #c7d2fe; }
+        .navbar .dropdown-menu a.ver-todas { color: #c7d2fe; }
+        .navbar .menu-rotulo { color: rgba(255, 255, 255, .55); }
+        .navbar .menu-sep { background: rgba(255, 255, 255, .14); }
+        .navbar .menu-vazio { color: rgba(255, 255, 255, .6); }
+        .navbar .dropdown-menu button.menu-acao.sair, .navbar .dropdown-menu button.menu-acao.sair > i { color: #fecaca; }
+        .navbar .dropdown-menu button.menu-acao.sair:hover { background: rgba(254, 202, 202, .12); color: #fff; }
 
-        .navbar .nav-links > li {
-            width: 100%;
-        }
-
-        .navbar .nav-links > li > a,
-        .navbar .nav-links > li > .nav-user {
-            display: flex;
-            justify-content: space-between;
-            width: 100%;
-            min-height: 46px;
-            padding: 12px 14px;
-            white-space: normal;
-        }
-
-        .navbar .nav-user {
-            max-width: none;
-            justify-content: flex-start !important;
-        }
-
-        .navbar .nav-user strong {
-            max-width: 100%;
-        }
-
-        /* Dropdowns passam a fazer parte do fluxo do menu */
-
-        .navbar .dropdown-menu {
-            position: static;
-            display: none;
-            width: 100%;
-            max-width: none;
-            max-height: none;
-            margin: 4px 0 8px;
-            padding: 8px;
-            overflow: visible;
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            border-radius: 12px;
-            background: rgba(15, 23, 42, 0.2);
-            box-shadow: none;
-
-            opacity: 1;
-            visibility: visible;
-            pointer-events: auto;
-            transform: none;
-            transition: none;
-        }
-
-        .navbar .dropdown:hover > .dropdown-menu {
-            display: none;
-        }
-
-        .navbar .dropdown.open > .dropdown-menu {
-            display: block;
-        }
-
-        .navbar .dropdown:focus-within > .dropdown-menu {
-            display: block;
-        }
-
-        .navbar .dropdown-menu a {
-            padding: 12px 13px;
-            color: #ffffff;
-        }
-
-        .navbar .dropdown-menu a:hover,
-        .navbar .dropdown-menu a:focus-visible {
-            padding-left: 17px;
-            color: #ffffff;
-            background: rgba(255, 255, 255, 0.15);
-        }
-
-        .navbar .dropdown-menu hr {
-            background: rgba(255, 255, 255, 0.2);
-        }
-
-        .navbar .dropdown-menu .discipline-link {
-            color: rgba(255, 255, 255, 0.88);
-        }
-
-        .navbar .logout-form {
-            display: flex;
-            width: 100%;
-        }
-
-        .navbar .logout-btn {
-            width: 100%;
-            min-height: 46px;
-            border-color: rgba(255, 255, 255, 0.25);
-        }
+        /* Usuário vai para o topo do painel, como um cartão */
+        .navbar .item-usuario { order: -1; margin-bottom: 8px; }
+        .navbar .usuario-btn { height: 58px; margin: 0; padding: 0 14px 0 8px; border-color: rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .08); }
+        .navbar .usuario-btn .avatar { width: 40px; height: 40px; font-size: .9rem; }
+        .navbar .usuario-nome { max-width: none; }
+        .navbar .usuario-topo { display: none; }
+        body.menu-aberto { overflow: hidden; }
     }
 
     @media (max-width: 480px) {
-        .navbar {
-            min-height: 66px;
-            padding: 10px 16px;
-        }
-
-        .navbar .logo strong {
-            font-size: 0.98rem;
-            letter-spacing: 0.8px;
-        }
-
-        .navbar .logo-mark {
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
-            font-size: 1.1rem;
-        }
-
-        .navbar .nav-links {
-            padding-right: 16px;
-            padding-left: 16px;
-        }
+        .navbar .logo-texto small { display: none; }
+        .navbar .logo-mark { width: 36px; height: 36px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .navbar *,
-        .navbar *::before,
-        .navbar *::after {
-            scroll-behavior: auto !important;
-            animation: none !important;
-            transition: none !important;
-        }
+        .navbar *, .navbar *::before, .navbar *::after { transition: none !important; animation: none !important; }
     }
+
+    @media print { .navbar { display: none !important; } }
 </style>
 
+{% with p=request.path %}
 <nav class="navbar" aria-label="Navegação principal">
 
     <div class="logo">
         <a href="{% url 'index' %}" aria-label="Docente Web - página inicial">
             <span class="logo-mark" aria-hidden="true">DW</span>
-            <strong>DOCENTE WEB</strong>
+            <span class="logo-texto">
+                <strong>DOCENTE WEB</strong>
+                {% if user.is_authenticated %}<small>{% if user.is_staff %}Administração{% elif user.tipo_usuario == 'PROFESSOR' %}Área do professor{% else %}Área do aluno{% endif %}</small>{% endif %}
+            </span>
         </a>
     </div>
 
-    <button
-        type="button"
-        class="menu-toggle"
-        id="mobile-menu"
-        aria-label="Abrir menu de navegação"
-        aria-controls="nav-links"
-        aria-expanded="false"
-    >
-        <span aria-hidden="true">☰</span>
+    <button type="button" class="menu-toggle" id="mobile-menu"
+            aria-label="Abrir menu de navegação" aria-controls="nav-links" aria-expanded="false">
+        <i class="fas fa-bars" aria-hidden="true"></i>
     </button>
 
     <ul class="nav-links" id="nav-links">
+    {% if user.is_authenticated %}
 
-        {% if user.is_authenticated %}
-
-            <!-- QUESTÕES: PROFESSORES E EQUIPE -->
-
-            {% if user.is_staff or user.tipo_usuario == 'PROFESSOR' %}
-                <li class="dropdown">
-                    <a href="#" class="dropdown-toggle" aria-haspopup="true" aria-expanded="false">
-                        Questões
-                    </a>
-
-                    <ul class="dropdown-menu">
-                        <li><a href="{% url 'listar_questoes' %}">Listar Questões</a></li>
-                        <li><a href="{% url 'criar_questao' %}">Nova Questão</a></li>
-                        <li><hr></li>
-                        <li><a href="{% url 'dashboard_questoes' %}">Dashboard de Questões</a></li>
-                        <li><hr></li>
-                        <li><a href="{% url 'listar_questionarios' %}">Listar Questionários</a></li>
-                        <li><a href="{% url 'criar_questionario' %}">Novo Questionário</a></li>
-                    </ul>
-                </li>
-
-                <!-- PROVAS -->
-
-                <li class="dropdown">
-                    <a href="#" class="dropdown-toggle" aria-haspopup="true" aria-expanded="false">
-                        Provas
-                    </a>
-
-                    <ul class="dropdown-menu">
-                        <li><a href="{% url 'listar_provas' %}">Listar Provas e Variantes</a></li>
-                        <li><a href="{% url 'criar_prova' %}">Nova Prova (Gerar Versões)</a></li>
-                    </ul>
-                </li>
-            {% endif %}
-
-            <!-- ADMINISTRAÇÃO -->
-
-            {% if user.is_staff %}
-                <li class="dropdown">
-                    <a href="#" class="dropdown-toggle" aria-haspopup="true" aria-expanded="false">
-                        Admin
-                    </a>
-
-                    <ul class="dropdown-menu">
-                        <li><a href="/admin/">Painel Django</a></li>
-                        <li><a href="{% url 'dashboard_indicadores' %}">Gestão de Indicadores</a></li>
-                        <li><hr></li>
-                        <li><a href="{% url 'admin:usuarios_customuser_add' %}">Cadastrar Usuários</a></li>
-                        <li><a href="{% url 'criar_tutorial' %}">+ Novo Tutorial</a></li>
-                        <li><a href="{% url 'gerenciar_imagens' %}">Gerenciar Imagens</a></li>
-                    </ul>
-                </li>
-            {% endif %}
-
-            <!-- GESTÃO DO PROFESSOR -->
-
-            {% if user.tipo_usuario == 'PROFESSOR' %}
-                <li class="dropdown">
-                    <a href="#" class="dropdown-toggle" aria-haspopup="true" aria-expanded="false">
-                        Gestão
-                    </a>
-
-                    <ul class="dropdown-menu">
-                        <li><a href="{% url 'listar_instituicoes' %}">Instituições</a></li>
-                        <li><a href="{% url 'listar_areas' %}">Áreas</a></li>
-                        <li><a href="{% url 'listar_disciplinas' %}">Disciplinas</a></li>
-
-                        {% if navbar_disciplinas %}
-                            <li><hr></li>
-
-                            {% for d in navbar_disciplinas %}
-                                <li>
-                                    <a
-                                        href="{% url 'detalhes_disciplina' d.uuid %}"
-                                        class="discipline-link"
-                                        title="{{ d.nome }}"
-                                    >
-                                        ↳ {{ d.nome }}
-                                    </a>
-                                </li>
-                            {% endfor %}
-
-                            <li><hr></li>
-                        {% endif %}
-
-                        <li><a href="{% url 'listar_turmas' %}">Turmas</a></li>
-                        <li><a href="{% url 'listar_alunos' %}">Alunos</a></li>
-                        <li><hr></li>
-                        <li><a href="{% url 'dashboard_professor' %}">Dashboard</a></li>
-                        <li><hr></li>
-                        <!-- Opções de Backup do Professor -->
-                        <li><a href="{% url 'meu_painel_backup' %}"><i class="fas fa-database me-1 text-teal"></i> Meus Backups</a></li>
-                    </ul>
-                </li>
-
-                <!-- CRIAÇÃO -->
-
-                <li class="dropdown">
-                    <a href="#" class="dropdown-toggle" aria-haspopup="true" aria-expanded="false">
-                        Criação
-                    </a>
-
-                    <ul class="dropdown-menu">
-                        <li><a href="{% url 'criar_disciplina' %}">+ Nova Disciplina</a></li>
-                        <li><a href="{% url 'selecionar_disciplina_para_aula' %}">+ Nova Aula</a></li>
-                        <li><a href="{% url 'criar_turma' %}">+ Nova Turma</a></li>
-                        <li><a href="{% url 'criar_area' %}">+ Nova Área</a></li>
-                        <li><hr></li>
-                        <li><a href="{% url 'criar_tutorial' %}">+ Novo Tutorial</a></li>
-                    </ul>
-                </li>
-            {% endif %}
-
-            <!-- ÁREA DO ALUNO -->
-
-            {% if user.tipo_usuario == 'ALUNO' %}
-                <li>
-                    <a href="{% url 'ver_disciplinas_aluno' %}">Minhas Disciplinas</a>
-                </li>
-
-                <li>
-                    <a href="{% url 'listar_turmas_aluno' %}">Mural de Avisos</a>
-                </li>
-
-                <li>
-                    <a href="{% url 'listar_questionarios_aluno' %}">Meus Questionários</a>
-                </li>
-            {% endif %}
-
-            <!-- PERFIL -->
-
-            <li>
-                <a href="{% url 'perfil' %}">Perfil</a>
+        {% if user.is_staff or user.tipo_usuario == 'PROFESSOR' %}
+            <!-- QUESTÕES -->
+            <li class="dropdown">
+                <a href="#" class="nav-item dropdown-toggle{% if p|slice:':10' == '/questoes/' %} ativo{% endif %}" aria-haspopup="true" aria-expanded="false">
+                    <i class="fas fa-circle-question" aria-hidden="true"></i> Questões
+                </a>
+                <ul class="dropdown-menu">
+                    <li class="menu-rotulo">Banco de questões</li>
+                    <li><a href="{% url 'listar_questoes' %}"><i class="fas fa-list-ul"></i> Todas as questões</a></li>
+                    <li><a href="{% url 'criar_questao' %}"><i class="fas fa-plus"></i> Nova questão</a></li>
+                    <li><a href="{% url 'dashboard_questoes' %}"><i class="fas fa-chart-pie"></i> Painel de questões</a></li>
+                    <li class="menu-sep" role="separator"></li>
+                    <li class="menu-rotulo">Questionários</li>
+                    <li><a href="{% url 'listar_questionarios' %}"><i class="fas fa-clipboard-list"></i> Todos os questionários</a></li>
+                    <li><a href="{% url 'criar_questionario' %}"><i class="fas fa-plus"></i> Novo questionário</a></li>
+                </ul>
             </li>
 
-            <!-- USUÁRIO LOGADO -->
-
-            <li>
-                <span class="nav-user">
-                    Olá, <strong>{{ user.username }}</strong>
-                </span>
+            <!-- PROVAS -->
+            <li class="dropdown">
+                <a href="#" class="nav-item dropdown-toggle{% if p|slice:':8' == '/provas/' %} ativo{% endif %}" aria-haspopup="true" aria-expanded="false">
+                    <i class="fas fa-file-lines" aria-hidden="true"></i> Provas
+                </a>
+                <ul class="dropdown-menu">
+                    <li><a href="{% url 'listar_provas' %}"><i class="fas fa-layer-group"></i> Provas e variantes</a></li>
+                    <li><a href="{% url 'criar_prova' %}"><i class="fas fa-plus"></i> Nova prova (gerar versões)</a></li>
+                </ul>
             </li>
-
-            <!-- SAIR -->
-
-            <li>
-                <form
-                    action="{% url 'logout' %}"
-                    method="post"
-                    class="logout-form"
-                >
-                    {% csrf_token %}
-                    <button type="submit" class="logout-btn">Sair</button>
-                </form>
-            </li>
-
-        {% else %}
-
-            <li>
-                <a href="{% url 'login' %}">Entrar</a>
-            </li>
-
         {% endif %}
 
+        {% if user.tipo_usuario == 'PROFESSOR' %}
+            <!-- GESTÃO: cadastros | minhas disciplinas -->
+            <li class="dropdown">
+                <a href="#" class="nav-item dropdown-toggle{% if p|slice:':13' == '/disciplinas/' or p|slice:':7' == '/aulas/' or p|slice:':8' == '/turmas/' or p|slice:':8' == '/alunos/' or p|slice:':14' == '/instituicoes/' or p|slice:':7' == '/areas/' %} ativo{% endif %}" aria-haspopup="true" aria-expanded="false">
+                    <i class="fas fa-book-open" aria-hidden="true"></i> Gestão
+                </a>
+                <ul class="dropdown-menu mega direita">
+                    <li>
+                        <ul>
+                            <li class="menu-rotulo">Cadastros</li>
+                            <li><a href="{% url 'listar_disciplinas' %}"><i class="fas fa-book"></i> Disciplinas</a></li>
+                            <li><a href="{% url 'listar_turmas' %}"><i class="fas fa-users"></i> Turmas</a></li>
+                            <li><a href="{% url 'listar_alunos' %}"><i class="fas fa-user-graduate"></i> Alunos</a></li>
+                            <li><a href="{% url 'listar_instituicoes' %}"><i class="fas fa-building-columns"></i> Instituições</a></li>
+                            <li><a href="{% url 'listar_areas' %}"><i class="fas fa-shapes"></i> Áreas</a></li>
+                            <li class="menu-sep" role="separator"></li>
+                            <li><a href="{% url 'dashboard_professor' %}"><i class="fas fa-chart-line"></i> Painel do professor</a></li>
+                        </ul>
+                    </li>
+                    <li class="col-disciplinas">
+                        <ul>
+                            <li class="menu-rotulo">Minhas disciplinas</li>
+                            {% for d in navbar_disciplinas %}
+                                <li><a href="{% url 'detalhes_disciplina' d.uuid %}" class="disciplina{% if d.uuid|stringformat:'s' in p %} atual{% endif %}" title="{{ d.nome }}"><i class="fas fa-circle"></i> {{ d.nome }}</a></li>
+                            {% empty %}
+                                <li class="menu-vazio">Nenhuma disciplina ainda.</li>
+                            {% endfor %}
+                            <li class="menu-sep" role="separator"></li>
+                            <li><a href="{% url 'listar_disciplinas' %}" class="ver-todas"><i class="fas fa-arrow-right"></i> Ver todas</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </li>
+
+            <!-- CRIAR -->
+            <li class="dropdown">
+                <a href="#" class="nav-item dropdown-toggle" aria-haspopup="true" aria-expanded="false">
+                    <i class="fas fa-plus" aria-hidden="true"></i> Criar
+                </a>
+                <ul class="dropdown-menu">
+                    <li><a href="{% url 'selecionar_disciplina_para_aula' %}"><i class="fas fa-chalkboard"></i> Nova aula</a></li>
+                    <li><a href="{% url 'criar_disciplina' %}"><i class="fas fa-book"></i> Nova disciplina</a></li>
+                    <li><a href="{% url 'criar_turma' %}"><i class="fas fa-users"></i> Nova turma</a></li>
+                    <li><a href="{% url 'criar_area' %}"><i class="fas fa-shapes"></i> Nova área</a></li>
+                    <li class="menu-sep" role="separator"></li>
+                    <li><a href="{% url 'criar_tutorial' %}"><i class="fas fa-circle-play"></i> Novo tutorial</a></li>
+                </ul>
+            </li>
+
+            <!-- GUIA DE MARKDOWN (link fixo, só professores) -->
+            <li>
+                <a href="{% url 'guia_markdown' %}" class="nav-item{% if 'guia-markdown' in p %} ativo{% endif %}" title="Guia de Markdown: como formatar aulas e tutoriais">
+                    <i class="fab fa-markdown" aria-hidden="true"></i> Guia Markdown
+                </a>
+            </li>
+        {% endif %}
+
+        {% if user.is_staff %}
+            <!-- ADMINISTRAÇÃO -->
+            <li class="dropdown">
+                <a href="#" class="nav-item dropdown-toggle{% if p|slice:':13' == '/indicadores/' %} ativo{% endif %}" aria-haspopup="true" aria-expanded="false">
+                    <i class="fas fa-shield-halved" aria-hidden="true"></i> Admin
+                </a>
+                <ul class="dropdown-menu">
+                    <li><a href="/admin/"><i class="fas fa-gears"></i> Painel Django</a></li>
+                    <li><a href="{% url 'dashboard_indicadores' %}"><i class="fas fa-chart-column"></i> Indicadores</a></li>
+                    <li class="menu-sep" role="separator"></li>
+                    <li><a href="{% url 'admin:usuarios_customuser_add' %}"><i class="fas fa-user-plus"></i> Cadastrar usuários</a></li>
+                    <li><a href="{% url 'criar_tutorial' %}"><i class="fas fa-circle-play"></i> Novo tutorial</a></li>
+                    <li><a href="{% url 'gerenciar_imagens' %}"><i class="fas fa-images"></i> Gerenciar imagens</a></li>
+                </ul>
+            </li>
+        {% endif %}
+
+        {% if user.tipo_usuario == 'ALUNO' %}
+            <!-- ÁREA DO ALUNO -->
+            <li class="dropdown">
+                <a href="#" class="nav-item dropdown-toggle{% if p|slice:':13' == '/disciplinas/' or p|slice:':7' == '/aulas/' or 'minhas-disciplinas' in p %} ativo{% endif %}" aria-haspopup="true" aria-expanded="false">
+                    <i class="fas fa-book-open" aria-hidden="true"></i> Minhas disciplinas
+                </a>
+                <ul class="dropdown-menu">
+                    {% for d in navbar_disciplinas %}
+                        <li><a href="{% url 'detalhes_disciplina' d.uuid %}" class="disciplina{% if d.uuid|stringformat:'s' in p %} atual{% endif %}" title="{{ d.nome }}"><i class="fas fa-circle"></i> {{ d.nome }}</a></li>
+                    {% empty %}
+                        <li class="menu-vazio">Você ainda não está em nenhuma turma.</li>
+                    {% endfor %}
+                    <li class="menu-sep" role="separator"></li>
+                    <li><a href="{% url 'ver_disciplinas_aluno' %}" class="ver-todas"><i class="fas fa-arrow-right"></i> Ver todas</a></li>
+                </ul>
+            </li>
+            <li><a href="{% url 'listar_turmas_aluno' %}" class="nav-item{% if 'minhas-turmas' in p or '/avisos/' in p %} ativo{% endif %}"><i class="fas fa-bullhorn" aria-hidden="true"></i> Mural de avisos</a></li>
+            <li><a href="{% url 'listar_questionarios_aluno' %}" class="nav-item{% if p|slice:':10' == '/questoes/' %} ativo{% endif %}"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Questionários</a></li>
+        {% endif %}
+
+        <!-- USUÁRIO: perfil, backups e sair -->
+        <li class="dropdown item-usuario">
+            <a href="#" class="nav-item dropdown-toggle usuario-btn" aria-haspopup="true" aria-expanded="false" aria-label="Menu da conta de {{ user.get_full_name|default:user.username }}">
+                <span class="avatar" aria-hidden="true">{% if user.first_name %}{{ user.first_name|first|upper }}{{ user.last_name|first|upper }}{% else %}{{ user.username|first|upper }}{% endif %}</span>
+                <span class="usuario-nome">{{ user.first_name|default:user.username }}</span>
+            </a>
+            <ul class="dropdown-menu direita">
+                <li class="usuario-topo">
+                    <span class="avatar" aria-hidden="true">{% if user.first_name %}{{ user.first_name|first|upper }}{{ user.last_name|first|upper }}{% else %}{{ user.username|first|upper }}{% endif %}</span>
+                    <span><strong>{{ user.get_full_name|default:user.username }}</strong><small>{{ user.username }}</small></span>
+                </li>
+                <li class="menu-sep" role="separator"></li>
+                <li><a href="{% url 'perfil' %}"><i class="fas fa-user"></i> Meu perfil</a></li>
+                {% if user.tipo_usuario == 'PROFESSOR' %}
+                    <li><a href="{% url 'meu_painel_backup' %}"><i class="fas fa-database"></i> Meus backups</a></li>
+                {% endif %}
+                <li class="menu-sep" role="separator"></li>
+                <li>
+                    <form action="{% url 'logout' %}" method="post">
+                        {% csrf_token %}
+                        <button type="submit" class="menu-acao sair"><i class="fas fa-right-from-bracket"></i> Sair</button>
+                    </form>
+                </li>
+            </ul>
+        </li>
+
+    {% else %}
+        <li><a href="{% url 'login' %}" class="nav-item entrar"><i class="fas fa-right-to-bracket" aria-hidden="true"></i> Entrar</a></li>
+    {% endif %}
     </ul>
 </nav>
+{% endwith %}
 
 <script>
     (() => {
         const navbar = document.querySelector('.navbar');
-
         if (!navbar) return;
-
-        const menuButton = navbar.querySelector('#mobile-menu');
-        const navLinks = navbar.querySelector('#nav-links');
+        const botao = navbar.querySelector('#mobile-menu');
+        const links = navbar.querySelector('#nav-links');
         const dropdowns = navbar.querySelectorAll('.dropdown');
+        if (!botao || !links) return;
+        const celular = () => window.matchMedia('(max-width: 1100px)').matches;
 
-        if (!menuButton || !navLinks) return;
+        function fecharSubmenus() {
+            dropdowns.forEach((d) => {
+                d.classList.remove('open');
+                const t = d.querySelector(':scope > .dropdown-toggle');
+                if (t) t.setAttribute('aria-expanded', 'false');
+            });
+        }
+        function definirMenu(aberto) {
+            links.classList.toggle('active', aberto);
+            document.body.classList.toggle('menu-aberto', aberto);
+            botao.setAttribute('aria-expanded', String(aberto));
+            botao.setAttribute('aria-label', aberto ? 'Fechar menu de navegação' : 'Abrir menu de navegação');
+            botao.innerHTML = aberto ? '<i class="fas fa-xmark" aria-hidden="true"></i>' : '<i class="fas fa-bars" aria-hidden="true"></i>';
+            if (!aberto) fecharSubmenus();
+        }
 
-        // Abre e fecha o menu principal em telas menores.
-        menuButton.addEventListener('click', () => {
-            const isOpen = navLinks.classList.toggle('active');
+        botao.addEventListener('click', () => definirMenu(!links.classList.contains('active')));
 
-            menuButton.setAttribute('aria-expanded', String(isOpen));
-            menuButton.setAttribute(
-                'aria-label',
-                isOpen ? 'Fechar menu de navegação' : 'Abrir menu de navegação'
-            );
-
-            const icon = menuButton.querySelector('span');
-            if (icon) {
-                icon.textContent = isOpen ? '✕' : '☰';
-            }
-        });
-
-        // Em dispositivos móveis, os dropdowns abrem por toque.
-        dropdowns.forEach((dropdown) => {
-            const toggle = dropdown.querySelector(':scope > .dropdown-toggle');
-
-            if (!toggle) return;
-
-            toggle.addEventListener('click', (event) => {
-                event.preventDefault();
-
-                const isMobile = window.matchMedia('(max-width: 1100px)').matches;
-
-                if (!isMobile) return;
-
-                const willOpen = !dropdown.classList.contains('open');
-
-                // Mantém apenas um submenu aberto por vez.
-                dropdowns.forEach((item) => {
-                    item.classList.remove('open');
-
-                    const itemToggle = item.querySelector(':scope > .dropdown-toggle');
-                    if (itemToggle) {
-                        itemToggle.setAttribute('aria-expanded', 'false');
-                    }
-                });
-
-                if (willOpen) {
-                    dropdown.classList.add('open');
-                    toggle.setAttribute('aria-expanded', 'true');
-                }
+        // No celular os submenus abrem por toque (um por vez); no computador, ao passar o mouse/foco
+        dropdowns.forEach((d) => {
+            const t = d.querySelector(':scope > .dropdown-toggle');
+            if (!t) return;
+            t.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                if (!celular()) return;
+                const abrir = !d.classList.contains('open');
+                fecharSubmenus();
+                if (abrir) { d.classList.add('open'); t.setAttribute('aria-expanded', 'true'); }
             });
         });
 
-        // Fecha o menu após navegar para uma opção.
-        navLinks.querySelectorAll('a').forEach((link) => {
-            link.addEventListener('click', () => {
-                if (link.classList.contains('dropdown-toggle')) return;
-
-                if (window.matchMedia('(max-width: 1100px)').matches) {
-                    navLinks.classList.remove('active');
-                    menuButton.setAttribute('aria-expanded', 'false');
-                    menuButton.setAttribute('aria-label', 'Abrir menu de navegação');
-
-                    const icon = menuButton.querySelector('span');
-                    if (icon) icon.textContent = '☰';
-
-                    dropdowns.forEach((dropdown) => {
-                        dropdown.classList.remove('open');
-
-                        const toggle = dropdown.querySelector(':scope > .dropdown-toggle');
-                        if (toggle) toggle.setAttribute('aria-expanded', 'false');
-                    });
-                }
+        // Fecha o painel ao escolher uma opção
+        links.querySelectorAll('a').forEach((a) => {
+            a.addEventListener('click', () => {
+                if (!a.classList.contains('dropdown-toggle') && celular()) definirMenu(false);
             });
         });
 
-        // Se a tela for redimensionada para desktop, limpa o estado mobile.
-        window.addEventListener('resize', () => {
-            if (!window.matchMedia('(max-width: 1100px)').matches) {
-                navLinks.classList.remove('active');
-                menuButton.setAttribute('aria-expanded', 'false');
-                menuButton.setAttribute('aria-label', 'Abrir menu de navegação');
+        window.addEventListener('resize', () => { if (!celular()) definirMenu(false); });
 
-                const icon = menuButton.querySelector('span');
-                if (icon) icon.textContent = '☰';
-
-                dropdowns.forEach((dropdown) => {
-                    dropdown.classList.remove('open');
-
-                    const toggle = dropdown.querySelector(':scope > .dropdown-toggle');
-                    if (toggle) toggle.setAttribute('aria-expanded', 'false');
-                });
-            }
-        });
-
-        // Fecha o menu mobile ao pressionar Escape.
-        navbar.addEventListener('keydown', (event) => {
-            if (event.key !== 'Escape') return;
-
-            navLinks.classList.remove('active');
-            menuButton.setAttribute('aria-expanded', 'false');
-            menuButton.setAttribute('aria-label', 'Abrir menu de navegação');
-
-            const icon = menuButton.querySelector('span');
-            if (icon) icon.textContent = '☰';
-
-            dropdowns.forEach((dropdown) => {
-                dropdown.classList.remove('open');
-
-                const toggle = dropdown.querySelector(':scope > .dropdown-toggle');
-                if (toggle) toggle.setAttribute('aria-expanded', 'false');
-            });
-
-            menuButton.focus();
+        navbar.addEventListener('keydown', (ev) => {
+            if (ev.key !== 'Escape') return;
+            const aberto = links.classList.contains('active');
+            definirMenu(false);
+            if (document.activeElement) document.activeElement.blur();
+            if (aberto) botao.focus();
         });
     })();
 </script>

@@ -140,8 +140,8 @@ def metadados_disciplina(disciplina):
         'professor_nome': professor_nome,
         'instituicoes': instituicoes,
         'turmas': [t.nome for t in turmas],
-        # Rodapé das páginas: "Instituição · Disciplina" (ou o professor, se não houver instituição)
-        'rodape': " · ".join([instituicoes[0] if instituicoes else professor_nome, disciplina.nome]),
+        # Rodapé das páginas: "Professor · Disciplina"
+        'rodape': " · ".join([professor_nome, disciplina.nome]),
     }
 
 

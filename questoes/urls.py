@@ -10,6 +10,7 @@ urlpatterns = [
     path('nova/', views.criar_questao, name='criar_questao'),
     path('<questao:pk>/editar/', views.editar_questao, name='editar_questao'),
     path('<questao:pk>/excluir/', views.excluir_questao, name='excluir_questao'),
+    path('<questao:pk>/gerar-variacao/', views.gerar_variacao_questao, name='gerar_variacao_questao'),
     path('painel/', views.dashboard_questoes, name='dashboard_questoes'),
     path('importar-csv/', views.importar_questoes_csv, name='importar_questoes_csv'),
     path('exportar-csv/', views.exportar_questoes_csv, name='exportar_questoes_csv'),

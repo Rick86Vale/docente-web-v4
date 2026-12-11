@@ -14,7 +14,7 @@
     }
 
     h2 {
-        color: #2c3e50;
+        color: #0f172a;
         margin-bottom: 1.5rem;
         font-weight: 600;
         text-align: center;
@@ -54,15 +54,15 @@
 
 
     .form-group { margin-bottom: 1.5rem; }
-    .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 500; color: #4a5568; }
+    .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 500; color: #475569; }
     .form-group input, .form-group select, .form-group textarea {
         width: 100%; padding: 0.8rem; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 1rem; transition: border-color 0.2s;
     }
-    .form-group input:focus { outline: none; border-color: #3182ce; box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.2); }
+    .form-group input:focus { outline: none; border-color: #4338ca; box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.2); }
     .btn-group { display: flex; gap: 10px; align-items: center; margin-top: 2rem; }
-    .btn-save { background: #3182ce; color: white; padding: 0.8rem 1.5rem; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+    .btn-save { background: #4338ca; color: white; padding: 0.8rem 1.5rem; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; transition: background 0.2s; }
     .btn-save:hover { background: #2b6cb0; }
-    .btn-cancel { color: #718096; text-decoration: none; font-weight: 500; }
+    .btn-cancel { color: #64748b; text-decoration: none; font-weight: 500; }
 </style>
 {% endblock %}
 
@@ -85,7 +85,7 @@
                             {{ field }}
                         </div>
                         {% if field.help_text %}
-                            <small style="color: #718096; display: block; margin-top: 10px;">{{ field.help_text }}</small>
+                            <small style="color: #64748b; display: block; margin-top: 10px;">{{ field.help_text }}</small>
                         {% endif %}
                     </div>
                 {% else %}
@@ -93,8 +93,8 @@
                     <div class="form-group">
                         {{ field.label_tag }}
                         {{ field }}
-                        {% if field.help_text %}<small style="color: #718096; display: block; margin-top: 6px;">{{ field.help_text }}</small>{% endif %}
-                        {% if field.errors %}<small style="color: #c53030; display: block; margin-top: 6px;">{{ field.errors|join:" " }}</small>{% endif %}
+                        {% if field.help_text %}<small style="color: #64748b; display: block; margin-top: 6px;">{{ field.help_text }}</small>{% endif %}
+                        {% if field.errors %}<small style="color: #b91c1c; display: block; margin-top: 6px;">{{ field.errors|join:" " }}</small>{% endif %}
                     </div>
                 {% endif %}
             {% endfor %}

@@ -39,6 +39,16 @@ class Questao(models.Model):
         related_name='questoes',
         verbose_name="Disciplina"
     )
+    # Capítulo (aula) da disciplina ao qual a questão se refere. Opcional: questões avulsas
+    # e as já existentes continuam sem capítulo. Se a aula for excluída, a questão fica.
+    aula = models.ForeignKey(
+        'academico.Aula',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='questoes',
+        verbose_name="Capítulo (aula)"
+    )
     tema = models.CharField(
         max_length=150, 
         blank=True, 
@@ -87,6 +97,12 @@ class Questao(models.Model):
         editable=False, 
         verbose_name="Ano"
     )
+    variacao_de = models.ForeignKey(
+        'self', on_delete=models.SET_NULL, null=True, blank=True, related_name='variacoes',
+        verbose_name="Variação de",
+        help_text="Questão original da qual esta foi gerada (ferramenta \"Gerar variação\")."
+    )
+
     criador = models.ForeignKey(
         User, 
         on_delete=models.CASCADE, 
@@ -122,6 +138,10 @@ class Questao(models.Model):
         return f"[{self.identificador}] ({self.get_tipo_display()}) - {self.enunciado[:40]}..."
 
 
+# Limite de alternativas por questão (formulário, importação e modelo usam este valor)
+MAXIMO_ALTERNATIVAS = 5
+
+
 class Alternativa(models.Model):
     questao = models.ForeignKey(
         Questao, 
@@ -139,6 +159,14 @@ class Alternativa(models.Model):
     )
     
     correta = models.BooleanField(default=False, verbose_name="Alternativa Correta?")
+
+    def clean(self):
+        super().clean()
+        if self.questao_id:
+            outras = Alternativa.objects.filter(questao_id=self.questao_id).exclude(pk=self.pk).count()
+            if outras >= MAXIMO_ALTERNATIVAS:
+                from django.core.exceptions import ValidationError
+                raise ValidationError(f"Uma questão pode ter no máximo {MAXIMO_ALTERNATIVAS} alternativas.")
 
     def __str__(self):
         status = "Correta" if self.correta else "Incorreta"

@@ -399,3 +399,27 @@ def apostila_disciplina(request, disciplina_pk):
         'modo': modo_de_impressao(request),
     })
     return render(request, 'academico/impressao/apostila.html', contexto)
+
+
+@login_required
+@user_passes_test(eh_professor_ou_staff)
+def caderno_questoes_disciplina(request, disciplina_pk):
+    """Caderno de questões da disciplina (capa, sumário por capítulo, questões e gabarito)."""
+    from django.utils import timezone
+    from questoes.caderno import montar_caderno
+    from ..exportacao import metadados_disciplina, modo_de_impressao, numerar_capitulos
+
+    disciplina = disciplina_do_professor(request, disciplina_pk)
+    aulas = numerar_capitulos(disciplina, disciplina.aulas.order_by('ordem'))
+    capitulos, total = montar_caderno(disciplina, aulas)
+    com_gabarito = request.GET.get('gabarito') != '0'
+    return render(request, 'academico/impressao/caderno_questoes.html', {
+        'disciplina': disciplina,
+        'capitulos': capitulos,
+        'total_questoes': total,
+        'com_gabarito': com_gabarito,
+        'tem_comentarios': any(q.gabarito for c in capitulos for q in c.itens),
+        'gerada_em': timezone.localtime(),
+        'modo': modo_de_impressao(request),
+        **metadados_disciplina(disciplina),
+    })

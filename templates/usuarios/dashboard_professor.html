@@ -6,16 +6,16 @@
 <div style="max-width: 1200px; margin: 0 auto; padding: 20px;">
     <!-- Cabeçalho unificado com o Título e os botões de Backup e Restauração -->
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 15px;">
-        <h1 style="margin: 0; color: #2c3e50;">Painel do Professor</h1>
+        <h1 style="margin: 0; color: #0f172a;">Painel do Professor</h1>
         
         <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
             <!-- Botão de Download do Backup -->
-            <a href="{% url 'exportar_backup_professor' %}" style="background: #27ae60; color: white; padding: 10px 15px; border-radius: 6px; text-decoration: none; font-weight: bold; font-size: 0.9em; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+            <a href="{% url 'exportar_backup_professor' %}" style="background: #16a34a; color: white; padding: 10px 15px; border-radius: 6px; text-decoration: none; font-weight: bold; font-size: 0.9em; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
                 <i class="fas fa-download"></i> Baixar Backup
             </a>
 
             <!-- Formulário de Upload para Restaurar -->
-            <form action="{% url 'importar_backup_professor' %}" method="post" enctype="multipart/form-data" style="display: inline-flex; gap: 5px; align-items: center; background: #fff; padding: 5px 10px; border: 1px solid #ddd; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+            <form action="{% url 'importar_backup_professor' %}" method="post" enctype="multipart/form-data" style="display: inline-flex; gap: 5px; align-items: center; background: #fff; padding: 5px 10px; border: 1px solid #e2e8f0; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
                 {% csrf_token %}
                 <input type="file" name="arquivo_backup" accept=".json" required style="font-size: 0.8em; width: 180px;">
                 <button type="submit" style="background: #2980b9; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 0.85em; font-weight: bold;">
@@ -27,19 +27,19 @@
 
     <!-- Cards de Indicadores do Professor -->
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 40px;">
-        <div style="background: #e74c3c; padding: 20px; border-radius: 12px; color: white; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <div style="background: linear-gradient(135deg,#1d4ed8,#4338ca); padding: 20px; border-radius: 14px; color: white; text-align: center; box-shadow: 0 10px 24px rgba(67,56,202,.22);">
             <h3 style="margin: 0 0 10px 0; font-size: 1em; font-weight: 500;">Alunos On-line</h3>
             <p style="font-size: 2.2em; font-weight: bold; margin: 0;">{{ indicadores.alunos_online_count }}</p>
         </div>
-        <div style="background: #3498db; padding: 20px; border-radius: 12px; color: white; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <div style="background: linear-gradient(135deg,#4338ca,#6d28d9); padding: 20px; border-radius: 14px; color: white; text-align: center; box-shadow: 0 10px 24px rgba(67,56,202,.22);">
             <h3 style="margin: 0 0 10px 0; font-size: 1em; font-weight: 500;">Minhas Disciplinas</h3>
             <p style="font-size: 2.2em; font-weight: bold; margin: 0;">{{ indicadores.total_disciplinas }}</p>
         </div>
-        <div style="background: #27ae60; padding: 20px; border-radius: 12px; color: white; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <div style="background: linear-gradient(135deg,#6d28d9,#7c3aed); padding: 20px; border-radius: 14px; color: white; text-align: center; box-shadow: 0 10px 24px rgba(67,56,202,.22);">
             <h3 style="margin: 0 0 10px 0; font-size: 1em; font-weight: 500;">Total de Alunos</h3>
             <p style="font-size: 2.2em; font-weight: bold; margin: 0;">{{ indicadores.total_alunos }}</p>
         </div>
-        <div style="background: #e67e22; padding: 20px; border-radius: 12px; color: white; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+        <div style="background: linear-gradient(135deg,#0e7490,#1d4ed8); padding: 20px; border-radius: 14px; color: white; text-align: center; box-shadow: 0 10px 24px rgba(67,56,202,.22);">
             <h3 style="margin: 0 0 10px 0; font-size: 1em; font-weight: 500;">Total de Turmas</h3>
             <p style="font-size: 2.2em; font-weight: bold; margin: 0;">{{ indicadores.total_turmas }}</p>
         </div>
@@ -50,37 +50,37 @@
         <section style="margin-bottom: 40px;">
             <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
                 <span style="font-size: 1.5em;">🏢</span>
-                <h2 style="margin: 0; color: #34495e;">{{ grupo.grouper|default:"Sem instituição" }}</h2>
+                <h2 style="margin: 0; color: #1e293b;">{{ grupo.grouper|default:"Sem instituição" }}</h2>
             </div>
 
             <!-- Turmas em cascata (uma abaixo da outra) -->
             <div style="display: flex; flex-direction: column; gap: 20px;">
                 {% for turma in grupo.list %}
-                <div style="background: #ffffff; border: 1px solid #e1e8ed; border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+                <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px;">
-                        <h3 style="margin: 0; color: #2c3e50;">🎓 {{ turma.nome }}</h3>
-                        <a href="{% url 'listar_alunos_turma' turma.uuid %}" style="font-size: 0.85em; background: #eef6ff; color: #007bff; padding: 5px 10px; border-radius: 6px; text-decoration: none; font-weight: 600;">
+                        <h3 style="margin: 0; color: #0f172a;">🎓 {{ turma.nome }}</h3>
+                        <a href="{% url 'listar_alunos_turma' turma.uuid %}" style="font-size: 0.85em; background: #eef6ff; color: #4338ca; padding: 5px 10px; border-radius: 6px; text-decoration: none; font-weight: 600;">
                             {{ turma.alunos_na_turma.count }} Alunos
                         </a>
                     </div>
 
                     <div style="margin-top: 15px;">
-                        <h4 style="margin: 0 0 10px 0; font-size: 0.9em; color: #7f8c8d; text-transform: uppercase;">Disciplinas</h4>
+                        <h4 style="margin: 0 0 10px 0; font-size: 0.9em; color: #64748b; text-transform: uppercase;">Disciplinas</h4>
                         <div style="display: flex; flex-direction: column; gap: 10px;">
                             {% for disc in turma.disciplinas.all %}
                             <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #f8f9fa; border: 1px solid #eef0f2; border-radius: 8px;">
-                                <a href="{% url 'detalhes_disciplina' disc.uuid %}" style="text-decoration: none; color: #2c3e50; font-weight: 500;">
+                                <a href="{% url 'detalhes_disciplina' disc.uuid %}" style="text-decoration: none; color: #0f172a; font-weight: 500;">
                                     {{ disc.nome }}
                                 </a>
                                 {% with aulas=disc.aulas.all %}
                                 <div style="font-size: 0.75em;">
-                                    <span style="color: #27ae60;">● {{ aulas|dictsortreversed:"publicado"|length }}</span>
-                                    <span style="color: #e67e22; margin-left: 8px;">○ {{ aulas|dictsort:"publicado"|length }}</span>
+                                    <span style="color: #16a34a;">● {{ aulas|dictsortreversed:"publicado"|length }}</span>
+                                    <span style="color: #ea580c; margin-left: 8px;">○ {{ aulas|dictsort:"publicado"|length }}</span>
                                 </div>
                                 {% endwith %}
                             </div>
                             {% empty %}
-                            <p style="font-size: 0.8em; color: #95a5a6;">Nenhuma disciplina vinculada.</p>
+                            <p style="font-size: 0.8em; color: #94a3b8;">Nenhuma disciplina vinculada.</p>
                             {% endfor %}
                         </div>
                     </div>

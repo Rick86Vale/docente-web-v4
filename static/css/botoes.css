@@ -1,0 +1,96 @@
+/* ==========================================================================
+   static/css/botoes.css — Botões do Docente Web (.btn e variações)
+   Importado por tema.css e carregado diretamente pela página de visualizar aula
+   (que não usa o tema completo), para todos os botões seguirem o mesmo padrão.
+   ========================================================================== */
+:root {
+    --dw-indigo: #4338ca;
+    --dw-indigo-500: #4f46e5;
+    --dw-indigo-esc: #3730a3;
+    --dw-indigo-noite: #1e1b4b;
+    --dw-indigo-claro: #eef2ff;
+    --dw-indigo-borda: #c7d2fe;
+    --dw-tinta: #0f172a;
+    --dw-texto: #334155;
+    --dw-apagado: #94a3b8;
+    --dw-campo: #cbd5e1;
+    --dw-fundo: #f1f5f9;
+    --dw-verde: #16a34a;
+    --dw-vermelho: #dc2626;
+    --dw-ambar: #d97706;
+    --dw-ciano: #0891b2;
+    --dw-raio-p: 10px;
+    --dw-foco: 0 0 0 3px rgba(79, 70, 229, .25);
+}
+
+/* ---------- Botões ---------- */
+.btn, a.btn, button.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-width: 1px;
+    border-style: solid;
+    border-radius: var(--dw-raio-p);
+    font-family: inherit;
+    font-size: .9rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease, filter .15s ease;
+}
+/* cor da borda com peso baixo (.btn), para as variantes (.btn-secondary etc.) sempre vencerem */
+.btn { border-color: transparent; }
+.btn:hover, a.btn:hover { opacity: 1; text-decoration: none; }
+.btn:focus-visible { outline: none; box-shadow: var(--dw-foco); }
+.btn:disabled, .btn.disabled { opacity: .55; cursor: not-allowed; }
+.btn-sm, .btn.btn-sm { padding: 6px 11px; font-size: .8rem; border-radius: 8px; gap: 6px; }
+.btn-lg, .btn.btn-lg { padding: 12px 22px; font-size: 1rem; }
+
+.btn-primary, a.btn-primary, button.btn-primary,
+.btn-primary:hover, .btn-primary:focus, .btn-primary:active {
+    background: var(--dw-indigo);
+    border-color: var(--dw-indigo);
+    color: #fff;
+}
+.btn-primary { box-shadow: 0 2px 8px rgba(67, 56, 202, .22); }
+.btn-primary:hover, a.btn-primary:hover { background: var(--dw-indigo-esc); border-color: var(--dw-indigo-esc); color: #fff; filter: none; }
+
+.btn-secondary, a.btn-secondary, .btn-light, a.btn-light,
+.btn-secondary:focus, .btn-light:focus {
+    background: #fff;
+    border-color: var(--dw-campo);
+    color: var(--dw-texto);
+}
+.btn-secondary:hover, a.btn-secondary:hover, .btn-light:hover, a.btn-light:hover {
+    background: var(--dw-indigo-claro); border-color: var(--dw-indigo-borda); color: var(--dw-indigo-esc);
+}
+
+.btn-success, a.btn-success, .btn-success:focus { background: var(--dw-verde); border-color: var(--dw-verde); color: #fff; }
+.btn-success:hover, a.btn-success:hover { background: #15803d; border-color: #15803d; color: #fff; }
+.btn-danger, a.btn-danger, .btn-danger:focus { background: var(--dw-vermelho); border-color: var(--dw-vermelho); color: #fff; }
+.btn-danger:hover, a.btn-danger:hover { background: #b91c1c; border-color: #b91c1c; color: #fff; }
+.btn-warning, a.btn-warning, .btn-warning:focus { background: #f59e0b; border-color: #f59e0b; color: #1f2937; }
+.btn-warning:hover, a.btn-warning:hover { background: var(--dw-ambar); border-color: var(--dw-ambar); color: #fff; }
+.btn-info, a.btn-info, .btn-info:focus { background: var(--dw-ciano); border-color: var(--dw-ciano); color: #fff; }
+.btn-info:hover, a.btn-info:hover { background: #0e7490; border-color: #0e7490; color: #fff; }
+.btn-dark, a.btn-dark, .btn-dark:focus { background: var(--dw-indigo-noite); border-color: var(--dw-indigo-noite); color: #fff; }
+.btn-dark:hover, a.btn-dark:hover { background: #312e81; border-color: #312e81; color: #fff; }
+.btn-link, a.btn-link { background: none; border-color: transparent; color: var(--dw-indigo); box-shadow: none; }
+.btn-link:hover { color: var(--dw-indigo-esc); text-decoration: underline; }
+
+.btn-outline-primary, a.btn-outline-primary { background: #fff; border-color: var(--dw-indigo-borda); color: var(--dw-indigo); }
+.btn-outline-primary:hover, a.btn-outline-primary:hover { background: var(--dw-indigo); border-color: var(--dw-indigo); color: #fff; }
+.btn-outline-secondary, a.btn-outline-secondary, .btn-outline-dark, a.btn-outline-dark { background: #fff; border-color: var(--dw-campo); color: var(--dw-texto); }
+.btn-outline-secondary:hover, a.btn-outline-secondary:hover, .btn-outline-dark:hover, a.btn-outline-dark:hover { background: var(--dw-fundo); border-color: var(--dw-apagado); color: var(--dw-tinta); }
+.btn-outline-success, a.btn-outline-success { background: #fff; border-color: #bbf7d0; color: #15803d; }
+.btn-outline-success:hover, a.btn-outline-success:hover { background: var(--dw-verde); border-color: var(--dw-verde); color: #fff; }
+.btn-outline-danger, a.btn-outline-danger { background: #fff; border-color: #fecaca; color: #b91c1c; }
+.btn-outline-danger:hover, a.btn-outline-danger:hover { background: var(--dw-vermelho); border-color: var(--dw-vermelho); color: #fff; }
+.btn-outline-warning, a.btn-outline-warning { background: #fff; border-color: #fde68a; color: #b45309; }
+.btn-outline-warning:hover, a.btn-outline-warning:hover { background: #f59e0b; border-color: #f59e0b; color: #1f2937; }
+.btn-outline-info, a.btn-outline-info { background: #fff; border-color: #a5f3fc; color: #0e7490; }
+.btn-outline-info:hover, a.btn-outline-info:hover { background: var(--dw-ciano); border-color: var(--dw-ciano); color: #fff; }
+

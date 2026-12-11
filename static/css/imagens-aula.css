@@ -1,0 +1,32 @@
+/* ==========================================================================
+   static/css/imagens-aula.css — Tamanho das imagens no conteúdo das aulas
+   Usado pela página da aula, pelas pré-visualizações dos editores e pelo
+   Guia de Markdown. (A apostila/impressão tem as mesmas regras em impressao.css.)
+
+   - Limite universal: nenhuma imagem passa de 70% da largura do texto.
+     O !important vence inclusive larguras escritas à mão (style="width: …").
+   - Tamanhos prontos, escritos em Markdown logo após a imagem:
+         ![Descrição](imagem.png){: .pequena }   → 30%
+         ![Descrição](imagem.png){: .media }     → 50%
+         ![Descrição](imagem.png){: .grande }    → 70%
+   - No celular a tela é estreita: o limite sobe para 100% e os tamanhos crescem
+     na mesma proporção, para não deixar diagramas ilegíveis.
+   ========================================================================== */
+
+.markdown-body img {
+    max-width: 70% !important;
+    height: auto !important;
+}
+.markdown-body img.pequena { width: 30%; }
+.markdown-body img.media { width: 50%; }
+.markdown-body img.grande { width: 70%; }
+
+/* Galeria de três imagens lado a lado (.img-trio): cada uma ocupa a sua coluna */
+.markdown-body .img-trio img { max-width: 100% !important; }
+
+@media (max-width: 640px) {
+    .markdown-body img { max-width: 100% !important; }
+    .markdown-body img.pequena { width: 55%; }
+    .markdown-body img.media { width: 80%; }
+    .markdown-body img.grande { width: 100%; }
+}

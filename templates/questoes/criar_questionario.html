@@ -13,12 +13,13 @@
     <!-- Estilos globais do sistema (onde fica o CSS da navbar) -->
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <link rel="stylesheet" href="{% static 'css/buttons.css' %}">
+    <link rel="stylesheet" href="{% static 'css/tema.css' %}">
 
     <style>
         *, ::after, ::before { box-sizing: border-box; }
-        body { background-color: #f4f6f9; color: #333; font-family: Arial, sans-serif; margin: 0; padding-bottom: 50px; }
+        body { background-color: var(--dw-fundo); color: var(--dw-texto); font-family: var(--dw-fonte); margin: 0; padding-bottom: 50px; }
         .main-container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
-        .card-box { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 20px; border: 1px solid #e0e0e0; }
+        .card-box { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 20px; border: 1px solid #e2e8f0; }
         
         /* Estilos do Drag & Drop */
         .dropzone-container {
@@ -29,7 +30,7 @@
         .dropzone-column {
             flex: 1;
             background: #fff;
-            border: 2px dashed #ced4da;
+            border: 2px dashed #cbd5e1;
             border-radius: 8px;
             padding: 15px;
             display: flex;
@@ -39,15 +40,15 @@
         }
         .dropzone-column.drag-over {
             background-color: #e9ecef;
-            border-color: #28a745;
+            border-color: #16a34a;
         }
         .column-title {
             font-weight: bold;
             font-size: 15px;
             margin-bottom: 12px;
             text-transform: uppercase;
-            color: #495057;
-            border-bottom: 2px solid #dee2e6;
+            color: #475569;
+            border-bottom: 2px solid #e2e8f0;
             padding-bottom: 8px;
             display: flex;
             justify-content: space-between;
@@ -55,7 +56,7 @@
         }
         .questao-item {
             background: #f8f9fa;
-            border: 1px solid #dee2e6;
+            border: 1px solid #e2e8f0;
             border-radius: 6px;
             padding: 12px;
             margin-bottom: 10px;
@@ -64,15 +65,15 @@
         }
         .questao-item:active { cursor: grabbing; }
         .questao-item:hover { background: #e9ecef; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
-        .empty-hint { color: #6c757d; text-align: center; margin-top: 50px; font-style: italic; font-size: 14px; }
+        .empty-hint { color: #64748b; text-align: center; margin-top: 50px; font-style: italic; font-size: 14px; }
         
         /* Estilos para prévia das alternativas */
         .alternativas-preview {
             font-size: 12px;
-            color: #555;
+            color: #475569;
             margin-top: 6px;
             padding-left: 10px;
-            border-left: 2px solid #dee2e6;
+            border-left: 2px solid #e2e8f0;
         }
 
         /* Estilo geral para imagens reduzidas (questões) */
@@ -83,7 +84,7 @@
             cursor: zoom-in;
             transition: transform 0.2s ease;
             border-radius: 4px;
-            border: 1px solid #ced4da;
+            border: 1px solid #cbd5e1;
             background: #fff;
             padding: 3px;
         }
@@ -99,7 +100,7 @@
             cursor: zoom-in;
             transition: transform 0.2s ease;
             border-radius: 4px;
-            border: 1px solid #ced4da;
+            border: 1px solid #cbd5e1;
             background: #fff;
             padding: 2px;
         }
@@ -108,7 +109,7 @@
         }
     </style>
 </head>
-<body>
+<body class="tema-bs">
 
     <!-- Importa a Navbar centralizada -->
     {% include 'partials/navbar.html' %}

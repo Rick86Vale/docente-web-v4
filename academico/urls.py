@@ -55,6 +55,7 @@ urlpatterns = [
     path('disciplinas/importar/', disciplinas.importar_disciplina, name='importar_disciplina'),
     path('disciplinas/<disciplina:disciplina_pk>/exportar-zip/', disciplinas.exportar_disciplina_zip, name='exportar_disciplina_zip'),
     path('disciplinas/<disciplina:disciplina_pk>/apostila/', disciplinas.apostila_disciplina, name='apostila_disciplina'),
+    path('disciplinas/<disciplina:disciplina_pk>/caderno-de-questoes/', disciplinas.caderno_questoes_disciplina, name='caderno_questoes_disciplina'),
     path('disciplinas/<disciplina:disciplina_id>/verificar-quizzes/', aulas.verificar_quizzes_disciplina, name='verificar_quizzes_disciplina'),
 
     # ==========================================
@@ -111,6 +112,7 @@ urlpatterns = [
     # ==========================================
     path('tutoriais/', tutoriais.listar_tutoriais, name='listar_tutoriais'),
     path('tutoriais/novo/', tutoriais.criar_tutorial, name='criar_tutorial'),
+    path('tutoriais/guia-markdown/', tutoriais.guia_markdown, name='guia_markdown'),
     path('tutoriais/<tutorial:pk>/', tutoriais.detalhe_tutorial, name='detalhe_tutorial'),
     path('tutoriais/<tutorial:pk>/editar/', tutoriais.editar_tutorial, name='editar_tutorial'),
     path('tutoriais/<tutorial:pk>/conteudo/', tutoriais.editar_conteudo_tutorial, name='editar_conteudo_tutorial'),

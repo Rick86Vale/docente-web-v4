@@ -5,30 +5,30 @@
     
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
         <h1>🎓 Minhas Turmas</h1>
-        <a href="{% url 'criar_turma' %}" style="padding: 12px 24px; background: #28a745; color: white; text-decoration: none; border-radius: 8px; font-weight: bold;">
+        <a href="{% url 'criar_turma' %}" class="btn btn-primary">
             + Nova Turma
         </a>
     </div>
 
     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
         {% for t in turmas %}
-        <div style="background: #fff; border: 1px solid #e1e8ed; border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+        <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
             
             <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 15px;">
                 <div>
-                    <h3 style="margin: 0; color: #2c3e50;">{{ t.nome }}</h3>
-                    <div style="font-size: 0.85em; color: #7f8c8d;">{% if t.instituicao %}{{ t.instituicao.nome }} • {% endif %}{{ t.ano }}</div>
+                    <h3 style="margin: 0; color: #0f172a;">{{ t.nome }}</h3>
+                    <div style="font-size: 0.85em; color: #64748b;">{% if t.instituicao %}{{ t.instituicao.nome }} • {% endif %}{{ t.ano }}</div>
                 </div>
-                <div style="background: #f8f9fa; padding: 5px 10px; border: 1px dashed #ced4da; border-radius: 6px; font-weight: bold; color: #333; font-family: monospace;">
+                <div style="background: #f8f9fa; padding: 5px 10px; border: 1px dashed #cbd5e1; border-radius: 6px; font-weight: bold; color: #334155; font-family: monospace;">
                     {{ t.codigo_convite }}
                 </div>
             </div>
 
             <div style="margin-bottom: 20px;">
-                <h4 style="margin: 0 0 8px 0; font-size: 0.8em; color: #95a5a6; text-transform: uppercase;">Disciplinas</h4>
+                <h4 style="margin: 0 0 8px 0; font-size: 0.8em; color: #94a3b8; text-transform: uppercase;">Disciplinas</h4>
                 <div style="display: flex; flex-wrap: wrap; gap: 6px;">
                     {% for disc in t.disciplinas.all %}
-                        <span style="background: #eef2f7; color: #34495e; padding: 4px 10px; border-radius: 15px; font-size: 0.75em; font-weight: 500;">
+                        <span style="background: #eef2f7; color: #1e293b; padding: 4px 10px; border-radius: 15px; font-size: 0.75em; font-weight: 500;">
                             {{ disc.nome }}
                         </span>
                     {% empty %}
@@ -37,20 +37,20 @@
                 </div>
             </div>
 
-            <div style="border-top: 1px solid #eee; padding-top: 15px; display: flex; gap: 15px; justify-content: flex-end; align-items: center; flex-wrap: wrap;">
+            <div style="border-top: 1px solid #e2e8f0; padding-top: 15px; display: flex; gap: 15px; justify-content: flex-end; align-items: center; flex-wrap: wrap;">
                 
                 <a href="{% url 'listar_avisos' t.uuid %}" style="text-decoration: none; color: #8e44ad; font-size: 0.85em; font-weight: 600; margin-right: auto; display: flex; align-items: center; gap: 5px;">
                     <i class="fas fa-bullhorn"></i> Avisos
                 </a>
 
-                <a href="{% url 'editar_turma' t.uuid %}" style="text-decoration: none; color: #f39c12; font-size: 0.85em; font-weight: 600;">Editar</a>
-                <a href="{% url 'detalhes_turma' t.uuid %}" style="text-decoration: none; color: #3498db; font-size: 0.85em; font-weight: 600;">Detalhes</a>
-                <a href="{% url 'listar_alunos_turma' t.uuid %}" style="text-decoration: none; color: #27ae60; font-size: 0.85em; font-weight: 600;">Alunos</a>
+                <a href="{% url 'editar_turma' t.uuid %}" style="text-decoration: none; color: #d97706; font-size: 0.85em; font-weight: 600;">Editar</a>
+                <a href="{% url 'detalhes_turma' t.uuid %}" style="text-decoration: none; color: #4338ca; font-size: 0.85em; font-weight: 600;">Detalhes</a>
+                <a href="{% url 'listar_alunos_turma' t.uuid %}" style="text-decoration: none; color: #16a34a; font-size: 0.85em; font-weight: 600;">Alunos</a>
             </div>
         </div>
         {% empty %}
-        <div style="grid-column: 1 / -1; padding: 40px; text-align: center; background: #f8f9fa; border-radius: 12px; border: 1px solid #dee2e6;">
-            <p style="color: #6c757d;">Nenhuma turma encontrada. Clique no botão acima para criar a primeira!</p>
+        <div style="grid-column: 1 / -1; padding: 40px; text-align: center; background: #f8f9fa; border-radius: 12px; border: 1px solid #e2e8f0;">
+            <p style="color: #64748b;">Nenhuma turma encontrada. Clique no botão acima para criar a primeira!</p>
         </div>
         {% endfor %}
     </div>

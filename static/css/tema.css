@@ -1,0 +1,238 @@
+/* ==========================================================================
+   static/css/tema.css — Identidade visual do Docente Web
+   Mesma linguagem do menu superior: azul → índigo → roxo, texto em tons de
+   ardósia, cartões brancos arredondados e fonte Inter/sistema.
+   Carregado por base.html (bloco "tema") e pelas páginas avulsas de Questões.
+   A página de visualizar aula NÃO carrega este arquivo.
+   ========================================================================== */
+
+@import url("botoes.css");
+
+:root {
+    --dw-azul: #1d4ed8;
+    --dw-indigo: #4338ca;
+    --dw-indigo-500: #4f46e5;
+    --dw-indigo-esc: #3730a3;
+    --dw-indigo-noite: #1e1b4b;
+    --dw-roxo: #6d28d9;
+    --dw-grad: linear-gradient(110deg, #1d4ed8, #4338ca 58%, #6d28d9);
+    --dw-indigo-claro: #eef2ff;
+    --dw-indigo-borda: #c7d2fe;
+
+    --dw-tinta: #0f172a;
+    --dw-texto: #334155;
+    --dw-suave: #64748b;
+    --dw-apagado: #94a3b8;
+    --dw-linha: #e2e8f0;
+    --dw-campo: #cbd5e1;
+    --dw-fundo: #f1f5f9;
+    --dw-cartao: #ffffff;
+
+    --dw-verde: #16a34a;
+    --dw-verde-claro: #f0fdf4;
+    --dw-vermelho: #dc2626;
+    --dw-vermelho-claro: #fef2f2;
+    --dw-ambar: #d97706;
+    --dw-ambar-claro: #fffbeb;
+    --dw-ciano: #0891b2;
+    --dw-ciano-claro: #ecfeff;
+
+    --dw-raio: 14px;
+    --dw-raio-p: 10px;
+    --dw-sombra: 0 1px 2px rgba(15, 23, 42, .05), 0 4px 14px rgba(15, 23, 42, .06);
+    --dw-sombra-alta: 0 12px 32px rgba(15, 23, 42, .12);
+    --dw-foco: 0 0 0 3px rgba(79, 70, 229, .25);
+    --dw-fonte: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+    /* Variáveis antigas de base.css (bege/marrom) passam a seguir a identidade */
+    --primary: var(--dw-indigo);
+    --light-bg: var(--dw-indigo-claro);
+    --neutral: var(--dw-linha);
+    --accent: var(--dw-indigo-borda);
+    --text-muted: var(--dw-suave);
+    --sidebar-bg: var(--dw-indigo);
+    --content-bg: var(--dw-fundo);
+    --text-main: var(--dw-texto);
+
+    /* Páginas que usam Bootstrap */
+    --bs-primary: #4338ca;
+    --bs-primary-rgb: 67, 56, 202;
+    --bs-secondary-rgb: 100, 116, 139;
+    --bs-success-rgb: 22, 163, 74;
+    --bs-danger-rgb: 220, 38, 38;
+    --bs-warning-rgb: 217, 119, 6;
+    --bs-info-rgb: 8, 145, 178;
+    --bs-dark-rgb: 30, 27, 75;
+    --bs-body-font-family: var(--dw-fonte);
+    --bs-body-color: #334155;
+    --bs-body-bg: #f1f5f9;
+    --bs-link-color: #4338ca;
+    --bs-link-color-rgb: 67, 56, 202;
+    --bs-link-hover-color: #3730a3;
+    --bs-link-hover-color-rgb: 55, 48, 163;
+    --bs-border-color: #e2e8f0;
+    --bs-border-radius: 10px;
+    --bs-secondary-color: #64748b;
+}
+
+/* ---------- Base ---------- */
+html { -webkit-text-size-adjust: 100%; }
+body {
+    background: var(--dw-fundo);
+    color: var(--dw-texto);
+    font-family: var(--dw-fonte);
+    -webkit-font-smoothing: antialiased;
+}
+body > .content,
+main.content {
+    min-height: calc(100vh - 68px);   /* o fundo vai até o fim da tela */
+    background: transparent;
+    color: #1e293b;
+}
+:where(.content, body.tema-bs) :where(h1, h2, h3, h4, h5, h6) {
+    color: inherit;                 /* herda: títulos dentro de faixas coloridas continuam claros */
+    font-family: var(--dw-fonte);
+    letter-spacing: -.01em;
+}
+:where(.content, body.tema-bs) :where(h1) { font-weight: 800; }
+:where(.content, body.tema-bs) :where(h2, h3) { font-weight: 700; }
+:where(.content) :where(a) { color: var(--dw-indigo); }
+:where(.content) :where(a:hover) { color: var(--dw-indigo-esc); }
+::selection { background: #c7d2fe; color: var(--dw-tinta); }
+.text-muted, .text-secondary { color: var(--dw-suave) !important; }
+.text-primary { color: var(--dw-indigo) !important; }
+.text-dark { color: var(--dw-tinta) !important; }
+.text-success { color: var(--dw-verde) !important; }
+.text-danger { color: var(--dw-vermelho) !important; }
+.text-warning { color: var(--dw-ambar) !important; }
+.text-info { color: var(--dw-ciano) !important; }
+hr { border: 0; border-top: 1px solid var(--dw-linha); opacity: 1; }
+code:not(pre code) { color: var(--dw-indigo-esc); background: var(--dw-indigo-claro); padding: .1em .35em; border-radius: 5px; font-size: .88em; }
+
+/* ---------- Botões: static/css/botoes.css (importado no topo) ---------- */
+
+/* ---------- Formulários ---------- */
+:where(.content) :where(input[type="text"], input[type="email"], input[type="password"],
+input[type="number"], input[type="url"], input[type="search"], input[type="date"],
+input[type="datetime-local"], input[type="time"], input[type="tel"], select, textarea),
+.form-control, .form-select {
+    border: 1px solid var(--dw-campo);
+    border-radius: var(--dw-raio-p);
+    background-color: #fff;
+    color: var(--dw-tinta);
+    font-family: inherit;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+:where(.content) :where(input, select, textarea):focus,
+.form-control:focus, .form-select:focus {
+    border-color: var(--dw-indigo-500);
+    box-shadow: var(--dw-foco);
+    outline: none;
+}
+:where(.content) ::placeholder, .form-control::placeholder { color: var(--dw-apagado); }
+.form-label, :where(.content) :where(label) { color: var(--dw-texto); font-weight: 600; }
+.form-text, .helptext, .content .help-text { color: var(--dw-suave); }
+.form-check-input:checked { background-color: var(--dw-indigo); border-color: var(--dw-indigo); }
+.form-check-input:focus { border-color: var(--dw-indigo-500); box-shadow: var(--dw-foco); }
+:where(.content) :where(input[type="checkbox"], input[type="radio"]) { accent-color: var(--dw-indigo); }
+:where(.content) input[type="file"]::file-selector-button {
+    margin-right: 10px; padding: 6px 12px; border: 1px solid var(--dw-campo); border-radius: 8px;
+    background: var(--dw-indigo-claro); color: var(--dw-indigo-esc); font: inherit; font-weight: 600; cursor: pointer;
+}
+.errorlist { margin: 4px 0 0; padding: 0; list-style: none; color: var(--dw-vermelho); font-size: .85rem; }
+
+/* ---------- Cartões ---------- */
+.card, .card-box {
+    background: var(--dw-cartao);
+    border: 1px solid var(--dw-linha);
+    border-radius: var(--dw-raio);
+    box-shadow: var(--dw-sombra);
+}
+.card { overflow: hidden; }
+.card-header {
+    background: #f8fafc;
+    border-bottom: 1px solid var(--dw-linha);
+    color: var(--dw-tinta);
+    font-weight: 700;
+}
+.card-header.bg-dark, .card-header.bg-primary, .card-header.text-bg-dark, .card-header.text-bg-primary {
+    background: var(--dw-grad) !important; border-bottom: 0; color: #fff !important;
+}
+.card-footer { background: #f8fafc; border-top: 1px solid var(--dw-linha); }
+.shadow-sm { box-shadow: var(--dw-sombra) !important; }
+.rounded { border-radius: var(--dw-raio-p) !important; }
+
+/* ---------- Tabelas ---------- */
+.table, .content table.table { color: var(--dw-texto); border-color: var(--dw-linha); --bs-table-bg: transparent; }
+.table > thead th, .table thead th, .table-light th {
+    background: #f8fafc;
+    color: var(--dw-suave);
+    font-size: .74rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--dw-linha);
+}
+.table-dark, .table > thead.table-dark th, thead.table-dark th {
+    --bs-table-bg: var(--dw-indigo-noite);
+    background: var(--dw-indigo-noite) !important; color: #e0e7ff !important; border-color: #312e81 !important;
+}
+.table-hover > tbody > tr:hover > * { --bs-table-accent-bg: var(--dw-indigo-claro); background-color: var(--dw-indigo-claro); }
+
+/* ---------- Selos ---------- */
+.badge { border-radius: 999px; font-weight: 700; letter-spacing: .01em; }
+.bg-primary, .badge.bg-primary, .text-bg-primary { background-color: var(--dw-indigo) !important; color: #fff !important; }
+.bg-secondary, .badge.bg-secondary, .text-bg-secondary { background-color: #64748b !important; color: #fff !important; }
+.bg-success, .badge.bg-success, .text-bg-success { background-color: var(--dw-verde) !important; color: #fff !important; }
+.bg-danger, .badge.bg-danger, .text-bg-danger { background-color: var(--dw-vermelho) !important; color: #fff !important; }
+.bg-warning, .badge.bg-warning, .text-bg-warning { background-color: #fbbf24 !important; color: #1f2937 !important; }
+.bg-info, .badge.bg-info, .text-bg-info { background-color: var(--dw-ciano) !important; color: #fff !important; }
+.bg-dark, .badge.bg-dark, .text-bg-dark { background-color: var(--dw-indigo-noite) !important; color: #fff !important; }
+.bg-light, .text-bg-light { background-color: #f8fafc !important; }
+.border-primary { border-color: var(--dw-indigo) !important; }
+
+/* ---------- Alertas (mensagens do Django e .alert das páginas) ---------- */
+.alert {
+    border: 1px solid transparent;
+    border-left-width: 4px;
+    border-radius: var(--dw-raio-p);
+    padding: 12px 16px;
+    font-size: .92rem;
+}
+.alert-success { background: var(--dw-verde-claro); border-color: #bbf7d0; border-left-color: var(--dw-verde); color: #14532d; }
+.alert-error, .alert-danger { background: var(--dw-vermelho-claro); border-color: #fecaca; border-left-color: var(--dw-vermelho); color: #7f1d1d; }
+.alert-warning { background: var(--dw-ambar-claro); border-color: #fde68a; border-left-color: #f59e0b; color: #78350f; }
+.alert-info, .alert-primary, .alert-debug { background: var(--dw-indigo-claro); border-color: var(--dw-indigo-borda); border-left-color: var(--dw-indigo); color: #312e81; }
+.alert .btn-close { float: right; width: 1em; height: 1em; border: 0; background: transparent; opacity: .5; cursor: pointer; }
+.alert .btn-close::before { content: "✕"; font-size: .85rem; }
+.alert .btn-close:hover { opacity: .9; }
+
+/* ---------- Paginação e listas ---------- */
+.page-link { color: var(--dw-indigo); border-color: var(--dw-linha); }
+.page-item.active .page-link { background: var(--dw-indigo); border-color: var(--dw-indigo); color: #fff; }
+.list-group-item { border-color: var(--dw-linha); color: var(--dw-texto); }
+.list-group-item.active { background: var(--dw-indigo); border-color: var(--dw-indigo); }
+.nav-tabs .nav-link.active, .nav-pills .nav-link.active { color: var(--dw-indigo); }
+.nav-pills .nav-link.active { background: var(--dw-indigo); color: #fff; }
+.progress-bar { background-color: var(--dw-indigo); }
+
+/* ---------- Cabeçalho de página em destaque (opcional: .dw-hero) ---------- */
+.dw-hero {
+    position: relative; overflow: hidden;
+    padding: 26px 28px; margin-bottom: 22px; border-radius: 18px;
+    background: var(--dw-grad); color: #fff; box-shadow: 0 14px 34px rgba(67, 56, 202, .25);
+}
+.dw-hero h1, .dw-hero h2, .content .dw-hero h1, .content .dw-hero h2 { color: #fff; margin: 0; }
+.dw-hero p { color: rgba(255, 255, 255, .82); margin: 6px 0 0; }
+
+/* ---------- Páginas avulsas com Bootstrap ---------- */
+body.tema-bs { background: var(--dw-fundo); color: var(--dw-texto); font-family: var(--dw-fonte); }
+
+/* ---------- Celular ---------- */
+@media (max-width: 640px) {
+    body > .content, main.content { padding: 22px 14px; }
+}
+
+@media print {
+    body, body > .content, main.content { background: #fff !important; min-height: 0; }
+}

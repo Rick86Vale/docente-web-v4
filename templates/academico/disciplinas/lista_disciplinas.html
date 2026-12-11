@@ -20,7 +20,7 @@
 
     {% for area, disc_list in disciplinas_por_area.items %}
         <div style="margin-bottom: 40px;">
-            <h2 style="border-bottom: 2px solid #007bff; padding-bottom: 10px; color: #333;">
+            <h2 style="border-bottom: 2px solid #4338ca; padding-bottom: 10px; color: #334155;">
                 {{ area|default:"Sem Área Definida" }}
             </h2>
             
@@ -38,7 +38,7 @@
                         
                         <!-- Corpo do Card -->
                         <div style="padding: 20px; flex-grow: 1;">
-                            <div style="font-size: 0.85em; color: #666; margin-bottom: 10px;">Código: {{ d.codigo }}</div>
+                            <div style="font-size: 0.85em; color: #64748b; margin-bottom: 10px;">Código: {{ d.codigo }}</div>
                             
                             <p style="color: #444; font-size: 0.95em; margin-bottom: 15px; line-height: 1.4;">
                                 {{ d.descricao|default:"Sem descrição disponível."|truncatechars:100 }}
@@ -46,7 +46,7 @@
                         </div>
 
                         <!-- Rodapé com Botões Alinhados -->
-                        <div style="padding: 15px 20px; border-top: 1px solid #eee; display: flex; flex-wrap: wrap; gap: 6px; background: #fcfcfc; align-items: center;">
+                        <div style="padding: 15px 20px; border-top: 1px solid #e2e8f0; display: flex; flex-wrap: wrap; gap: 6px; background: #fcfcfc; align-items: center;">
                             
                             <!-- Botão Detalhes da Disciplina -->
                             <a href="{% url 'detalhes_disciplina' d.uuid %}" class="btn btn-sm btn-dark" title="Ver Detalhes da Disciplina">

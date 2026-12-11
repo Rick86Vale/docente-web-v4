@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="220" viewBox="0 0 440 220" font-family="Arial, Helvetica, sans-serif">
+  <rect width="440" height="220" fill="#f5f9ff"/>
+  <g stroke="#3157d5" stroke-width="2" fill="#fff">
+    <rect x="30" y="40" width="150" height="140" rx="6"/>
+    <rect x="260" y="40" width="150" height="140" rx="6"/>
+  </g>
+  <rect x="30" y="40" width="150" height="34" rx="6" fill="#3157d5"/>
+  <rect x="260" y="40" width="150" height="34" rx="6" fill="#4c1d95"/>
+  <text x="105" y="62" fill="#fff" font-size="15" font-weight="bold" text-anchor="middle">Pessoa</text>
+  <text x="335" y="62" fill="#fff" font-size="15" font-weight="bold" text-anchor="middle">Aluno</text>
+  <g fill="#334155" font-size="12">
+    <text x="42" y="98">- nome: String</text><text x="42" y="118">- idade: int</text>
+    <line x1="30" y1="132" x2="180" y2="132" stroke="#cbd5e1"/>
+    <text x="42" y="154">+ apresentar(): void</text>
+    <text x="272" y="98">- matricula: String</text>
+    <line x1="260" y1="132" x2="410" y2="132" stroke="#cbd5e1"/>
+    <text x="272" y="154">+ estudar(): void</text>
+  </g>
+  <line x1="260" y1="110" x2="196" y2="110" stroke="#475569" stroke-width="2"/>
+  <polygon points="181,110 197,101 197,119" fill="#fff" stroke="#475569" stroke-width="2"/>
+</svg>

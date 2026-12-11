@@ -15,12 +15,13 @@
     <!-- Estilos globais -->
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <link rel="stylesheet" href="{% static 'css/buttons.css' %}">
+    <link rel="stylesheet" href="{% static 'css/tema.css' %}">
 
     <style>
         body {
             background-color: #f8f9fa;
-            color: #212529;
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            color: #0f172a;
+            font-family: var(--dw-fonte);
             padding-bottom: 60px;
         }
 
@@ -39,7 +40,7 @@
 
         .page-title {
             font-weight: 700;
-            color: #2b3035;
+            color: #1e1b4b;
             font-size: 1.8rem;
             margin: 0;
         }
@@ -93,7 +94,7 @@
         }
 
         .dashboard-card-header {
-            background: linear-gradient(135deg, #343a40 0%, #212529 100%);
+            background: var(--dw-grad, linear-gradient(110deg,#1d4ed8,#4338ca 58%,#6d28d9));
             color: #ffffff;
             padding: 15px 20px;
             font-weight: 600;
@@ -117,7 +118,7 @@
         }
     </style>
 </head>
-<body>
+<body class="tema-bs">
 
     <!-- Navbar do Sistema -->
     {% include 'partials/navbar.html' %}

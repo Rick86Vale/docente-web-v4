@@ -2,7 +2,7 @@
     <h3 style="margin-bottom: 20px;">Quick_Teacher2</h3>
     
     {% if user.is_authenticated %}
-        <div style="padding: 10px; color: #ddd; font-size: 0.9em; border-bottom: 1px solid rgba(255,255,255,0.2); margin-bottom: 20px;">
+        <div style="padding: 10px; color: #e2e8f0; font-size: 0.9em; border-bottom: 1px solid rgba(255,255,255,0.2); margin-bottom: 20px;">
             <p><strong>{{ user.username }}</strong></p>
             <p style="font-size: 0.8em; color: #aaa;">{{ user.tipo_usuario }}</p>
         </div>
@@ -23,23 +23,23 @@
                 <ul style="list-style: none; padding: 0;">
                     <li style="margin-bottom: 15px;"><strong>Base e Configuração</strong>
                         <ul style="list-style: none; padding-left: 10px; margin-top: 5px;">
-                            <li><a href="{% url 'listar_instituicoes' %}" style="color: #ccc; text-decoration: none;">Instituições</a></li>
-                            <li><a href="{% url 'listar_areas' %}" style="color: #ccc; text-decoration: none;">Áreas de Conhecimento</a></li>
+                            <li><a href="{% url 'listar_instituicoes' %}" style="color: #cbd5e1; text-decoration: none;">Instituições</a></li>
+                            <li><a href="{% url 'listar_areas' %}" style="color: #cbd5e1; text-decoration: none;">Áreas de Conhecimento</a></li>
                         </ul>
                     </li>
 
                     <li style="margin-bottom: 15px;"><strong>Gestão Acadêmica</strong>
                         <ul style="list-style: none; padding-left: 10px; margin-top: 5px;">
-                            <li><a href="{% url 'listar_disciplinas' %}" style="color: #ccc; text-decoration: none;">Disciplinas</a></li>
-                            <li><a href="{% url 'listar_turmas' %}" style="color: #ccc; text-decoration: none;">Turmas</a></li>
+                            <li><a href="{% url 'listar_disciplinas' %}" style="color: #cbd5e1; text-decoration: none;">Disciplinas</a></li>
+                            <li><a href="{% url 'listar_turmas' %}" style="color: #cbd5e1; text-decoration: none;">Turmas</a></li>
                         </ul>
                     </li>
 
                     <li style="margin-bottom: 15px;"><strong>Novo Cadastro</strong>
                         <ul style="list-style: none; padding-left: 10px; margin-top: 5px;">
-                            <li><a href="{% url 'criar_disciplina' %}" style="color: #ccc; text-decoration: none;">+ Disciplina</a></li>
-                            <li><a href="{% url 'criar_turma' %}" style="color: #ccc; text-decoration: none;">+ Turma</a></li>
-                            <li><a href="{% url 'criar_area' %}" style="color: #ccc; text-decoration: none;">+ Área</a></li>
+                            <li><a href="{% url 'criar_disciplina' %}" style="color: #cbd5e1; text-decoration: none;">+ Disciplina</a></li>
+                            <li><a href="{% url 'criar_turma' %}" style="color: #cbd5e1; text-decoration: none;">+ Turma</a></li>
+                            <li><a href="{% url 'criar_area' %}" style="color: #cbd5e1; text-decoration: none;">+ Área</a></li>
                         </ul>
                     </li>
                 </ul>

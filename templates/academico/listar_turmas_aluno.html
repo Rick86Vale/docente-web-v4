@@ -8,7 +8,7 @@
     {% if turmas %}
         <div class="row" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px;">
             {% for turma in turmas %}
-                <div class="card" style="padding: 20px; border: 1px solid #ddd; border-radius: 12px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+                <div class="card" style="padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
                     <h4 style="margin-top: 0;">{{ turma.nome }}</h4>
                     <p>Ano: {{ turma.ano }}</p>
                     <a href="{% url 'listar_avisos' turma.uuid %}" class="btn btn-primary">Acessar Mural</a>

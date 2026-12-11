@@ -17,18 +17,18 @@
     </ul>
 </div>
 
-<div style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 20px 0; border: 1px dashed #007bff;">
+<div style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 20px 0; border: 1px dashed #4338ca;">
     <h3>Link de Matrícula</h3>
     <p>Envie este link para seus alunos:</p>
-    <code style="background: #eee; padding: 5px; display: block; word-break: break-all;">
+    <code style="background: #e2e8f0; padding: 5px; display: block; word-break: break-all;">
         {{ request.scheme }}://{{ request.get_host }}{% url 'matricular_aluno' turma.uuid %}
     </code>
 </div>
-<div style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 20px 0; border: 1px dashed #007bff;">
+<div style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 20px 0; border: 1px dashed #4338ca;">
     <h3>Código da Turma</h3>
     <p>Passe este código para seus alunos:</p>
     
-    <code style="background: #eee; padding: 10px; font-size: 1.5em; display: block; letter-spacing: 2px;">
+    <code style="background: #e2e8f0; padding: 10px; font-size: 1.5em; display: block; letter-spacing: 2px;">
         {{ turma.codigo_convite }}
     </code>
 </div>

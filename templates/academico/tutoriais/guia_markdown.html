@@ -1,0 +1,204 @@
+{% extends 'base.html' %}
+{% load static markdown_extras %}
+{# Tutorial fixo: principais comandos de Markdown (somente professores). #}
+{# Cada exemplo mostra o texto e o resultado gerado pelo MESMO filtro das aulas. #}
+
+{% block title %}Guia de Markdown — Docente Web{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/codigo.css' %}">
+<link rel="stylesheet" href="{% static 'css/imagens-aula.css' %}">
+<style>
+    .guia { max-width: 1180px; margin: 0 auto; }
+    .guia-hero { display: flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .guia-hero h1 { font-size: 1.8rem; display: flex; align-items: center; gap: 12px; }
+    .guia-hero .selo { padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3); color: #fff; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+
+    .guia-grade { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; }
+    .guia-grade > * { min-width: 0; }
+
+    /* Sumário lateral */
+    .guia-indice { position: sticky; top: 88px; padding: 14px 10px; background: #fff; border: 1px solid var(--dw-linha); border-radius: var(--dw-raio); box-shadow: var(--dw-sombra); }
+    .guia-indice p { margin: 0 8px 8px; color: var(--dw-apagado); font-size: .7rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+    .guia-indice ol { margin: 0; padding: 0; list-style: none; }
+    .guia-indice a { display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 8px; color: var(--dw-texto) !important; font-size: .87rem; text-decoration: none; }
+    .guia-indice a i { width: 16px; color: var(--dw-apagado); text-align: center; font-size: .8rem; }
+    .guia-indice a:hover, .guia-indice a.atual { background: var(--dw-indigo-claro); color: var(--dw-indigo-esc) !important; }
+    .guia-indice a:hover i, .guia-indice a.atual i { color: var(--dw-indigo-500); }
+
+    /* Cartões */
+    .guia-cartao { margin-bottom: 22px; padding: 22px 24px; background: #fff; border: 1px solid var(--dw-linha); border-radius: var(--dw-raio); box-shadow: var(--dw-sombra); scroll-margin-top: 88px; }
+    .guia-cartao > h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 1.25rem; color: var(--dw-tinta); }
+    .guia-cartao > h2 i { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9px; background: var(--dw-indigo-claro); color: var(--dw-indigo); font-size: .85rem; }
+    .guia-intro { margin: 0 0 16px; color: var(--dw-suave); line-height: 1.55; }
+
+    /* Resumo rápido */
+    .guia-resumo { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .guia-resumo li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--dw-linha); border-radius: 10px; background: #f8fafc; font-size: .88rem; }
+    .guia-resumo code { padding: 3px 7px; border-radius: 6px; background: var(--dw-indigo-claro); color: var(--dw-indigo-esc); font-size: .82rem; white-space: nowrap; }
+
+    /* Exemplo: escreve | resultado */
+    .guia-exemplo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border: 1px solid var(--dw-linha); border-radius: 12px; overflow: hidden; }
+    .guia-exemplo + .guia-exemplo, .guia-dica + .guia-exemplo { margin-top: 14px; }
+    .guia-lado-rotulo { display: flex; justify-content: space-between; align-items: center; padding: 7px 12px; border-bottom: 1px solid var(--dw-linha); color: var(--dw-suave); font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .guia-escreve { background: #0f172a; border-right: 1px solid var(--dw-linha); }
+    .guia-escreve .guia-lado-rotulo { background: #1e293b; border-color: #334155; color: #94a3b8; }
+    .guia-escreve pre { margin: 0; padding: 14px 16px; overflow-x: auto; color: #e2e8f0; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .86rem; line-height: 1.6; white-space: pre-wrap; word-break: break-word; background: none; border: 0; }
+    .guia-copiar { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border: 1px solid #475569; border-radius: 6px; background: transparent; color: #cbd5e1; font: inherit; font-size: .7rem; letter-spacing: .04em; cursor: pointer; }
+    .guia-copiar:hover { background: #334155; color: #fff; }
+    .guia-copiar.ok { border-color: #22c55e; color: #86efac; }
+    .guia-resultado { background: #fff; }
+    .guia-resultado .guia-lado-rotulo { background: #f8fafc; }
+    .guia-dica { display: flex; gap: 10px; margin: 10px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--dw-ambar-claro); border: 1px solid #fde68a; color: #78350f; font-size: .87rem; line-height: 1.5; }
+    .guia-dica i { margin-top: 3px; color: #d97706; }
+    .guia-rodape { display: flex; gap: 10px; margin: 14px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--dw-indigo-claro); border: 1px solid var(--dw-indigo-borda); color: #312e81; font-size: .88rem; line-height: 1.5; }
+    .guia-rodape i { margin-top: 3px; color: var(--dw-indigo-500); }
+
+    /* Resultado com a aparência da página da aula */
+    .guia-res { padding: 6px 18px 14px; color: #172033; font-family: Arial, Helvetica, sans-serif; overflow-wrap: break-word; }
+    .guia-res h1 { font-size: 1.6rem; color: #2a34bc; margin: 18px 0 12px; line-height: 1.3; }
+    .guia-res h2 { font-size: 1.3rem; color: #4019be; margin: 18px 0 12px; line-height: 1.35; }
+    .guia-res h3 { font-size: 1.2rem; color: #454646; margin: 18px 0 12px; line-height: 1.35; }
+    .guia-res h4 { font-size: 1.05rem; color: #9fc2ad; margin: 18px 0 12px; line-height: 1.35; }
+    .guia-res p { margin: 10px 0; line-height: 1.4; font-size: 1.02rem; text-align: left; }
+    .guia-res ul, .guia-res ol { margin: 8px 0 12px; padding-left: 28px; }
+    .guia-res li { margin-bottom: 5px; line-height: 1.4; }
+    .guia-res a { color: #3157d5; text-underline-offset: 3px; }
+    .guia-res img { display: block; height: auto; margin: 14px auto; border: 1px solid rgba(148,163,184,.25); box-shadow: 0 8px 22px rgba(15,23,42,.09); }
+    .guia-res table { display: block; width: 100%; margin: 14px 0; overflow-x: auto; border-collapse: collapse; }
+    .guia-res th, .guia-res td { padding: 8px 12px; border: 1px solid #dbe2ea; }
+    .guia-res th { background: #f1f5f9; color: #1e293b; }
+    .guia-res tr:nth-child(even) td { background: #fafcff; }
+    .guia-res blockquote { margin: 14px 0; padding: 12px 16px; border: 1px solid #dbeafe; border-left: 4px solid #3b82f6; background: #f5f9ff; color: #475569; font-size: .95rem; line-height: 1.5; }
+    .guia-res blockquote p { margin: 0 0 6px; }
+    .guia-res blockquote p:last-child { margin-bottom: 0; }
+    .guia-res hr { margin: 18px 0; border: 0; border-top: 1px solid #cbd5e1; }
+    .guia-res code:not(pre code) { padding: .1em .35em; border-radius: 4px; background: #f1f5f9; color: #be185d; font-size: .9em; }
+    .guia-res .callout { margin: 12px 0; padding: 11px 14px; border-radius: 6px; border-left: 5px solid; font-size: .92rem; line-height: 1.4; }
+    .guia-res .callout p { margin: 0; }
+    .guia-res .callout-info { background: #ebf8ff; border-color: #3182ce; color: #2b6cb0; }
+    .guia-res .callout-success { background: #f0fff4; border-color: #38a169; color: #276749; }
+    .guia-res .callout-warning { background: #fffaf0; border-color: #dd6b20; color: #c05621; }
+    .guia-res .callout-danger { background: #fff5f5; border-color: #e53e3e; color: #c53030; }
+    .guia-res .footnote { margin-top: 14px; color: #64748b; font-size: .85rem; }
+    .guia-res .footnote hr { margin: 10px 0; }
+
+    @media (max-width: 960px) {
+        .guia-grade { grid-template-columns: minmax(0, 1fr); }
+        .guia-indice { position: static; }
+        .guia-indice ol { display: flex; flex-wrap: wrap; gap: 4px; }
+    }
+    @media (max-width: 720px) {
+        .guia-exemplo { grid-template-columns: 1fr; }
+        .guia-escreve { border-right: 0; }
+        .guia-cartao { padding: 18px 14px; }
+        .guia-hero h1 { font-size: 1.45rem; }
+        .guia-resumo { grid-template-columns: minmax(0, 1fr); }
+        .guia-resumo li { flex-wrap: wrap; }
+        .guia-resumo code { white-space: normal; overflow-wrap: anywhere; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="guia">
+    <header class="dw-hero guia-hero">
+        <div>
+            <h1><i class="fab fa-markdown" aria-hidden="true"></i> Guia de Markdown</h1>
+            <p>Os principais comandos para escrever aulas e tutoriais. À esquerda, o que você digita; à direita, como aparece para os alunos.</p>
+        </div>
+        <span class="selo"><i class="fas fa-chalkboard-user" aria-hidden="true"></i> Exclusivo para professores</span>
+    </header>
+
+    <div class="guia-grade">
+        <nav class="guia-indice" aria-label="Seções do guia">
+            <p>Neste guia</p>
+            <ol>
+                <li><a href="#resumo"><i class="fas fa-bolt" aria-hidden="true"></i> Resumo rápido</a></li>
+                {% for s in secoes %}
+                    <li><a href="#{{ s.id }}"><i class="fas {{ s.icone }}" aria-hidden="true"></i> {{ s.titulo }}</a></li>
+                {% endfor %}
+            </ol>
+        </nav>
+
+        <div>
+            <section class="guia-cartao" id="resumo">
+                <h2><i class="fas fa-bolt" aria-hidden="true"></i> Resumo rápido</h2>
+                <p class="guia-intro">Os comandos mais usados, para consulta rápida. Cada um é detalhado nas seções abaixo.</p>
+                <ul class="guia-resumo">
+                    {% for nome, sintaxe in resumo %}
+                        <li><span>{{ nome }}</span><code>{{ sintaxe }}</code></li>
+                    {% endfor %}
+                </ul>
+            </section>
+
+            {% for s in secoes %}
+                <section class="guia-cartao" id="{{ s.id }}">
+                    <h2><i class="fas {{ s.icone }}" aria-hidden="true"></i> {{ s.titulo }}</h2>
+                    <p class="guia-intro">{{ s.intro }}</p>
+                    {% for ex in s.exemplos %}
+                        <div class="guia-exemplo">
+                            <div class="guia-escreve">
+                                <div class="guia-lado-rotulo">
+                                    <span>Você escreve</span>
+                                    <button type="button" class="guia-copiar" aria-label="Copiar este exemplo"><i class="far fa-copy" aria-hidden="true"></i> Copiar</button>
+                                </div>
+                                <pre>{{ ex.codigo }}</pre>
+                            </div>
+                            <div class="guia-resultado">
+                                <div class="guia-lado-rotulo"><span>Resultado na aula</span></div>
+                                <div class="markdown-body guia-res">{{ ex.codigo|markdown }}</div>
+                            </div>
+                        </div>
+                        {% if ex.dica %}
+                            <p class="guia-dica"><i class="fas fa-lightbulb" aria-hidden="true"></i><span>{{ ex.dica }}</span></p>
+                        {% endif %}
+                    {% endfor %}
+                    {% if s.rodape %}
+                        <p class="guia-rodape"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i><span>{{ s.rodape }}</span></p>
+                    {% endif %}
+                </section>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (() => {
+        // Copiar o exemplo para a área de transferência
+        document.querySelectorAll('.guia-copiar').forEach((botao) => {
+            botao.addEventListener('click', async () => {
+                const texto = botao.closest('.guia-escreve').querySelector('pre').textContent;
+                try {
+                    await navigator.clipboard.writeText(texto);
+                } catch (e) {
+                    const area = document.createElement('textarea');
+                    area.value = texto; document.body.appendChild(area); area.select();
+                    document.execCommand('copy'); area.remove();
+                }
+                botao.classList.add('ok');
+                botao.innerHTML = '<i class="fas fa-check" aria-hidden="true"></i> Copiado';
+                setTimeout(() => {
+                    botao.classList.remove('ok');
+                    botao.innerHTML = '<i class="far fa-copy" aria-hidden="true"></i> Copiar';
+                }, 1800);
+            });
+        });
+
+        // Destaca no sumário a seção visível
+        const links = [...document.querySelectorAll('.guia-indice a')];
+        const mapa = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
+        const obs = new IntersectionObserver((entradas) => {
+            entradas.forEach((e) => {
+                if (!e.isIntersecting) return;
+                links.forEach((a) => a.classList.remove('atual'));
+                const a = mapa.get(e.target.id);
+                if (a) a.classList.add('atual');
+            });
+        }, { rootMargin: '-90px 0px -65% 0px' });
+        document.querySelectorAll('.guia-cartao').forEach((s) => obs.observe(s));
+    })();
+</script>
+{% endblock %}

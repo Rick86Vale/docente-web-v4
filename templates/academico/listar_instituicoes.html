@@ -34,7 +34,7 @@
 
     .inst-card h3 {
         margin: 0;
-        color: #2d3748;
+        color: #1e293b;
         font-size: 1.2rem;
     }
 
@@ -55,10 +55,10 @@
         flex: 1;
     }
 
-    .btn-edit { background: #edf2f7; color: #4a5568; }
+    .btn-edit { background: #edf2f7; color: #475569; }
     .btn-edit:hover { background: #e2e8f0; }
 
-    .btn-delete { background: #fff5f5; color: #e53e3e; }
+    .btn-delete { background: #fff5f5; color: #dc2626; }
     .btn-delete:hover { background: #fed7d7; }
 </style>
 {% endblock %}
@@ -69,14 +69,14 @@
         <h1>Minhas Instituições</h1>
         <a href="{% url 'criar_turma' %}" class="btn-save">+ Nova Turma</a>
     </div>
-    <p style="color: #718096; margin-top: -10px;">As instituições são cadastradas automaticamente quando você digita o nome no cadastro da turma.
+    <p style="color: #64748b; margin-top: -10px;">As instituições são cadastradas automaticamente quando você digita o nome no cadastro da turma.
        Aqui você pode corrigir o nome ou excluir; excluir uma instituição <strong>não apaga</strong> as turmas, que apenas ficam sem instituição.</p>
 
     <div class="cards-grid">
         {% for inst in instituicoes %}
             <div class="inst-card">
                 <h3>{{ inst.nome }}</h3>
-                <p style="color: #718096; font-size: .85rem; margin: 0 0 10px;">{{ inst.turmas.count }} turma{{ inst.turmas.count|pluralize }}</p>
+                <p style="color: #64748b; font-size: .85rem; margin: 0 0 10px;">{{ inst.turmas.count }} turma{{ inst.turmas.count|pluralize }}</p>
                 <div class="actions">
                     <a href="{% url 'editar_instituicao' inst.uuid %}" class="btn-action btn-edit">Editar</a>
                     <a href="{% url 'excluir_instituicao' inst.uuid %}" class="btn-action btn-delete" 
@@ -84,7 +84,7 @@
                 </div>
             </div>
         {% empty %}
-            <div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: #718096; background: #f7fafc; border-radius: 12px;">
+            <div style="grid-column: 1/-1; text-align: center; padding: 3rem; color: #64748b; background: #f7fafc; border-radius: 12px;">
                 <p>Nenhuma instituição ainda. Ela é criada ao informar o nome no cadastro de uma turma.</p>
                 <a href="{% url 'criar_turma' %}" class="btn-save" style="display:inline-block; margin-top:10px;">Criar uma turma</a>
             </div>

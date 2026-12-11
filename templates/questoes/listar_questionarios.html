@@ -10,25 +10,26 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <link rel="stylesheet" href="{% static 'css/buttons.css' %}">
+    <link rel="stylesheet" href="{% static 'css/tema.css' %}">
     <style>
         *, ::after, ::before { box-sizing: border-box; }
-        body { background-color: #f4f6f9; color: #333; font-family: Arial, sans-serif; margin: 0; padding-bottom: 50px; }
+        body { background-color: var(--dw-fundo); color: var(--dw-texto); font-family: var(--dw-fonte); margin: 0; padding-bottom: 50px; }
         .main-container { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
-        .card-box { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 20px; border: 1px solid #e0e0e0; }
+        .card-box { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 20px; border: 1px solid #e2e8f0; }
         .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
         .badge-turma { background-color: #e2e3e5; color: #383d41; font-size: 11px; padding: 2px 6px; border-radius: 4px; margin-right: 3px; display: inline-block; margin-top: 2px; }
         .disciplina-section { margin-bottom: 30px; }
-        .disciplina-title { font-size: 1.25rem; font-weight: bold; color: #2c3e50; border-bottom: 2px solid #0d6efd; padding-bottom: 8px; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
+        .disciplina-title { font-size: 1.25rem; font-weight: bold; color: #0f172a; border-bottom: 2px solid #4f46e5; padding-bottom: 8px; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
     </style>
 </head>
-<body>
+<body class="tema-bs">
 
     {% include 'partials/navbar.html' %}
 
     <div class="main-container">
         <div class="header-top">
             <h2>Meus Questionários</h2>
-            <a href="{% url 'criar_questionario' %}" class="btn btn-success">+ Novo Questionário</a>
+            <a href="{% url 'criar_questionario' %}" class="btn btn-primary">+ Novo Questionário</a>
         </div>
 
         {% if messages %}

@@ -12,12 +12,16 @@ from .models import (
     RespostaQuestao, QuestaoQuestionario, QuizCapitulo, 
     TentativaQuiz, RespostaQuestaoQuiz, ExcecaoAlunoQuestionario
 )
-from .forms import QuestaoForm, AlternativaFormSet
+from .forms import QuestaoForm, AlternativaFormSet, MINIMO_ALTERNATIVAS, rotulos_de_capitulos
+from .models import MAXIMO_ALTERNATIVAS
+from django.core.exceptions import ValidationError
+from django.db import transaction
 from academico.models import Aluno, Disciplina
 from django.utils import timezone
 
 import random
 import csv
+import re
 from django.http import HttpResponse
 from io import TextIOWrapper
 from django.db.models import Count
@@ -36,75 +40,196 @@ def eh_professor(user):
 @login_required
 @user_passes_test(eh_professor)
 def listar_questoes(request):
-    disciplinas = Disciplina.objects.filter(professor=request.user)
-    
-    param_disciplina = request.GET.get('disciplina', '')
-    param_tema = request.GET.get('tema', '')
-    param_subtema = request.GET.get('subtema', '')
-    param_tipo = request.GET.get('tipo', '')
+    from academico.models import Aula
+    disciplinas = Disciplina.objects.filter(professor=request.user).order_by('nome')
 
-    questoes = Questao.objects.filter(criador=request.user).order_by('-data_criacao')
+    param_disciplina = request.GET.get('disciplina', '').strip()
+    param_aula = request.GET.get('aula', '').strip()          # pk do capítulo, "sem" ou vazio
+    param_tema = request.GET.get('tema', '').strip()
+    param_subtema = request.GET.get('subtema', '').strip()
+    param_tipo = request.GET.get('tipo', '').strip()
+    param_codigo = request.GET.get('codigo', '').strip()[:20]   # identificador, ex.: ICE26-A1B2
+    if not param_disciplina.isdigit():
+        param_disciplina = ''
+    if param_aula != 'sem' and not param_aula.isdigit():
+        param_aula = ''
+
+    questoes = (Questao.objects.filter(criador=request.user)
+                .select_related('disciplina', 'aula', 'variacao_de')
+                .prefetch_related('alternativas')
+                .order_by('-data_criacao'))
 
     if param_disciplina:
         questoes = questoes.filter(disciplina_id=param_disciplina)
+    if param_aula == 'sem':
+        questoes = questoes.filter(aula__isnull=True)
+    elif param_aula:
+        questoes = questoes.filter(aula_id=param_aula)
     if param_tema:
         questoes = questoes.filter(tema__icontains=param_tema)
     if param_subtema:
         questoes = questoes.filter(subtema__icontains=param_subtema)
     if param_tipo:
         questoes = questoes.filter(tipo=param_tipo)
+    if param_codigo:
+        questoes = questoes.filter(identificador__icontains=param_codigo)
+
+    # Capítulos de todas as disciplinas do professor, numerados como no site
+    aulas = list(Aula.objects.filter(disciplina__in=disciplinas).order_by('disciplina__nome', 'disciplina_id', 'ordem'))
+    rotulos = rotulos_de_capitulos(aulas)
+    capitulos = [{'pk': a.pk, 'disciplina_id': a.disciplina_id, 'rotulo': rotulos[a.pk]} for a in aulas]
+
+    questoes = list(questoes)
+    for q in questoes:
+        q.capitulo_rotulo = rotulos.get(q.aula_id) if q.aula_id else None
+
+    # "Nova questão" já ligada ao capítulo filtrado; e voltar à lista filtrada depois de salvar
+    aula_filtrada = next((a for a in aulas if str(a.pk) == param_aula), None)
+    url_atual = request.get_full_path()
 
     return render(request, 'questoes/listar_questoes.html', {
         'questoes': questoes,
+        'total': len(questoes),
         'disciplinas': disciplinas,
+        'capitulos': capitulos,
+        'aula_filtrada': aula_filtrada,
+        'url_atual': url_atual,
         'param_disciplina': param_disciplina,
+        'param_aula': param_aula,
         'param_tema': param_tema,
         'param_subtema': param_subtema,
         'param_tipo': param_tipo,
+        'param_codigo': param_codigo,
+        'filtrando': any([param_disciplina, param_aula, param_tema, param_subtema, param_tipo, param_codigo]),
     })
 
 # 1.2 Criar questões
+def _aula_de_origem(request):
+    """Aula de onde o professor veio (?aula=<uuid> ou campo oculto no POST), se for dele."""
+    valor = (request.POST.get('origem_aula') or request.GET.get('aula') or '').strip()
+    if not valor:
+        return None
+    from academico.models import Aula
+    try:
+        return Aula.objects.select_related('disciplina').filter(
+            uuid=valor, disciplina__professor=request.user).first()
+    except (ValueError, ValidationError):
+        return None
+
+
+def _voltar_para_lista(request):
+    """URL de retorno (?next= ou campo oculto) se for desta mesma aplicação; senão a lista."""
+    destino = request.POST.get('next') or request.GET.get('next') or ''
+    if destino and url_has_allowed_host_and_scheme(destino, allowed_hosts={request.get_host()},
+                                                   require_https=request.is_secure()):
+        return destino
+    return reverse('listar_questoes')
+
+
+def _formset_alternativas(request, instance, tipo):
+    """Formset de alternativas já sabendo o tipo da questão (para validar o mínimo)."""
+    if request.method == 'POST':
+        formset = AlternativaFormSet(request.POST, request.FILES, instance=instance)
+    else:
+        formset = AlternativaFormSet(instance=instance)
+    formset.tipo = tipo
+    return formset
+
+
 @login_required
 @user_passes_test(eh_professor)
 def criar_questao(request):
+    aula_origem = _aula_de_origem(request)
+
     if request.method == 'POST':
         form = QuestaoForm(request.POST, request.FILES, user=request.user)
-        if form.is_valid():
-            questao = form.save(commit=False)
-            questao.criador = request.user
-            questao.save()
-            
-            formset = AlternativaFormSet(request.POST, request.FILES, instance=questao)
-            if formset.is_valid():
+        formset = _formset_alternativas(request, Questao(), request.POST.get('tipo'))
+        if form.is_valid() and formset.is_valid():
+            with transaction.atomic():
+                questao = form.save(commit=False)
+                questao.criador = request.user
+                questao.save()
+                formset.instance = questao
                 formset.save()
-                
-            messages.success(request, "Questão criada com sucesso!")
-            return redirect('listar_questoes')
+            messages.success(request, f"Questão {questao.identificador} criada com sucesso!")
+            if aula_origem:
+                return redirect('visualizar_aula', aula_origem.uuid)
+            return redirect(_voltar_para_lista(request))
     else:
-        form = QuestaoForm(user=request.user)
-        formset = AlternativaFormSet()
-        
-    return render(request, 'questoes/form_questao.html', {'form': form, 'formset': formset})
+        inicial = {}
+        if aula_origem:
+            inicial = {'disciplina': aula_origem.disciplina_id, 'aula': aula_origem.pk, 'tema': aula_origem.titulo}
+        form = QuestaoForm(user=request.user, initial=inicial)
+        formset = _formset_alternativas(request, Questao(), None)
+
+    return render(request, 'questoes/form_questao.html', {
+        'form': form, 'formset': formset, 'aula_origem': aula_origem,
+        'minimo_alternativas': MINIMO_ALTERNATIVAS, 'maximo_alternativas': MAXIMO_ALTERNATIVAS, 'voltar': _voltar_para_lista(request),
+    })
 
 # 1.3 Editar questões
 @login_required
 @user_passes_test(eh_professor)
 def editar_questao(request, pk):
     questao = get_object_or_404(Questao, pk=pk, criador=request.user)
-    
+    aula_origem = _aula_de_origem(request)
+
     if request.method == 'POST':
         form = QuestaoForm(request.POST, request.FILES, instance=questao, user=request.user)
-        formset = AlternativaFormSet(request.POST, request.FILES, instance=questao)
+        formset = _formset_alternativas(request, questao, request.POST.get('tipo'))
         if form.is_valid() and formset.is_valid():
-            form.save()
-            formset.save()
+            with transaction.atomic():
+                form.save()
+                formset.save()
             messages.success(request, "Questão atualizada com sucesso!")
-            return redirect('listar_questoes')
+            if aula_origem:
+                return redirect('visualizar_aula', aula_origem.uuid)
+            return redirect(_voltar_para_lista(request))
     else:
         form = QuestaoForm(instance=questao, user=request.user)
-        formset = AlternativaFormSet(instance=questao)
-        
-    return render(request, 'questoes/form_questao.html', {'form': form, 'formset': formset, 'questao': questao})
+        formset = _formset_alternativas(request, questao, questao.tipo)
+
+    return render(request, 'questoes/form_questao.html', {
+        'form': form, 'formset': formset, 'questao': questao, 'aula_origem': aula_origem,
+        'minimo_alternativas': MINIMO_ALTERNATIVAS, 'maximo_alternativas': MAXIMO_ALTERNATIVAS, 'voltar': _voltar_para_lista(request),
+    })
+
+# 1.3b Gerar variação (cópia independente para ajustar)
+def copiar_questao(original, criador):
+    """Cria uma questão nova com os mesmos dados e cópias das alternativas.
+
+    A original não é alterada. A cópia recebe identificador próprio e aponta para a
+    original em `variacao_de`. Os arquivos de imagem são reaproveitados (mesmo arquivo).
+    """
+    with transaction.atomic():
+        nova = Questao.objects.create(
+            disciplina=original.disciplina, aula=original.aula, tema=original.tema,
+            subtema=original.subtema, tipo=original.tipo, banca=original.banca,
+            autoral=original.autoral, enunciado=original.enunciado, imagem=original.imagem,
+            gabarito=original.gabarito, criador=criador, variacao_de=original,
+        )
+        Alternativa.objects.bulk_create([
+            Alternativa(questao=nova, texto=alt.texto, imagem=alt.imagem, correta=alt.correta)
+            for alt in original.alternativas.order_by('pk')
+        ])
+    return nova
+
+
+@login_required
+@user_passes_test(eh_professor)
+def gerar_variacao_questao(request, pk):
+    original = get_object_or_404(Questao, pk=pk, criador=request.user)
+    if request.method != 'POST':
+        return redirect('editar_questao', original.uuid)
+    nova = copiar_questao(original, request.user)
+    messages.success(request, f"Variação {nova.identificador} criada a partir de {original.identificador}. "
+                              "Ajuste o que for diferente e salve.")
+    destino = reverse('editar_questao', args=[nova.uuid])
+    voltar = request.POST.get('next', '')
+    if voltar and url_has_allowed_host_and_scheme(voltar, allowed_hosts={request.get_host()},
+                                                  require_https=request.is_secure()):
+        destino += '?' + urlencode({'next': voltar})
+    return redirect(destino)
 
 # 1.4 Excluir questões
 @login_required
@@ -138,25 +263,25 @@ def excluir_questao(request, pk):
 @login_required
 @user_passes_test(eh_professor)
 def exportar_questoes_csv(request):
-    questoes = Questao.objects.filter(criador=request.user).prefetch_related('alternativas')
+    questoes = Questao.objects.filter(criador=request.user).select_related('aula').prefetch_related('alternativas')
     
     response = HttpResponse(content_type='text/csv; charset=utf-8-sig')
     response['Content-Disposition'] = 'attachment; filename="minhas_questoes.csv"'
     
     writer = csv.writer(response, delimiter=';')
     writer.writerow([
-        'enunciado', 'tipo', 'banca', 'autoral', 'tema', 'subtema', 'gabarito',
+        'enunciado', 'tipo', 'banca', 'autoral', 'tema', 'subtema', 'gabarito', 'capitulo',
         'alt1', 'correta1', 'alt2', 'correta2', 'alt3', 'correta3', 'alt4', 'correta4', 'alt5', 'correta5'
     ])
     
     for q in questoes:
         alternativas = list(q.alternativas.all())
         row = [
-            q.enunciado, q.tipo, q.banca or '', q.autoral, q.tema or '', 
-            q.subtema or '', q.gabarito or ''
+            q.enunciado, q.tipo, q.banca or '', q.autoral, q.tema or '',
+            q.subtema or '', q.gabarito or '', q.aula.titulo if q.aula else ''
         ]
         
-        for i in range(5):
+        for i in range(MAXIMO_ALTERNATIVAS):
             if i < len(alternativas):
                 row.append(alternativas[i].texto)
                 row.append(str(alternativas[i].correta).lower())
@@ -167,6 +292,29 @@ def exportar_questoes_csv(request):
         writer.writerow(row)
         
     return response
+
+def _localizador_de_capitulos(disciplina):
+    """Função que acha a aula da disciplina pelo título (sem diferenciar maiúsculas/espaços)
+    ou pelo número do capítulo ("3", "Cap. 3", "Aula 03"; 0 ou "Apresentação" = primeira aula)."""
+    import re
+    from .caderno import normalizar
+    aulas = list(disciplina.aulas.order_by('ordem'))
+    por_titulo = {normalizar(a.titulo): a for a in aulas}
+
+    def localizar(texto):
+        chave = normalizar(texto)
+        if not chave:
+            return None
+        if chave in por_titulo:
+            return por_titulo[chave]
+        if chave in ('apresentação', 'apresentacao') and aulas:
+            return aulas[0]
+        m = re.fullmatch(r'(?:cap(?:ítulo|itulo)?\.?|aula)?\s*(\d+)', chave)
+        if m and int(m.group(1)) < len(aulas):
+            return aulas[int(m.group(1))]
+        return None
+    return localizar
+
 
 # 1.6 Importar questões a partir de arquivo CSV
 @login_required
@@ -209,51 +357,81 @@ def importar_questoes_csv(request):
             
             importadas = 0
             erros_linha = []
-            
+            sem_capitulo = []
+            localizar_capitulo = _localizador_de_capitulos(disciplina)
+
             for index, row in enumerate(reader, start=2):
                 try:
-                    row = {k.lstrip('\ufeff').strip(): v for k, v in row.items() if k}
+                    row = {k.lstrip('\ufeff').strip(): (v or '') for k, v in row.items() if k}
 
                     enunciado = row.get('enunciado')
                     if not enunciado or not str(enunciado).strip():
                         erros_linha.append(f"Linha {index}: Enunciado em branco.")
                         continue
 
-                    tipo = row.get('tipo', 'MULTIPLA_ESCOLHA').upper().strip()
+                    tipo = (row.get('tipo') or 'MULTIPLA_ESCOLHA').upper().strip()
+                    if tipo not in ('MULTIPLA_ESCOLHA', 'CERTO_ERRADO', 'DISSERTATIVA'):
+                        tipo = 'MULTIPLA_ESCOLHA'
                     banca = row.get('banca', '').strip()
-                    autoral_str = str(row.get('autoral', 'False')).strip().lower()
-                    autoral = autoral_str in ['true', '1', 'sim', 's', 'yes']
+                    autoral = str(row.get('autoral', 'False')).strip().lower() in ['true', '1', 'sim', 's', 'yes']
                     tema = row.get('tema', '').strip()
                     subtema = row.get('subtema', '').strip()
                     gabarito = row.get('gabarito', '').strip()
 
-                    questao = Questao.objects.create(
-                        disciplina=disciplina,
-                        tipo=tipo if tipo in ['MULTIPLA_ESCOLHA', 'CERTO_ERRADO', 'DISSERTATIVA'] else 'MULTIPLA_ESCOLHA',
-                        enunciado=enunciado.strip(),
-                        banca=banca if banca else None,
-                        autoral=autoral,
-                        tema=tema if tema else None,
-                        subtema=subtema if subtema else None,
-                        gabarito=gabarito if gabarito else None,
-                        criador=request.user
-                    )
+                    # Capítulo: coluna "capitulo" (título da aula ou número) ou, sem ela, o tema
+                    texto_capitulo = row.get('capitulo', '').strip()
+                    aula = localizar_capitulo(texto_capitulo) or localizar_capitulo(tema)
+                    if texto_capitulo and not aula:
+                        sem_capitulo.append(index)
 
-                    for i in range(1, 6):
-                        alt_texto = row.get(f'alt{i}')
-                        if alt_texto and str(alt_texto).strip():
-                            correta_val = str(row.get(f'correta{i}', '')).strip().lower()
-                            is_correta = correta_val in ['1', 'true', 'sim', 's', 'yes']
-                            
-                            Alternativa.objects.create(
-                                questao=questao,
-                                texto=alt_texto.strip(),
-                                correta=is_correta
-                            )
+                    excedentes = [k for k, v in row.items()
+                                  if re.fullmatch(r'alt(\d+)', k) and int(k[3:]) > MAXIMO_ALTERNATIVAS and v.strip()]
+                    if excedentes:
+                        erros_linha.append(f"Linha {index}: no máximo {MAXIMO_ALTERNATIVAS} alternativas "
+                                           f"(coluna {sorted(excedentes, key=lambda k: int(k[3:]))[0]} preenchida).")
+                        continue
 
+                    alternativas = []
+                    for i in range(1, MAXIMO_ALTERNATIVAS + 1):
+                        alt_texto = (row.get(f'alt{i}') or '').strip()
+                        if alt_texto:
+                            correta = str(row.get(f'correta{i}', '')).strip().lower() in ['1', 'true', 'sim', 's', 'yes']
+                            alternativas.append((alt_texto, correta))
+
+                    # Mesmas regras do formulário para questões objetivas
+                    if tipo != 'DISSERTATIVA':
+                        minimo = MINIMO_ALTERNATIVAS.get(tipo, 2)
+                        corretas = sum(1 for _, c in alternativas if c)
+                        if len(alternativas) < minimo:
+                            erros_linha.append(f"Linha {index}: precisa de pelo menos {minimo} alternativas.")
+                            continue
+                        if corretas != 1:
+                            erros_linha.append(f"Linha {index}: marque exatamente uma alternativa correta (encontradas: {corretas}).")
+                            continue
+
+                    with transaction.atomic():
+                        questao = Questao.objects.create(
+                            disciplina=disciplina, aula=aula, tipo=tipo,
+                            enunciado=enunciado.strip(),
+                            banca=None if autoral or not banca else banca,
+                            autoral=autoral or not banca,   # sem banca informada, conta como autoral
+                            tema=tema or (aula.titulo if aula else None),
+                            subtema=subtema or None,
+                            gabarito=gabarito or None,
+                            criador=request.user,
+                        )
+                        Alternativa.objects.bulk_create([
+                            Alternativa(questao=questao, texto=texto, correta=correta)
+                            for texto, correta in alternativas
+                        ])
                     importadas += 1
                 except Exception as ex:
                     erros_linha.append(f"Linha {index}: Erro ({str(ex)})")
+
+            if sem_capitulo:
+                linhas = ", ".join(str(n) for n in sem_capitulo[:8]) + ("…" if len(sem_capitulo) > 8 else "")
+                messages.warning(request, f"{len(sem_capitulo)} questão(ões) importada(s) sem capítulo: o capítulo "
+                                          f"informado não existe em {disciplina.nome} (linhas {linhas}).")
 
             if importadas > 0:
                 messages.success(request, f"Importação concluída com sucesso! {importadas} questão(ões) cadastrada(s).")

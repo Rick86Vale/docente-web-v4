@@ -5,9 +5,9 @@
 {% block content %}
 <div style="max-width: 600px; margin: 40px auto; padding: 30px; background: #ffffff; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #e1e4e8;">
     
-    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 25px; border-bottom: 2px solid #007bff; padding-bottom: 15px;">
-        <h1 style="margin: 0; font-size: 1.5rem; color: #061c78;">
-            <i class="fas fa-file-import" style="color: #16ac75; margin-right: 8px;"></i> Importar Disciplina
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 25px; border-bottom: 2px solid #4338ca; padding-bottom: 15px;">
+        <h1 style="margin: 0; font-size: 1.5rem; color: #0f172a;">
+            <i class="fas fa-file-import" style="color: #4f46e5; margin-right: 8px;"></i> Importar Disciplina
         </h1>
         <a href="{% url 'listar_disciplinas' %}" class="btn btn-sm btn-outline-secondary" title="Voltar">
             <i class="fas fa-arrow-left"></i> Voltar
@@ -20,19 +20,19 @@
 
         <!-- Seleção do Arquivo (JSON ou ZIP) -->
         <div style="margin-bottom: 20px;">
-            <label style="display: block; font-weight: bold; color: #333; margin-bottom: 8px;">
+            <label style="display: block; font-weight: bold; color: #334155; margin-bottom: 8px;">
                 Arquivo de Backup (JSON ou Pacote ZIP):
             </label>
-            <input type="file" name="arquivo_json" accept=".json,.zip" required class="form-control" style="padding: 8px; border: 1px solid #cbd5e0; border-radius: 6px; width: 100%; box-sizing: border-box; background: #fdfdfd;">
-            <small style="color: #666; display: block; margin-top: 5px;">Use o pacote <strong>.zip</strong> baixado em “Exportar Disciplina” (traz aulas, imagens, vídeos, PDFs e links) ou um arquivo <strong>.json</strong> exportado pelo sistema. A disciplina é criada como uma nova cópia, em seu nome.</small>
+            <input type="file" name="arquivo_json" accept=".json,.zip" required class="form-control" style="padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; width: 100%; box-sizing: border-box; background: #fdfdfd;">
+            <small style="color: #64748b; display: block; margin-top: 5px;">Use o pacote <strong>.zip</strong> baixado em “Exportar Disciplina” (traz aulas, imagens, vídeos, PDFs e links) ou um arquivo <strong>.json</strong> exportado pelo sistema. A disciplina é criada como uma nova cópia, em seu nome.</small>
         </div>
 
         <!-- Atribuir à Área de Conhecimento -->
         <div style="margin-bottom: 25px;">
-            <label style="display: block; font-weight: bold; color: #333; margin-bottom: 8px;">
+            <label style="display: block; font-weight: bold; color: #334155; margin-bottom: 8px;">
                 Atribuir à Área de Conhecimento (Opcional):
             </label>
-            <select name="area_conhecimento" class="form-control" style="padding: 10px; border: 1px solid #cbd5e0; border-radius: 6px; width: 100%; box-sizing: border-box; background: #fff;">
+            <select name="area_conhecimento" class="form-control" style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; width: 100%; box-sizing: border-box; background: #fff;">
                 <option value="">-- Manter padrão do arquivo ou sem área --</option>
                 {% for area in areas %}
                     <option value="{{ area.pk }}">{{ area.nome }}</option>
@@ -41,7 +41,7 @@
         </div>
 
         <!-- Botões de Ação -->
-        <div style="display: flex; gap: 10px; justify-content: flex-end; border-top: 1px solid #eee; padding-top: 20px;">
+        <div style="display: flex; gap: 10px; justify-content: flex-end; border-top: 1px solid #e2e8f0; padding-top: 20px;">
             <a href="{% url 'listar_disciplinas' %}" class="btn btn-secondary">Cancelar</a>
             <button type="submit" class="btn btn-success">
                 <i class="fas fa-upload"></i> Processar Importação

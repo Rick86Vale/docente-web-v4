@@ -10,7 +10,7 @@
         border-radius: 12px;
         overflow: hidden;
         box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-        border: 1px solid #eee;
+        border: 1px solid #e2e8f0;
         margin-bottom: 20px; /* Espaçamento entre os itens */
         transition: transform 0.2s;
     }
@@ -37,11 +37,11 @@
 <div class="container" style="max-width: 900px; margin: 40px auto; padding: 0 20px;">
     
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px;">
-        <h1 style="color: #2c3e50; font-weight: 700;">Tutoriais e Dicas</h1>
+        <h1 style="color: #0f172a; font-weight: 700;">Tutoriais e Dicas</h1>
         
         <!-- Liberado para Administradores e Professores -->
         {% if user.is_staff or user.tipo_usuario == 'PROFESSOR' %}
-            <a href="{% url 'criar_tutorial' %}" class="btn btn-success">+ Novo Tutorial</a>
+            <a href="{% url 'criar_tutorial' %}" class="btn btn-primary">+ Novo Tutorial</a>
         {% endif %}
     </div>
 
@@ -55,16 +55,16 @@
                 {% elif tut.imagem_url %}
                     <img src="{{ tut.imagem_url }}" alt="{{ tut.titulo }}">
                 {% else %}
-                    <div style="height: 100%; min-height: 150px; display:flex; align-items:center; justify-content:center; color:#ccc;">Sem imagem</div>
+                    <div style="height: 100%; min-height: 150px; display:flex; align-items:center; justify-content:center; color:#cbd5e1;">Sem imagem</div>
                 {% endif %}
             </div>
 
             <div class="content-area">
-                <span style="font-size: 0.75em; text-transform: uppercase; color: #3498db; font-weight: 800;">
+                <span style="font-size: 0.75em; text-transform: uppercase; color: #4338ca; font-weight: 800;">
                     Tutorial
                 </span>
-                <h3 style="margin: 8px 0; color: #2c3e50; font-size: 1.3em;">{{ tut.titulo }}</h3>
-                <p style="font-size: 0.95em; color: #666; margin-bottom: 15px;">
+                <h3 style="margin: 8px 0; color: #0f172a; font-size: 1.3em;">{{ tut.titulo }}</h3>
+                <p style="font-size: 0.95em; color: #64748b; margin-bottom: 15px;">
                     {{ tut.descricao|default:"Sem descrição curta." }}
                 </p>
                                 

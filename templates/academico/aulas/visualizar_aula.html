@@ -4,8 +4,14 @@
 {% load static %}
 {% load markdown_extras %}
 
+{# A página da aula mantém o visual próprio (sem static/css/tema.css) #}
+{% block tema_css %}{% endblock %}
+
 {% block extra_css %}
         <link rel="stylesheet" href="{% static 'css/codigo.css' %}">
+        <link rel="stylesheet" href="{% static 'css/imagens-aula.css' %}">
+        {# Botões no mesmo padrão do restante do sistema (a página não usa o tema completo) #}
+        <link rel="stylesheet" href="{% static 'css/botoes.css' %}">
         <style>
             /* ==========================================================================
             SEÇÃO CSS 0: CONTROLE DE LAYOUT RESPONSIVO (FLEXBOX ORDER)
@@ -59,7 +65,7 @@
             SEÇÃO CSS 1: ESTILIZAÇÃO GERAL DE IMAGENS E MARKDOWN
             ========================================================================== */
             .markdown-body img {
-                max-width: 100% !important;
+                /* largura máxima (70%) e tamanhos .pequena/.media/.grande: static/css/imagens-aula.css */
                 height: auto !important;
                 display: block;
                 margin: 20px auto;
@@ -491,6 +497,11 @@
                 transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
             }
 
+            .painel-rotulo {
+                display: inline-flex; align-items: center; gap: 6px; min-width: 130px;
+                color: #64748b; font-size: .74rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+            }
+
             .main-conteudo .btn:hover:not(:disabled) {
                 transform: translateY(-1px);
                 box-shadow: 0 4px 12px rgba(15, 23, 42, .12);
@@ -594,7 +605,6 @@
 
             .markdown-body img {
                 display: block;
-                max-width: 100% !important;
                 height: auto !important;
                 margin: 1.5rem auto;
                 border: 1px solid rgba(148, 163, 184, .25);
@@ -1124,14 +1134,14 @@
     
         <h2 style="margin: 0; color: #061c78; font-size: 1.8rem;">{{ disciplina.nome }}</h2>
 
-        <div class="actions" style="margin-bottom: 20px; padding: 15px; background: #e9ecef; border-radius: 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <div class="actions" style="margin-bottom: 20px; padding: 12px 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
             <label><strong>Modo de Impressão:</strong></label>
             <select id="printMode" onchange="applyPrintMode(this.value)">
                 <option value="normal">Normal</option>
                 <option value="columns">Duas Colunas</option>
                 <option value="accessibility">Acessibilidade (Fonte 24)</option>
             </select>
-            <button onclick="executarImpressao()" class="btn btn-secondary">Imprimir Aula</button>
+            <button type="button" onclick="executarImpressao()" class="btn btn-secondary btn-sm"><i class="fas fa-print" aria-hidden="true"></i> Imprimir aula</button>
         </div>
 
         {% if e_autor %}
@@ -1142,16 +1152,26 @@
             {% endif %}
             
             <!-- PAINEL DO PROFESSOR (Recursos, Slides, Quiz e Publicação ficam na página da disciplina) -->
-            <div class="no-print painel-autor" style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 25px; padding: 15px; background: #f8f9fa; border: 1px solid #e1e8ed;">
+            <div class="no-print painel-autor" style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 25px; padding: 14px 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;">
                 
                 <!-- Área 1: Gestão e Edição da Aula -->
                 <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-                    <span style="font-size: 0.8rem; font-weight: bold; color: #4a5568; min-width: 130px;"><i class="fas fa-edit me-1"></i> GESTÃO DA AULA:</span>
-                    <a href="{% url 'detalhes_disciplina' disciplina.uuid %}" class="btn btn-sm btn-outline-secondary">
-                        <i class="fas fa-arrow-left"></i> Voltar à Disciplina
+                    <span class="painel-rotulo"><i class="fas fa-pen-to-square" aria-hidden="true"></i> Gestão da aula</span>
+                    <a href="{% url 'detalhes_disciplina' disciplina.uuid %}" class="btn btn-sm btn-secondary">
+                        <i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar à disciplina
                     </a>
-                    <a href="{% url 'criar_aula' disciplina.uuid %}" class="btn btn-sm btn-primary">➕ Nova Aula</a>
-                    <a href="{% url 'editar_aula' aula.uuid %}" class="btn btn-sm btn-primary">✏️ Editar Aula</a>
+                    <a href="{% url 'editar_aula' aula.uuid %}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-pen" aria-hidden="true"></i> Editar aula
+                    </a>
+                    <a href="{% url 'criar_aula' disciplina.uuid %}" class="btn btn-sm btn-secondary">
+                        <i class="fas fa-plus" aria-hidden="true"></i> Nova aula
+                    </a>
+                    {% if aula.disciplina.professor_id == request.user.id %}
+                        <a href="{% url 'criar_questao' %}?aula={{ aula.uuid }}" class="btn btn-sm btn-secondary"
+                           title="Cria uma questão já ligada a este capítulo e à disciplina">
+                            <i class="fas fa-circle-question" aria-hidden="true"></i> Nova questão deste capítulo
+                        </a>
+                    {% endif %}
                 </div>
 
             </div>
@@ -1175,10 +1195,8 @@
 
         {% if e_autor %}
         <!-- BOTÃO DE MARCAR CONCLUSÃO DA EDIÇÃO NA PARTE INFERIOR DO CONTEÚDO -->
-        <div class="no-print" style="margin-top: 25px; padding: 15px; background: #f8f9fa; border: 1px solid #e1e8ed; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-            <span style="font-size: 0.9rem; font-weight: bold; color: #4a5568;">
-                <i class="fas fa-check-circle me-1"></i> Status da Edição:
-            </span>
+        <div class="no-print" style="margin-top: 25px; padding: 14px 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+            <span class="painel-rotulo"><i class="fas fa-circle-check" aria-hidden="true"></i> Status da edição</span>
             <a href="{% url 'alternar_conclusao_edicao_aula' aula.uuid %}" 
                class="btn btn-sm {% if aula.edicao_concluida %}btn-success{% else %}btn-outline-secondary{% endif %}" 
                title="Alternar status de conclusão da edição">

@@ -7,16 +7,16 @@
             <i class="fas fa-arrow-left"></i> Voltar
         </a>
         <h1 style="margin-top: 15px;">Reordenar: {{ disciplina.nome }}</h1>
-        <p style="color: #666;">Arraste e solte os cards para alterar a ordem das aulas.</p>
+        <p style="color: #64748b;">Arraste e solte os cards para alterar a ordem das aulas.</p>
     </div>
 
     <div id="lista-reordenar" style="display: flex; flex-direction: column; gap: 10px;">
         {% for aula in aulas %}
         <div class="aula-card" data-id="{{ aula.pk }}" 
-             style="padding: 20px; border: 1px solid #ddd; background: #fff; border-radius: 8px; 
+             style="padding: 20px; border: 1px solid #e2e8f0; background: #fff; border-radius: 8px; 
                     display: flex; align-items: center; cursor: grab; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-            <i class="fas fa-grip-vertical" style="margin-right: 15px; color: #ccc;"></i>
-            <span style="font-weight: bold; margin-right: 15px; color: #007bff;" class="num-cap">{% if forloop.first %}<i class="fas fa-flag" title="Apresentação (sem número)" aria-label="Apresentação"></i>{% else %}{{ forloop.counter0 }}{% endif %}</span>
+            <i class="fas fa-grip-vertical" style="margin-right: 15px; color: #cbd5e1;"></i>
+            <span style="font-weight: bold; margin-right: 15px; color: #4338ca;" class="num-cap">{% if forloop.first %}<i class="fas fa-flag" title="Apresentação (sem número)" aria-label="Apresentação"></i>{% else %}{{ forloop.counter0 }}{% endif %}</span>
             <span>{{ aula.titulo }}</span>
         </div>
         {% endfor %}
@@ -85,6 +85,6 @@ function salvarNovaOrdem() {
 </script>
 
 <style>
-    .sortable-ghost { opacity: 0.5; background: #eef; border: 2px dashed #007bff; }
+    .sortable-ghost { opacity: 0.5; background: #eef; border: 2px dashed #4338ca; }
 </style>
 {% endblock %}

@@ -15,141 +15,91 @@
     <!-- Estilos globais -->
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <link rel="stylesheet" href="{% static 'css/buttons.css' %}">
+    <link rel="stylesheet" href="{% static 'css/tema.css' %}">
 
     <style>
-        body {
-            background-color: #f8f9fa;
-            color: #212529;
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            padding-bottom: 60px;
-        }
+        body { background: var(--dw-fundo); color: var(--dw-tinta); font-family: var(--dw-fonte); padding-bottom: 60px; }
+        .main-container { max-width: 1100px; margin: 32px auto; padding: 0 16px; }
+        .page-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-bottom: 22px; }
+        .page-title { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--dw-tinta); font-size: 1.7rem; font-weight: 800; }
 
-        .main-container {
-            max-width: 1100px;
-            margin: 40px auto;
-            padding: 0 15px;
-        }
+        /* Filtros */
+        .filter-card { margin-bottom: 20px; padding: 18px 20px; background: #fff; border: 1px solid var(--dw-linha); border-radius: 14px; box-shadow: var(--dw-sombra); }
+        .filter-card .form-label { margin-bottom: 5px; color: #475569; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+        .campo-codigo { font-family: ui-monospace, "SF Mono", Menlo, monospace; text-transform: uppercase; }
+        .campo-codigo::placeholder { text-transform: none; font-family: var(--dw-fonte); }
+        .filtro-ativo { border-color: var(--dw-indigo-500) !important; background-color: var(--dw-indigo-claro) !important; }
 
-        .page-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 25px;
-            flex-wrap: wrap;
-            gap: 15px;
-        }
+        /* Resumo do resultado */
+        .resultado { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; padding: 12px 16px; border-radius: 12px; background: var(--dw-indigo-claro); border: 1px solid var(--dw-indigo-borda); color: #312e81; }
+        .resultado strong { font-size: 1.15rem; color: var(--dw-indigo); }
 
-        .page-title {
-            font-weight: 700;
-            color: #2b3035;
-            font-size: 1.8rem;
-            margin: 0;
-        }
+        /* Cartão da questão */
+        .question-card { margin-bottom: 20px; background: #fff; border: 1px solid var(--dw-linha); border-radius: 16px; box-shadow: var(--dw-sombra); overflow: hidden; }
+        .q-cab { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 18px; background: #f8fafc; border-bottom: 1px solid var(--dw-linha); }
+        .q-num { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 999px; background: #e2e8f0; color: #334155; font-weight: 800; font-size: .85rem; }
+        .q-id { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .8rem; font-weight: 700; color: #475569; }
+        .q-id-busca { padding: 1px 6px; border-radius: 6px; background: #fef9c3; color: #713f12; }
+        .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--dw-linha); background: #fff; color: #475569; font-size: .76rem; font-weight: 600; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+        .chip.tipo { background: var(--dw-indigo-claro); border-color: var(--dw-indigo-borda); color: var(--dw-indigo-esc); }
+        .chip.cap { background: #f0fdfa; border-color: #99f6e4; color: #0f766e; text-decoration: none; }
+        .chip.cap:hover { background: #ccfbf1; color: #115e59; }
+        .chip.sem-cap { border-style: dashed; color: #94a3b8; }
+        .chip.autoral { background: #f5f3ff; border-color: #ddd6fe; color: #6d28d9; }
+        .chip.variacao { background: #f5f3ff; border-color: #ddd6fe; color: #6d28d9; border-style: dashed; }
+        .chip.banca { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+        .q-corpo { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; }
+        .q-rotulo { display: block; margin-bottom: 6px; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
 
-        /* Card de Filtros */
-        .filter-card {
-            background: #ffffff;
-            border-radius: 10px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-            margin-bottom: 25px;
-            border: 1px solid #eef0f2;
-            padding: 20px;
-        }
+        /* Enunciado (índigo, como no formulário) */
+        .q-enunciado { padding: 12px 16px; border-radius: 12px; background: #f5f7ff; border: 1px solid var(--dw-indigo-borda); border-left: 4px solid var(--dw-indigo); }
+        .q-enunciado .q-rotulo { color: var(--dw-indigo); }
+        .question-text { margin: 0; color: #1e293b; font-size: 1.02rem; line-height: 1.6; white-space: pre-line; }
+        .q-temas { margin-top: 8px; color: #64748b; font-size: .82rem; }
 
-        /* Card de Questão Individual - Destacado do restante do site */
-        .question-card {
-            background-color: #ffffff;
-            border: 1px solid #d0d7de;
-            border-left: 5px solid #0d6efd; /* Tarja lateral de destaque em azul principal */
-            border-radius: 10px;
-            padding: 22px;
-            margin-bottom: 20px;
-            transition: all 0.2s ease;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            box-shadow: 0 4px 12px rgba(13, 110, 253, 0.04);
-        }
+        /* Alternativas (verde-azulado, com letras) */
+        .alternatives-list { padding: 12px 16px; border-radius: 12px; background: #f0fdfa; border: 1px solid #99f6e4; border-left: 4px solid #0f766e; }
+        .alternatives-list .q-rotulo { color: #0f766e; }
+        .alts { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: alt; }
+        .alt-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 12px; border-radius: 10px; background: #fff; border: 1px solid #ccfbf1; font-size: .95rem; }
+        .alt-letra { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 26px; height: 26px; border-radius: 50%; background: #e2e8f0; color: #334155; font-size: .8rem; font-weight: 800; }
+        .alts.com-letras .alt-letra::before { counter-increment: alt; content: counter(alt, upper-alpha); }
+        .alts:not(.com-letras) .alt-letra::before { content: "•"; }
+        .alt-texto { flex: 1; min-width: 0; padding-top: 2px; }
+        .alt-item.correta { border-color: #86efac; background: #f0fdf4; color: #14532d; font-weight: 600; }
+        .alt-item.correta .alt-letra { background: #16a34a; color: #fff; }
+        .selo-correta { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #dcfce7; color: #15803d; font-size: .7rem; font-weight: 700; white-space: nowrap; }
 
-        .question-card:hover {
-            border-color: #b0c4de;
-            box-shadow: 0 6px 16px rgba(13, 110, 253, 0.08);
-            transform: translateY(-2px);
-        }
+        /* Gabarito comentado (âmbar) */
+        .q-gabarito { padding: 10px 14px; border-radius: 12px; background: #fffbeb; border: 1px solid #fde68a; border-left: 4px solid #d97706; color: #78350f; font-size: .92rem; white-space: pre-line; }
+        .q-gabarito .q-rotulo { color: #b45309; }
 
-        /* Informações da Questão em letras pequenas e cor de destaque acima do enunciado */
-        .question-info-orange {
-            font-size: 0.75rem;
-            color: #d97706;
-            font-weight: 700;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 14px;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
-            background-color: #fffbeb;
-            padding: 8px 12px;
-            border-radius: 6px;
-            border: 1px solid #fef3c7;
-        }
+        .question-footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--dw-linha); background: #fcfdfe; }
+        .empty-state { padding: 50px 20px; text-align: center; background: #fff; border: 2px dashed var(--dw-linha); border-radius: 16px; color: #64748b; }
 
-        .question-text {
-            font-size: 1.02rem;
-            color: #1e293b;
-            line-height: 1.6;
-            margin: 0;
-            font-weight: 500;
-        }
-
-        .question-footer {
-            display: flex;
-            justify-content: flex-end;
-            gap: 10px;
-            border-top: 1px dashed #e2e8f0;
-            padding-top: 14px;
-            margin-top: 5px;
-        }
-
-        .empty-state {
-            text-align: center;
-            padding: 50px;
-            background: white;
-            border-radius: 10px;
-            border: 2px dashed #dee2e6;
-            color: #6c757d;
-        }
-
-        /* Estilo Simplificado para Impressão / PDF */
+        /* Impressão / PDF: simples, em preto e branco */
         @media print {
             @page { size: A4; margin: 1cm; }
-            body { background-color: #ffffff !important; color: #000000 !important; font-size: 11pt !important; margin: 0; }
-            .no-print { display: none !important; }
+            body { background: #fff !important; color: #000 !important; font-size: 11pt !important; margin: 0; padding: 0; }
+            .no-print, .filter-card, .page-header, .resultado, .question-footer { display: none !important; }
             .main-container { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
-            
-            .filter-card, .page-header { display: none !important; }
-            
-            .print-header-title {
-                display: block !important;
-                font-size: 16pt;
-                font-weight: bold;
-                border-bottom: 2px solid #000;
-                padding-bottom: 5px;
-                margin-bottom: 15px;
-            }
-
-            .question-card { background: none !important; border: none !important; border-bottom: 1px solid #ccc !important; border-left: none !important; border-radius: 0 !important; padding: 8px 0 !important; margin-bottom: 15px !important; box-shadow: none !important; page-break-inside: avoid; }
-            .question-info-orange { background: none !important; border: none !important; padding: 0 !important; color: #333 !important; font-size: 8pt !important; margin-bottom: 4px; }
-            .alternatives-list { background: none !important; border: none !important; padding: 0 !important; }
-            .alternatives-list .rounded { background: none !important; border: none !important; padding: 2px 0 !important; }
-            .bg-success-subtle { font-weight: bold !important; text-decoration: underline; color: #000 !important; }
-            .question-footer { display: none !important; }
-            .badge { border: 1px solid #333 !important; color: #000 !important; background: none !important; }
+            .print-header-title { display: block !important; margin-bottom: 15px; padding-bottom: 5px; border-bottom: 2px solid #000; font-size: 16pt; font-weight: bold; }
+            .question-card { margin: 0 0 14px; border: 0 !important; border-bottom: 1px solid #cbd5e1 !important; border-radius: 0; box-shadow: none !important; break-inside: avoid; }
+            .q-cab { padding: 0 0 4px; background: none !important; border: 0; }
+            .chip, .q-num { border: 0 !important; background: none !important; color: #334155 !important; padding: 0 6px 0 0; font-size: 8pt; }
+            .q-corpo { padding: 4px 0; gap: 6px; }
+            .q-enunciado, .alternatives-list, .q-gabarito { padding: 0; border: 0 !important; background: none !important; color: #000 !important; }
+            .q-rotulo { display: none; }
+            .alt-item { padding: 2px 0; border: 0 !important; background: none !important; }
+            .alt-letra { background: none !important; color: #000 !important; flex-basis: 18px; height: auto; }
+            .alt-item.correta { font-weight: bold; text-decoration: underline; color: #000 !important; }
+            .selo-correta { background: none !important; color: #000 !important; }
+            .q-gabarito { font-size: 9.5pt; font-style: italic; }
         }
-
         .print-header-title { display: none; }
     </style>
 </head>
-<body>
+<body class="tema-bs">
 
     <!-- Navbar do Sistema -->
     <div class="no-print">
@@ -177,20 +127,21 @@
             </h2>
             <div class="d-flex gap-2 flex-wrap">
                 <!-- Botão de Impressão -->
-                <button onclick="window.print()" class="btn btn-dark px-3 py-2 fw-semibold">
+                <button type="button" onclick="window.print()" class="btn btn-secondary">
                     <i class="fas fa-print me-1"></i> Imprimir / PDF
                 </button>
                 <!-- Botão Exportar CSV -->
-                <a href="{% url 'exportar_questoes_csv' %}" class="btn btn-outline-primary px-3 py-2 fw-semibold">
+                <a href="{% url 'exportar_questoes_csv' %}" class="btn btn-secondary">
                     <i class="fas fa-file-export me-1"></i> Exportar CSV
                 </a>
                 <!-- Botão Importar CSV -->
-                <button type="button" class="btn btn-outline-success px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#modalImportarCSV">
+                <button type="button" class="btn btn-secondary" data-bs-toggle="modal" data-bs-target="#modalImportarCSV">
                     <i class="fas fa-file-csv me-1"></i> Importar CSV
                 </button>
                 <!-- Botão Nova Questão -->
-                <a href="{% url 'criar_questao' %}" class="btn btn-primary px-3 py-2 fw-semibold">
-                    <i class="fas fa-plus me-1"></i> Nova Questão
+                <a href="{% url 'criar_questao' %}?{% if aula_filtrada %}aula={{ aula_filtrada.uuid }}{% else %}next={{ url_atual|urlencode }}{% endif %}" class="btn btn-primary"
+                   {% if aula_filtrada %}title="Nova questão já ligada ao capítulo filtrado"{% endif %}>
+                    <i class="fas fa-plus"></i> Nova questão
                 </a>
             </div>
         </div>
@@ -202,149 +153,160 @@
 
         <!-- Formulário de Filtros -->
         <div class="filter-card no-print">
-            <form method="get" class="row g-3">
-                <div class="col-md-3">
-                    <label for="disciplina" class="form-label fw-bold small text-uppercase">Disciplina</label>
-                    <select name="disciplina" id="disciplina" class="form-select form-select-sm">
-                        <option value="">Todas as Disciplinas</option>
+            <form method="get" class="row g-3" id="form-filtros">
+                <div class="col-md-4">
+                    <label for="disciplina" class="form-label">Disciplina</label>
+                    <select name="disciplina" id="disciplina" class="form-select form-select-sm{% if param_disciplina %} filtro-ativo{% endif %}">
+                        <option value="">Todas as disciplinas</option>
                         {% for d in disciplinas %}
-                            <option value="{{ d.pk }}" {% if param_disciplina == d.pk|stringformat:"s" %}selected{% endif %}>
-                                {{ d.nome }}
-                            </option>
+                            <option value="{{ d.pk }}" {% if param_disciplina == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.nome }}</option>
                         {% endfor %}
                     </select>
                 </div>
-
-                <div class="col-md-3">
-                    <label for="tema" class="form-label fw-bold small text-uppercase">Tema</label>
-                    <input type="text" name="tema" id="tema" class="form-control form-control-sm" value="{{ param_tema }}" placeholder="Filtrar por tema...">
+                <div class="col-md-5">
+                    <label for="aula" class="form-label">Capítulo (aula)</label>
+                    <select name="aula" id="aula" class="form-select form-select-sm{% if param_aula %} filtro-ativo{% endif %}">
+                        <option value="">Todos os capítulos</option>
+                        <option value="sem" {% if param_aula == "sem" %}selected{% endif %}>— Sem capítulo (avulsas) —</option>
+                        {% for c in capitulos %}
+                            <option value="{{ c.pk }}" data-disciplina="{{ c.disciplina_id }}" {% if param_aula == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.rotulo }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
-
                 <div class="col-md-3">
-                    <label for="subtema" class="form-label fw-bold small text-uppercase">Subtema</label>
-                    <input type="text" name="subtema" id="subtema" class="form-control form-control-sm" value="{{ param_subtema }}" placeholder="Filtrar por subtema...">
-                </div>
-
-                <div class="col-md-3">
-                    <label for="tipo" class="form-label fw-bold small text-uppercase">Tipo de Questão</label>
-                    <select name="tipo" id="tipo" class="form-select form-select-sm">
-                        <option value="">Todos os Tipos</option>
-                        <option value="MULTIPLA_ESCOLHA" {% if param_tipo == "MULTIPLA_ESCOLHA" %}selected{% endif %}>Múltipla Escolha</option>
-                        <option value="CERTO_ERRADO" {% if param_tipo == "CERTO_ERRADO" %}selected{% endif %}>Certo ou Errado</option>
+                    <label for="tipo" class="form-label">Tipo de questão</label>
+                    <select name="tipo" id="tipo" class="form-select form-select-sm{% if param_tipo %} filtro-ativo{% endif %}">
+                        <option value="">Todos os tipos</option>
+                        <option value="MULTIPLA_ESCOLHA" {% if param_tipo == "MULTIPLA_ESCOLHA" %}selected{% endif %}>Múltipla escolha</option>
+                        <option value="CERTO_ERRADO" {% if param_tipo == "CERTO_ERRADO" %}selected{% endif %}>Certo ou errado</option>
                         <option value="DISSERTATIVA" {% if param_tipo == "DISSERTATIVA" %}selected{% endif %}>Dissertativa</option>
                     </select>
                 </div>
-
-                <div class="col-12 d-flex justify-content-end gap-2 mt-3">
-                    <a href="{% url 'listar_questoes' %}" class="btn btn-outline-secondary btn-sm px-3">
-                        <i class="fas fa-undo me-1"></i> Limpar Filtros
-                    </a>
-                    <button type="submit" class="btn btn-dark btn-sm px-4">
-                        <i class="fas fa-filter me-1"></i> Filtrar Questões
-                    </button>
+                <div class="col-md-3">
+                    <label for="codigo" class="form-label">Código da questão</label>
+                    <input type="search" name="codigo" id="codigo" maxlength="20" autocomplete="off" spellcheck="false"
+                           class="form-control form-control-sm campo-codigo{% if param_codigo %} filtro-ativo{% endif %}" value="{{ param_codigo }}"
+                           placeholder="Ex.: ICE26-A1B2 ou A1B2" title="Busca pelo código completo ou por parte dele">
+                </div>
+                <div class="col-md-5">
+                    <label for="tema" class="form-label">Tema</label>
+                    <input type="text" name="tema" id="tema" class="form-control form-control-sm{% if param_tema %} filtro-ativo{% endif %}" value="{{ param_tema }}" placeholder="Filtrar por tema...">
+                </div>
+                <div class="col-md-4">
+                    <label for="subtema" class="form-label">Subtema</label>
+                    <input type="text" name="subtema" id="subtema" class="form-control form-control-sm{% if param_subtema %} filtro-ativo{% endif %}" value="{{ param_subtema }}" placeholder="Filtrar por subtema...">
+                </div>
+                <div class="col-12 d-flex justify-content-end gap-2">
+                    {% if filtrando %}
+                        <a href="{% url 'listar_questoes' %}" class="btn btn-secondary btn-sm"><i class="fas fa-rotate-left"></i> Limpar filtros</a>
+                    {% endif %}
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-filter"></i> Filtrar</button>
                 </div>
             </form>
         </div>
-
         <!-- Listagem de Questões -->
         {% if questoes %}
-            <!-- Destaque Maior para a Quantidade de Questões -->
-            <div class="alert alert-primary shadow-sm border-0 d-flex align-items-center mb-4 py-3 px-4 rounded-3" role="alert" style="background-color: #e7f1ff; color: #084298;">
-                <i class="fas fa-info-circle fa-lg me-3"></i>
-                <div class="fs-6">
-                    Foram encontradas <strong class="fs-5 text-primary">{{ questoes.count }}</strong> questão(ões) com base nos filtros aplicados.
-                </div>
+            <div class="resultado no-print" role="status">
+                <span><strong>{{ total }}</strong> {% if total == 1 %}questão encontrada{% else %}questões encontradas{% endif %}{% if filtrando %} com os filtros aplicados{% endif %}.</span>
+                {% if aula_filtrada %}
+                    <a href="{% url 'visualizar_aula' aula_filtrada.uuid %}" class="btn btn-sm btn-secondary"><i class="fas fa-book-open"></i> Abrir o capítulo</a>
+                {% endif %}
             </div>
-            
+
             {% for q in questoes %}
-                <div class="question-card">
-                    <!-- Cabeçalho com Numeração Sequencial (1, 2, 3...) e Informações -->
-                    <div class="question-info-orange">
-                        <span><i class="fas fa-list-ol me-1"></i> Questão {{ forloop.counter }}</span>
-                        <span><i class="fas fa-fingerprint me-1"></i> ID: {{ q.identificador }}</span>
-                        <span><i class="fas fa-list me-1"></i> Tipo: {{ q.get_tipo_display }}</span>
-                        <span><i class="fas fa-book me-1"></i> Disc: {{ q.disciplina.nome }}</span>
-                        
+                <article class="question-card">
+                    <header class="q-cab">
+                        <span class="q-num" title="Posição nesta lista">{{ forloop.counter }}</span>
+                        <span class="q-id{% if param_codigo %} q-id-busca{% endif %}">{{ q.identificador }}</span>
+                        <span class="chip tipo"><i class="fas fa-list-check"></i> {{ q.get_tipo_display }}</span>
+                        <span class="chip" title="{{ q.disciplina.nome }}"><i class="fas fa-book"></i> {{ q.disciplina.nome }}</span>
+                        {% if q.aula %}
+                            <a class="chip cap" href="{% url 'visualizar_aula' q.aula.uuid %}" title="Abrir o capítulo: {{ q.aula.titulo }}"><i class="fas fa-bookmark"></i> {{ q.capitulo_rotulo }}</a>
+                        {% else %}
+                            <span class="chip sem-cap"><i class="far fa-bookmark"></i> Sem capítulo</span>
+                        {% endif %}
+                        {% if q.variacao_de %}
+                            <span class="chip variacao" title="Gerada a partir da questão {{ q.variacao_de.identificador }}"><i class="fas fa-code-branch"></i> Variação de {{ q.variacao_de.identificador }}</span>
+                        {% endif %}
                         {% if q.autoral %}
-                            <span><i class="fas fa-user-check me-1"></i> Autoral</span>
+                            <span class="chip autoral"><i class="fas fa-user-pen"></i> Autoral</span>
                         {% elif q.banca %}
-                            <span><i class="fas fa-building me-1"></i> Banca: {{ q.banca }}</span>
+                            <span class="chip banca"><i class="fas fa-building-columns"></i> {{ q.banca }}</span>
                         {% endif %}
+                    </header>
 
-                        {% if q.tema %}
-                            <span><i class="fas fa-tag me-1"></i> Tema: {{ q.tema }}</span>
-                        {% endif %}
+                    <div class="q-corpo">
+                        <section class="q-enunciado">
+                            <span class="q-rotulo">Enunciado</span>
+                            <p class="question-text">{{ q.enunciado }}</p>
+                            {% if q.imagem %}
+                                <img src="{{ q.imagem.url }}" alt="Imagem do enunciado" class="img-fluid rounded border mt-2" style="max-height: 200px;">
+                            {% endif %}
+                            {% if q.tema or q.subtema %}
+                                <div class="q-temas"><i class="fas fa-tag"></i> {{ q.tema|default:"" }}{% if q.tema and q.subtema %} › {% endif %}{{ q.subtema|default:"" }}</div>
+                            {% endif %}
+                        </section>
 
-                        {% if q.subtema %}
-                            <span><i class="fas fa-tags me-1"></i> Subtema: {{ q.subtema }}</span>
-                        {% endif %}
-                    </div>
-
-                    <!-- Enunciado Completo -->
-                    <div class="question-content mt-1">
-                        <p class="question-text" style="white-space: pre-line;">{{ q.enunciado }}</p>
-                        
-                        {% if q.imagem %}
-                            <div class="mt-2 mb-3">
-                                <img src="{{ q.imagem.url }}" alt="Imagem da Questão" class="img-fluid rounded border" style="max-height: 200px;">
-                            </div>
-                        {% endif %}
-                    </div>
-
-                    <!-- Bloco de Alternativas -->
-                    {% if q.tipo != 'DISSERTATIVA' and q.alternativas.exists %}
-                        <div class="alternatives-list mt-2 p-3 bg-light rounded border">
-                            <div class="d-flex flex-column gap-2">
-                                {% for alt in q.alternativas.all %}
-                                    <div class="p-2 rounded border {% if alt.correta %}bg-success-subtle border-success text-success-emphasis fw-semibold{% else %}bg-white{% endif %}" style="font-size: 0.9rem;">
-                                        <div class="d-flex align-items-start gap-2">
-                                            <div class="flex-grow-1">
-                                                {% if q.tipo == 'MULTIPLA_ESCOLHA' %}
-                                                    <span class="me-2 fw-bold text-secondary">{% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})</span>
-                                                {% endif %}
-                                                {% if alt.texto %}{{ alt.texto }}{% endif %}
-                                                {% if alt.imagem %}
-                                                    <div class="mt-2">
-                                                        <img src="{{ alt.imagem.url }}" alt="Imagem Alternativa" class="img-fluid rounded border" style="max-height: 100px;">
+                        {% if q.tipo != 'DISSERTATIVA' %}
+                            {% with alts=q.alternativas.all %}
+                                {% if alts %}
+                                    <section class="alternatives-list">
+                                        <span class="q-rotulo">Alternativas</span>
+                                        <ol class="alts{% if q.tipo == 'MULTIPLA_ESCOLHA' %} com-letras{% endif %}">
+                                            {% for alt in alts %}
+                                                <li class="alt-item{% if alt.correta %} correta{% endif %}">
+                                                    <span class="alt-letra" aria-hidden="true"></span>
+                                                    <div class="alt-texto">
+                                                        {% if alt.texto %}{{ alt.texto }}{% endif %}
+                                                        {% if alt.correta %}<span class="selo-correta"><i class="fas fa-check"></i> Correta</span>{% endif %}
+                                                        {% if alt.imagem %}
+                                                            <div class="mt-2"><img src="{{ alt.imagem.url }}" alt="Imagem da alternativa" class="img-fluid rounded border" style="max-height: 100px;"></div>
+                                                        {% endif %}
                                                     </div>
-                                                {% endif %}
-                                            </div>
-                                        </div>
-                                    </div>
-                                {% endfor %}
-                            </div>
-                        </div>
-                    {% endif %}
+                                                </li>
+                                            {% endfor %}
+                                        </ol>
+                                    </section>
+                                {% endif %}
+                            {% endwith %}
+                        {% endif %}
 
-                    {% if q.gabarito %}
-                        <div class="mt-2 p-2 bg-info-subtle text-info-emphasis rounded small border border-info-subtle">
-                            <strong>Gabarito Comentado:</strong> {{ q.gabarito }}
-                        </div>
-                    {% endif %}
-
-                    <div class="question-footer">
-                        <!-- Botão Editar com preservação de filtro opcional via query param se necessário, ou a view de edição lida com isso -->
-                        <a href="{% url 'editar_questao' q.uuid %}" class="btn btn-sm btn-outline-primary px-3">
-                            <i class="fas fa-edit me-1"></i> Editar
-                        </a>
-                        <!-- Botão Excluir que passa a URL atual (com filtros) caso queira usar via parametro next -->
-                        <a href="{% url 'excluir_questao' q.uuid %}" class="btn btn-sm btn-outline-danger px-3">
-                            <i class="fas fa-trash me-1"></i> Excluir
-                        </a>
+                        {% if q.gabarito %}
+                            <section class="q-gabarito">
+                                <span class="q-rotulo">{% if q.tipo == 'DISSERTATIVA' %}Resposta esperada{% else %}Gabarito comentado{% endif %}</span>
+                                {{ q.gabarito }}
+                            </section>
+                        {% endif %}
                     </div>
-                </div>
+
+                    <footer class="question-footer">
+                        <a href="{% url 'editar_questao' q.uuid %}?next={{ url_atual|urlencode }}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-pen"></i> Editar
+                        </a>
+                        <form method="post" action="{% url 'gerar_variacao_questao' q.uuid %}" class="m-0">
+                            {% csrf_token %}<input type="hidden" name="next" value="{{ url_atual }}">
+                            <button type="submit" class="btn btn-sm btn-secondary" title="Cria uma nova questão a partir desta e abre para você ajustar">
+                                <i class="fas fa-code-branch"></i> Gerar variação
+                            </button>
+                        </form>
+                        <a href="{% url 'excluir_questao' q.uuid %}" class="btn btn-sm btn-outline-danger">
+                            <i class="fas fa-trash-can"></i> Excluir
+                        </a>
+                    </footer>
+                </article>
             {% endfor %}
         {% else %}
             <div class="empty-state">
-                <i class="fas fa-search fa-3x mb-3 text-muted"></i>
+                <i class="fas fa-magnifying-glass fa-3x mb-3" style="color: #cbd5e1"></i>
                 <h4>Nenhuma questão encontrada</h4>
-                <p class="mb-3">Tente ajustar os filtros de busca ou cadastre uma nova questão.</p>
-                <a href="{% url 'criar_questao' %}" class="btn btn-primary">Criar Nova Questão</a>
+                <p class="mb-3">{% if filtrando %}Nenhuma questão corresponde aos filtros. Ajuste-os ou limpe a busca.{% else %}Você ainda não cadastrou questões.{% endif %}</p>
+                <div class="d-flex justify-content-center gap-2 flex-wrap">
+                    {% if filtrando %}<a href="{% url 'listar_questoes' %}" class="btn btn-secondary"><i class="fas fa-rotate-left"></i> Limpar filtros</a>{% endif %}
+                    <a href="{% url 'criar_questao' %}{% if aula_filtrada %}?aula={{ aula_filtrada.uuid }}{% endif %}" class="btn btn-primary"><i class="fas fa-plus"></i> Nova questão</a>
+                </div>
             </div>
         {% endif %}
-
     </div>
-
     <!-- Modal de Importação CSV -->
     <div class="modal fade no-print" id="modalImportarCSV" tabindex="-1" aria-labelledby="modalImportarCSVLabel" aria-hidden="true">
         <div class="modal-dialog">
@@ -379,7 +341,8 @@
 
                         <div class="alert alert-light border small text-muted mb-0">
                             <strong>Cabeçalho esperado:</strong><br>
-                            <code>enunciado;tipo;banca;autoral;tema;subtema;gabarito;alt1;correta1;alt2;correta2...</code>
+                            <code>enunciado;tipo;banca;autoral;tema;subtema;gabarito;capitulo;alt1;correta1;alt2;correta2...</code><br>
+                            <span class="d-block mt-1">A coluna <code>capitulo</code> é opcional: use o título da aula (ou o número, ex.: <code>3</code>) da disciplina escolhida. Questões objetivas precisam de pelo menos 2 alternativas e exatamente uma correta.</span>
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -393,6 +356,30 @@
         </div>
     </div>
 
+    <script>
+        // Capítulos mostrados conforme a disciplina escolhida no filtro
+        (() => {
+            const disc = document.getElementById("disciplina");
+            const aula = document.getElementById("aula");
+            if (!disc || !aula) return;
+            function filtrar() {
+                const d = disc.value;
+                [...aula.options].forEach((op) => {
+                    if (!op.dataset.disciplina) return;            // "Todos" e "Sem capítulo"
+                    const mostra = !d || op.dataset.disciplina === d;
+                    op.hidden = !mostra; op.disabled = !mostra;
+                });
+                if (aula.selectedOptions[0] && aula.selectedOptions[0].disabled) aula.value = "";
+            }
+            // Ao escolher um capítulo, a disciplina dele é selecionada junto
+            aula.addEventListener("change", () => {
+                const op = aula.selectedOptions[0];
+                if (op && op.dataset.disciplina && disc.value !== op.dataset.disciplina) { disc.value = op.dataset.disciplina; filtrar(); }
+            });
+            disc.addEventListener("change", filtrar);
+            filtrar();
+        })();
+    </script>
     <!-- Bootstrap JS Bundle v5 -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
