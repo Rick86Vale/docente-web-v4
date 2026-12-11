@@ -1,5 +1,6 @@
 # Path: questoes/forms.py
 from django import forms
+from django.core.validators import MaxValueValidator
 from django.forms import BaseInlineFormSet, inlineformset_factory
 from .models import Questao, Alternativa, MAXIMO_ALTERNATIVAS
 from academico.models import Aula, Disciplina
@@ -173,3 +174,24 @@ AlternativaFormSet = inlineformset_factory(
         'texto': forms.Textarea(attrs={'rows': 2, 'placeholder': 'Texto da alternativa...'}),
     }
 )
+
+
+class CorrecaoDissertativaForm(forms.Form):
+    """Nota (0 até o valor da questão no questionário) e comentário do professor para uma dissertativa."""
+    nota = forms.DecimalField(
+        label="Nota do aluno nesta questão", max_digits=5, decimal_places=2, min_value=0,
+        widget=forms.NumberInput(attrs={'class': 'form-control form-control-lg', 'step': '0.01', 'min': '0'}),
+    )
+    comentario = forms.CharField(
+        label="Comentário para o aluno", required=False,
+        widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 5,
+                                     'placeholder': 'Ex.: Boa explicação do conceito, mas faltou citar um exemplo.'}),
+    )
+
+    def __init__(self, *args, valor_maximo=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.valor_maximo = valor_maximo
+        if valor_maximo is not None:
+            self.fields['nota'].max_value = valor_maximo
+            self.fields['nota'].validators.append(MaxValueValidator(valor_maximo))
+            self.fields['nota'].widget.attrs['max'] = str(valor_maximo)

@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Painel ao vivo · {{ partida.titulo }} · Docente Web{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/quiz.css' %}">
+<style>
+    .pn-grade { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+    @media (max-width: 900px) { .pn-grade { grid-template-columns: 1fr; } }
+    .pn-controle .estado-grande { font-size: 1.25rem; font-weight: 800; color: var(--dw-tinta); margin: 6px 0 14px; }
+    .pn-controle form { margin: 0 0 10px; }
+    .pn-controle .qv-btn { width: 100%; }
+    #estado-selo { margin-bottom: 12px; }
+    .pn-numeros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    .pn-numeros div { background: #f8fafc; border: 1px solid var(--dw-linha); border-radius: 10px; padding: 10px; text-align: center; }
+    .pn-numeros strong { display: block; font-size: 1.6rem; color: var(--dw-indigo-esc); line-height: 1.1; }
+    .pn-numeros span { font-size: .72rem; color: var(--dw-suave); text-transform: uppercase; font-weight: 700; letter-spacing: .04em; }
+    .pn-link { font-size: .85rem; word-break: break-all; background: #f8fafc; border: 1px dashed var(--dw-campo); border-radius: 8px; padding: 8px 10px; color: var(--dw-texto); }
+    .pn-info { font-size: .85rem; color: var(--dw-suave); line-height: 1.55; }
+    .pn-tabela { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    .pn-tabela th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--dw-suave); padding: 8px 10px; border-bottom: 2px solid var(--dw-linha); }
+    .pn-tabela td { padding: 9px 10px; border-bottom: 1px solid #eef2f6; vertical-align: middle; }
+    .pn-tabela .pos { font-weight: 800; color: var(--dw-indigo-esc); width: 40px; }
+    .pn-tabela .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .pn-barra { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; min-width: 90px; }
+    .pn-barra span { display: block; height: 100%; background: linear-gradient(90deg, #22c55e, #16a34a); transition: width .4s; }
+    .pn-ok { color: #15803d; font-weight: 700; font-size: .8rem; }
+    .pn-vazio { color: var(--dw-suave); text-align: center; padding: 30px 10px; }
+    .pn-numeros .faltam strong { color: #b45309; }
+    .chamada { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 700px) { .chamada { grid-template-columns: 1fr; } }
+    .chamada h3 { font-size: .95rem; font-weight: 800; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+    .chamada h3 span { margin-left: auto; border-radius: 999px; padding: 2px 10px; font-size: .85rem; }
+    .chamada .entrou h3 { color: #15803d; } .chamada .entrou h3 span { background: var(--dw-verde-claro); }
+    .chamada .falta h3 { color: #b45309; } .chamada .falta h3 span { background: var(--dw-ambar-claro); }
+    .chamada ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; max-height: 260px; overflow-y: auto; }
+    .chamada li { border-radius: 999px; padding: 5px 12px; font-size: .86rem; font-weight: 600; }
+    .chamada .entrou li { background: var(--dw-verde-claro); color: #14532d; border: 1px solid #bbf7d0; }
+    .chamada .falta li { background: #fff; color: #92400e; border: 1px dashed #fcd34d; }
+    .chamada .vazio-lista { color: var(--dw-suave); font-style: italic; font-size: .86rem; border: 0; background: none; padding: 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="qv">
+    <div class="qv-topo">
+        <div>
+            <h1><span class="qv-icone"><i class="fas fa-tower-broadcast" aria-hidden="true"></i></span> {{ partida.titulo }}</h1>
+            <p>Painel ao vivo · {{ partida.total_questoes }} questões · {% if partida.tempo_por_questao %}{{ partida.tempo_por_questao }} s por questão{% else %}sem limite de tempo{% endif %} · turmas: {{ partida.turmas.all|join:", " }}</p>
+        </div>
+        <a href="{% url 'quiz:listar' %}" class="qv-btn neutro"><i class="fas fa-arrow-left" aria-hidden="true"></i> Minhas partidas</a>
+    </div>
+
+    <div class="pn-grade">
+        <section class="qv-cartao pn-controle">
+            <h2>Controle</h2>
+            <span class="qv-estado {{ partida.estado }}" id="estado-selo">{{ partida.get_estado_display }}</span>
+            <div class="pn-numeros">
+                <div><strong id="n-participantes">0</strong><span>Na sala</span></div>
+                <div class="faltam"><strong id="n-faltam">0</strong><span>Faltam entrar</span></div>
+                <div><strong id="n-concluiram">0</strong><span>Terminaram</span></div>
+            </div>
+            <p class="pn-info" id="resumo-turma" style="margin:-6px 0 14px"></p>
+
+            <div id="acoes">
+                {% if partida.estado == 'AGUARDANDO' %}
+                    <form method="post" action="{% url 'quiz:iniciar' partida.uuid %}" id="form-liberar">{% csrf_token %}
+                        <button type="submit" class="qv-btn sucesso grande"><i class="fas fa-play" aria-hidden="true"></i> Liberar partida</button>
+                    </form>
+                    <a href="{% url 'quiz:editar' partida.uuid %}" class="qv-btn neutro" style="margin-bottom:10px"><i class="fas fa-pen" aria-hidden="true"></i> Editar questões e turmas</a>
+                {% endif %}
+                {% if partida.estado != 'ENCERRADA' %}
+                    <form method="post" action="{% url 'quiz:encerrar' partida.uuid %}" onsubmit="return confirm('Encerrar a partida agora? Quem ainda não terminou fica com os pontos que já fez.');">{% csrf_token %}
+                        <button type="submit" class="qv-btn perigo cheio"><i class="fas fa-flag-checkered" aria-hidden="true"></i> Encerrar partida</button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'quiz:ranking' partida.uuid %}" class="qv-btn primario"><i class="fas fa-trophy" aria-hidden="true"></i> Ver ranking final</a>
+                {% endif %}
+            </div>
+
+            <h2 style="margin-top:16px">Como os alunos entram</h2>
+            <p class="pn-info">Pelo menu <strong>Quiz ao vivo</strong> (alunos das turmas acima) ou por este endereço:</p>
+            <div class="pn-link">{{ url_aluno }}</div>
+            <p class="pn-info" style="margin-top:10px">
+                A partida termina sozinha quando <strong>todos os alunos das turmas</strong> concluírem; se faltar alguém, ela fica aberta (quem chegar atrasado ainda joga) até você encerrar.
+                Pontos: acerto = 500 + bônus de até 500 por rapidez; erro ou tempo esgotado = 0.
+            </p>
+        </section>
+
+        <section class="qv-cartao">
+            <h2 id="titulo-tabela">Participantes</h2>
+            <table class="pn-tabela" aria-live="polite">
+                <thead><tr><th>#</th><th>Aluno</th><th>Progresso</th><th class="num">Acertos</th><th class="num">Pontos</th></tr></thead>
+                <tbody id="corpo"><tr><td colspan="5" class="pn-vazio">Carregando…</td></tr></tbody>
+            </table>
+        </section>
+    </div>
+
+    <section class="qv-cartao" aria-live="polite">
+        <h2>Chamada da turma</h2>
+        <div class="chamada">
+            <div class="col entrou">
+                <h3><i class="fas fa-circle-check" aria-hidden="true"></i> Já entraram <span id="c-entraram">0</span></h3>
+                <ul id="lista-entraram"></ul>
+            </div>
+            <div class="col falta">
+                <h3><i class="fas fa-hourglass-half" aria-hidden="true"></i> Ainda não entraram <span id="c-faltam">0</span></h3>
+                <ul id="lista-faltam"></ul>
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const URL_ESTADO = "{% url 'quiz:api_painel' partida.uuid %}";
+    let estadoInicial = "{{ partida.estado }}";
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    async function atualizar() {
+        let d;
+        try { d = await (await fetch(URL_ESTADO, { credentials: 'same-origin', cache: 'no-store' })).json(); }
+        catch (e) { return; }
+        if (d.estado !== estadoInicial) { location.reload(); return; }   // mudou (ex.: terminou sozinha)
+        document.getElementById('n-participantes').textContent = d.na_sala.length;
+        document.getElementById('n-faltam').textContent = d.faltam.length;
+        document.getElementById('n-concluiram').textContent = d.concluiram;
+        faltamAgora = d.faltam.length;
+        document.getElementById('resumo-turma').textContent = d.turma_total
+            ? `${d.na_sala.length} de ${d.turma_total} aluno(s) das turmas já entraram${d.faltam.length ? '; faltam ' + d.faltam.length + '.' : ' — todos presentes! 🎉'}`
+            : 'As turmas desta partida não têm alunos matriculados.';
+        const lista = (id, nomes, vazio) => document.getElementById(id).innerHTML =
+            nomes.length ? nomes.map(n => `<li>${esc(n)}</li>`).join('') : `<li class="vazio-lista">${vazio}</li>`;
+        document.getElementById('c-entraram').textContent = d.na_sala.length;
+        document.getElementById('c-faltam').textContent = d.faltam.length;
+        lista('lista-entraram', d.na_sala, 'Ninguém entrou ainda.');
+        lista('lista-faltam', d.faltam, 'Todos já entraram.');
+        document.getElementById('titulo-tabela').textContent = d.estado === 'AGUARDANDO' ? 'Sala de espera' : 'Classificação ao vivo';
+        const corpo = document.getElementById('corpo');
+        if (!d.participantes.length) {
+            corpo.innerHTML = '<tr><td colspan="5" class="pn-vazio">Aguardando os alunos entrarem…</td></tr>';
+            return;
+        }
+        corpo.innerHTML = d.participantes.map((p, i) => {
+            const pct = d.total_questoes ? Math.round(p.respondidas / d.total_questoes * 100) : 0;
+            return `<tr><td class="pos">${d.estado === 'AGUARDANDO' ? '' : (i + 1) + 'º'}</td><td>${esc(p.nome)}</td>
+                <td>${p.concluiu ? '<span class="pn-ok">✓ terminou</span>' : `<div class="pn-barra" title="${p.respondidas}/${d.total_questoes}"><span style="width:${pct}%"></span></div>`}</td>
+                <td class="num">${p.acertos}</td><td class="num"><strong>${p.pontos}</strong></td></tr>`;
+        }).join('');
+    }
+    let faltamAgora = 0;
+    const formLiberar = document.getElementById('form-liberar');
+    if (formLiberar) formLiberar.addEventListener('submit', e => {
+        if (faltamAgora > 0 && !confirm(`Ainda faltam ${faltamAgora} aluno(s) entrar na sala. Liberar mesmo assim?\n\nQuem chegar depois ainda poderá jogar enquanto a partida estiver aberta.`)) e.preventDefault();
+    });
+    atualizar();
+    setInterval(atualizar, 2000);
+})();
+</script>
+{% endblock %}

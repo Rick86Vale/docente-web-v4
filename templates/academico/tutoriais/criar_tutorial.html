@@ -28,6 +28,13 @@
             </div>
         </div>
 
+        <div style="display:flex;align-items:flex-start;gap:10px;background:#f0fdf4;border:1px solid #bbf7d0;padding:12px 15px;border-radius:8px;margin-bottom:20px;">
+            {{ form.liberado }}
+            <label for="{{ form.liberado.id_for_label }}" style="margin:0;cursor:pointer;">
+                <strong>{{ form.liberado.label }}</strong><br>
+                <small style="color:#64748b;">Desmarcado, o tutorial fica como <em>rascunho</em>: só você o vê. Você também pode liberar ou ocultar depois, pela lista de tutoriais.</small>
+            </label>
+        </div>
 
         <div style="display: flex; gap: 10px; margin-top: 20px;">
             <button type="submit" class="btn btn-success" style="padding: 10px 25px;">Salvar e Avançar para o Conteúdo</button>

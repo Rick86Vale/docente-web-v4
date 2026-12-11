@@ -23,6 +23,8 @@ urlpatterns = [
     path('questionarios/', views.listar_questionarios, name='listar_questionarios'),
     path('questionarios/<questionario:pk>/', views.detalhe_questionario, name='detalhe_questionario'),
     path('questionarios/<questionario:pk>/excluir/', views.excluir_questionario, name='excluir_questionario'),
+    path('questionarios/<questionario:pk>/clonar/', views.clonar_questionario, name='clonar_questionario'),
+    path('questionarios/<questionario:pk>/questoes/<questao:questao_pk>/remover/', views.remover_questao_questionario, name='remover_questao_questionario'),
     path('questionarios/<questionario:pk>/fechar/', views.fechar_questionario, name='fechar_questionario'),
     path('questionarios/<questionario:pk>/visualizar/', views.visualizar_questionario_completo, name='visualizar_questionario_completo'),
     path('questionarios/<questionario:pk>/visao-aluno/', views.visualizar_questionario_aluno, name='visualizar_questionario_aluno'),
@@ -30,8 +32,10 @@ urlpatterns = [
 
     # Relatórios, Notas e Liberações (Professor)
     path('questionarios/<questionario:pk>/notas/', views.notas_questionario, name='notas_questionario'),
+    path('questionarios/<questionario:pk>/notas/csv/', views.exportar_notas_csv, name='exportar_notas_csv'),
     path('questionarios/<questionario:questionario_pk>/respostas/<usuario:aluno_user_id>/', views.visualizar_resposta_aluno, name='visualizar_resposta_aluno'),      
     path('questionarios/<questionario:questionario_pk>/respostas/<usuario:aluno_user_id>/liberar/', views.liberar_tentativa_aluno, name='liberar_tentativa_aluno'),
+    path('questionarios/<questionario:questionario_pk>/respostas/<usuario:aluno_user_id>/corrigir/<questao:questao_pk>/', views.corrigir_dissertativa, name='corrigir_dissertativa'),
 
 
     # ==========================================
@@ -40,6 +44,8 @@ urlpatterns = [
     path('questionarios/disponiveis/', views.listar_questionarios_aluno, name='listar_questionarios_aluno'),
     path('questionarios/<questionario:pk>/responder/', views.responder_questionario, name='responder_questionario'),
     path('questionarios/<questionario:pk>/revisar/', views.revisar_questionario, name='revisar_questionario'),
+    path('questionarios/<questionario:pk>/resultado/', views.resultado_questionario, name='resultado_questionario'),
+    path('questionarios/<questionario:pk>/infracao/', views.registrar_infracao_questionario, name='registrar_infracao_questionario'),
 
 
     # ==========================================

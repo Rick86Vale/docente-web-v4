@@ -9,4 +9,42 @@
     <div class="conteudo markdown-body">
         {% if aula.html.strip %}{{ aula.html|safe }}{% else %}<p class="vazio">Aula sem conteúdo.</p>{% endif %}
     </div>
+
+    {% if aula.recursos %}
+        {# Recursos da Aula: o endereço aparece por extenso para funcionar também no papel #}
+        <aside class="recursos-aula">
+            <h2 class="recursos-titulo"><span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i></span> Recursos da Aula</h2>
+            {% if aula.recursos.videos %}
+                <h3>Vídeos</h3>
+                <ul>
+                    {% for item in aula.recursos.videos %}
+                        <li><a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.titulo }}</a><span class="url">{{ item.url }}</span></li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if aula.recursos.pdfs %}
+                <h3>PDFs</h3>
+                <ul>
+                    {% for item in aula.recursos.pdfs %}
+                        <li>
+                            {% if item.local %}
+                                <a href="{{ item.local }}" target="_blank">{{ item.titulo }}</a> <span class="selo">cópia no pacote</span>
+                            {% else %}
+                                <a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.titulo }}</a>
+                            {% endif %}
+                            <span class="url">{{ item.url }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if aula.recursos.links %}
+                <h3>Links</h3>
+                <ul>
+                    {% for item in aula.recursos.links %}
+                        <li><a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.titulo }}</a><span class="url">{{ item.url }}</span></li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </aside>
+    {% endif %}
 </section>

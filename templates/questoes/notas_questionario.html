@@ -117,6 +117,26 @@
             gap: 12px;
             margin-top: 2px;
         }
+
+        /* Resumo no topo */
+        .resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 18px; }
+        .resumo .item { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 18px; box-shadow: 0 2px 8px rgba(0,0,0,.03); }
+        .resumo .rot { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #64748b; }
+        .resumo .val { font-size: 1.8rem; font-weight: 800; line-height: 1.1; margin-top: 2px; }
+        .resumo .ok .val { color: #15803d; } .resumo .pend .val { color: #b45309; } .resumo .tot .val { color: #3730a3; }
+        .resumo .barra { height: 8px; border-radius: 999px; background: #fde68a; overflow: hidden; margin-top: 10px; }
+        .resumo .barra span { display: block; height: 100%; background: #16a34a; }
+
+        /* Barra de ordenação e exportação */
+        .ferramentas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 14px; margin-bottom: 20px; }
+        .ferramentas .rot { font-size: .8rem; font-weight: 600; color: #64748b; margin-right: 2px; }
+        .ferramentas .sep { width: 1px; align-self: stretch; background: #e2e8f0; margin: 0 6px; }
+
+        /* Conferência */
+        .col-conf { width: 44px; text-align: center; }
+        .col-conf input { width: 18px; height: 18px; cursor: pointer; accent-color: #16a34a; }
+        tr.conferido td { background: #f0fdf4 !important; }
+        .turma-contagem { font-size: .82rem; color: #64748b; }
     </style>
 </head>
 <body class="tema-bs">
@@ -128,16 +148,49 @@
         
         <div class="header-top">
             <div>
-                <h2 class="page-title">
-                    <i class="fas fa-chart-bar text-primary me-2"></i> Notas: {{ questionario.titulo }}
+                <h2 class="page-title d-flex align-items-center">
+                    {% include 'partials/icone_assincrono.html' %} Notas: {{ questionario.titulo }}
                 </h2>
-                <p class="text-muted mb-0 mt-1">Disciplina: <strong>{{ questionario.disciplina.nome|default:"Geral" }}</strong></p>
+                <p class="text-muted mb-0 mt-1">Disciplina: <strong>{{ questionario.disciplina.nome|default:"Várias disciplinas" }}</strong></p>
             </div>
             <div>
                 <a href="{% url 'listar_questionarios' %}" class="btn btn-outline-secondary px-3 py-2 fw-semibold">
-                    <i class="fas fa-arrow-left me-1"></i> Voltar aos Questionários
+                    <i class="fas fa-arrow-left me-1"></i> Voltar aos Questionários Assíncronos
                 </a>
             </div>
+        </div>
+
+        <!-- Resumo: quem já respondeu e quem ainda não -->
+        <div class="resumo">
+            <div class="item ok"><div class="rot"><i class="fas fa-check-circle"></i> Já responderam</div><div class="val">{{ resumo.responderam }}</div></div>
+            <div class="item pend"><div class="rot"><i class="fas fa-hourglass-half"></i> Ainda não responderam</div><div class="val">{{ resumo.nao_responderam }}</div></div>
+            <div class="item tot">
+                <div class="rot"><i class="fas fa-users"></i> {% if publico_restrito %}Alunos selecionados{% else %}Total de alunos{% endif %}</div>
+                <div class="val">{{ resumo.total }}</div>
+                {% if resumo.total %}<div class="barra" title="{{ resumo.percentual }}% já responderam"><span style="width: {{ resumo.percentual }}%"></span></div>{% endif %}
+            </div>
+        </div>
+        {% if publico_restrito %}
+            <div class="alert alert-info py-2 small"><i class="fas fa-user-check me-1"></i> Este questionário foi liberado só para alunos selecionados; a lista mostra apenas eles.</div>
+        {% endif %}
+
+        <!-- Ordenação (feita no servidor) e exportação -->
+        <div class="ferramentas">
+            <span class="rot">Ordenar:</span>
+            <a href="?ordem={% if ordem == 'nome' %}-nome{% else %}nome{% endif %}" class="btn btn-sm {% if ordem == 'nome' or ordem == '-nome' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                <i class="fas {% if ordem == '-nome' %}fa-sort-alpha-up{% else %}fa-sort-alpha-down{% endif %} me-1"></i> {% if ordem == '-nome' %}Nome (Z-A){% else %}Nome (A-Z){% endif %}
+            </a>
+            <a href="?ordem={% if ordem == 'nota' %}-nota{% else %}nota{% endif %}" class="btn btn-sm {% if ordem == 'nota' or ordem == '-nota' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                <i class="fas {% if ordem == '-nota' %}fa-sort-numeric-up{% else %}fa-sort-numeric-down-alt{% endif %} me-1"></i> {% if ordem == '-nota' %}Nota (menor → maior){% else %}Nota (maior → menor){% endif %}
+            </a>
+            <a href="?ordem={% if ordem == 'status' %}-status{% else %}status{% endif %}" class="btn btn-sm {% if ordem == 'status' or ordem == '-status' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                <i class="fas fa-filter me-1"></i> {% if ordem == '-status' %}Status (pendentes primeiro){% else %}Status (respondidos primeiro){% endif %}
+            </a>
+            <span class="small text-muted">clique de novo para inverter</span>
+            <span class="sep"></span>
+            <span class="small text-muted" id="contadorConferidos"></span>
+            <button type="button" class="btn btn-sm btn-outline-secondary" id="limparConferencia"><i class="fas fa-eraser me-1"></i> Limpar conferência</button>
+            <a href="{% url 'exportar_notas_csv' questionario.uuid %}?ordem={{ ordem }}" class="btn btn-sm btn-success ms-auto"><i class="fas fa-file-csv me-1"></i> Exportar CSV</a>
         </div>
 
         {% if messages %}
@@ -161,16 +214,7 @@
                     </h3>
                     
                     {% if grupo.alunos %}
-                        <!-- Botões de Ordenação -->
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="text-muted small fw-semibold me-1">Ordenar por:</span>
-                            <button type="button" class="btn btn-sm btn-primary active-sort" data-sort="nome" onclick="ordenarTabela(this, 'nome')">
-                                <i class="fas fa-sort-alpha-down me-1"></i> Alfabética (A-Z)
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" data-sort="status" onclick="ordenarTabela(this, 'status')">
-                                <i class="fas fa-filter me-1"></i> Status
-                            </button>
-                        </div>
+                        <span class="turma-contagem"><strong class="text-success">{{ grupo.respondidos }}</strong> responderam · <strong class="text-warning">{{ grupo.pendentes }}</strong> ainda não</span>
                     {% endif %}
                 </div>
                 
@@ -179,28 +223,27 @@
                         <table class="table table-hover align-middle mb-0 table-custom">
                             <thead>
                                 <tr>
+                                    <th class="col-conf" title="Marque para conferência (fica salvo só neste navegador)"><i class="fas fa-check-double"></i></th>
                                     <th>Estudante / Identificação</th>
                                     <th>Status da Avaliação</th>
                                     <th class="text-center">Tentativas</th>
+                                    <th class="text-center">Infrações</th>
                                     <th class="text-end">Nota Obtida</th>
                                     <th class="text-center">Ações</th>
                                 </tr>
                             </thead>
                             <tbody class="tabela-alunos">
                                 {% for item in grupo.alunos %}
-                                    <tr data-nome="{% if item.aluno.user.get_full_name %}{{ item.aluno.user.get_full_name|lower }}{% else %}{{ item.aluno|lower }}{% endif %}" 
-                                        data-status="{% if item.status == 'Respondido' %}1{% elif item.status == 'Em andamento' %}2{% elif item.status == 'Não respondido' %}3{% else %}4{% endif %}">
-                                        
+                                    <tr>
+                                        <!-- Conferência (só visual, salva no navegador) -->
+                                        <td class="col-conf">
+                                            <input type="checkbox" class="chk-conferencia" data-aluno="{{ item.aluno.uuid }}" aria-label="Conferido: {{ item.nome }}">
+                                        </td>
+
                                         <!-- Coluna com Nome Completo e Login -->
                                         <td>
                                             <div class="aluno-info-container">
-                                                <span class="aluno-nome">
-                                                    {% if item.aluno.user.get_full_name %}
-                                                        {{ item.aluno.user.get_full_name }}
-                                                    {% else %}
-                                                        {{ item.aluno }}
-                                                    {% endif %}
-                                                </span>
+                                                <span class="aluno-nome">{{ item.nome }}</span>
                                                 <div class="aluno-detalhes">
                                                     <span><i class="fas fa-user-tag me-1"></i> Login: <code>{{ item.aluno.user.username }}</code></span>
                                                     {% if item.aluno.matricula %}
@@ -235,6 +278,13 @@
                                             </span>
                                         </td>
                                         
+                                        <!-- Infrações (cada uma desconta 0,5 da nota) -->
+                                        <td class="text-center">
+                                            {% if item.infracoes %}
+                                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1" title="Desconto: {{ item.tentativa.desconto_infracoes|floatformat:2 }}">{{ item.infracoes }}</span>
+                                            {% else %}<span class="text-muted">0</span>{% endif %}
+                                        </td>
+
                                         <!-- Nota Obtida -->
                                         <td class="text-end">
                                             {% if item.tentativa and item.tentativa.finalizado %}
@@ -251,9 +301,9 @@
                                             <div class="d-flex justify-content-center gap-2">
                                                 {% if item.tentativa and item.tentativa.finalizado %}
                                                     <a href="{% url 'visualizar_resposta_aluno' questionario.uuid item.aluno.user.uuid %}" 
-                                                       class="btn btn-sm btn-outline-info px-2 py-1" 
-                                                       title="Visualizar Prova do Aluno">
-                                                        <i class="fas fa-eye me-1"></i> Ver Prova
+                                                       class="btn btn-sm {% if item.a_corrigir %}btn-warning{% else %}btn-outline-info{% endif %} px-2 py-1" 
+                                                       title="{% if item.a_corrigir %}{{ item.a_corrigir }} dissertativa(s) para corrigir{% else %}Visualizar Prova do Aluno{% endif %}">
+                                                        <i class="fas {% if item.a_corrigir %}fa-pen{% else %}fa-eye{% endif %} me-1"></i> {% if item.a_corrigir %}Corrigir ({{ item.a_corrigir }}){% else %}Ver Prova{% endif %}
                                                     </a>
                                                 {% endif %}
 
@@ -275,7 +325,7 @@
                         </table>
                     </div>
                 {% else %}
-                    <p class="text-muted fst-italic mb-0">Nenhum aluno matriculado nesta turma.</p>
+                    <p class="text-muted fst-italic mb-0">{% if publico_restrito %}Nenhum aluno selecionado desta turma.{% else %}Nenhum aluno matriculado nesta turma.{% endif %}</p>
                 {% endif %}
             </div>
         {% empty %}
@@ -287,45 +337,32 @@
         {% endfor %}
     </div>
 
-    <!-- Script de Ordenação Dinâmica -->
+    <!-- Conferência: marcações guardadas no navegador (localStorage), por questionário -->
     <script>
-        function ordenarTabela(botao, criterio) {
-            const cardTurma = botao.closest('[data-turma-container]');
-            if (!cardTurma) return;
-            
-            const tbody = cardTurma.querySelector('.tabela-alunos');
-            if (!tbody) return;
+        (function () {
+            const chave = 'conferencia-notas-{{ questionario.uuid }}';
+            let marcados = new Set(JSON.parse(localStorage.getItem(chave) || '[]'));
+            const caixas = Array.from(document.querySelectorAll('.chk-conferencia'));
+            const total = new Set(caixas.map(c => c.dataset.aluno)).size;
 
-            const linhas = Array.from(tbody.querySelectorAll('tr'));
-
-            // Alterna a classe visual ativa dos botões do grupo
-            const botoes = cardTurma.querySelectorAll('.turma-header button');
-            botoes.forEach(b => {
-                b.classList.remove('btn-primary', 'active-sort');
-                b.classList.add('btn-outline-secondary');
+            function salvar() { localStorage.setItem(chave, JSON.stringify([...marcados])); }
+            function desenhar() {
+                caixas.forEach(c => {
+                    c.checked = marcados.has(c.dataset.aluno);
+                    c.closest('tr').classList.toggle('conferido', c.checked);
+                });
+                const n = [...marcados].filter(id => caixas.some(c => c.dataset.aluno === id)).length;
+                document.getElementById('contadorConferidos').textContent = total ? `Conferidos: ${n} de ${total}` : '';
+            }
+            caixas.forEach(c => c.addEventListener('change', () => {
+                c.checked ? marcados.add(c.dataset.aluno) : marcados.delete(c.dataset.aluno);   // o mesmo aluno em duas turmas fica igual
+                salvar(); desenhar();
+            }));
+            document.getElementById('limparConferencia').addEventListener('click', () => {
+                if (!marcados.size || confirm('Desmarcar todos os alunos conferidos?')) { marcados = new Set(); salvar(); desenhar(); }
             });
-            botao.classList.remove('btn-outline-secondary');
-            botao.classList.add('btn-primary', 'active-sort');
-
-            // Ordena as linhas com base no critério
-            linhas.sort((a, b) => {
-                if (criterio === 'nome') {
-                    const nomeA = a.getAttribute('data-nome') || '';
-                    const nomeB = b.getAttribute('data-nome') || '';
-                    return nomeA.localeCompare(nomeB, 'pt-BR');
-                } else if (criterio === 'status') {
-                    const statusA = parseInt(a.getAttribute('data-status')) || 99;
-                    const statusB = parseInt(b.getAttribute('data-status')) || 99;
-                    if (statusA === statusB) {
-                        return (a.getAttribute('data-nome') || '').localeCompare(b.getAttribute('data-nome') || '', 'pt-BR');
-                    }
-                    return statusA - statusB;
-                }
-            });
-
-            // Reinsere as linhas ordenadas na tabela
-            linhas.forEach(linha => tbody.appendChild(linha));
-        }
+            desenhar();
+        })();
     </script>
 
     <!-- Bootstrap JS Bundle v5 -->

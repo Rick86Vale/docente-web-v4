@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if partida %}Editar partida{% else %}Nova partida{% endif %} · Quiz ao vivo · Docente Web{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/quiz.css' %}">
+<style>
+    .fp-config { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 16px; }
+    @media (max-width: 800px) { .fp-config { grid-template-columns: 1fr; } }
+    .fp-campo label, .fp-rotulo { display: block; font-weight: 700; color: var(--dw-tinta); margin-bottom: 6px; font-size: .92rem; }
+    .fp-campo input[type=text], .fp-campo select, .fp-filtros input, .fp-filtros select {
+        width: 100%; box-sizing: border-box; border: 1px solid var(--dw-campo); border-radius: 10px; padding: 10px 12px; font: inherit; background: #fff; color: var(--dw-tinta);
+    }
+    .fp-campo input:focus, .fp-campo select:focus, .fp-filtros input:focus, .fp-filtros select:focus { outline: none; border-color: #6366f1; box-shadow: var(--dw-foco); }
+    .fp-dica { font-size: .8rem; color: var(--dw-suave); margin-top: 5px; }
+    .fp-turmas { display: flex; flex-wrap: wrap; gap: 8px; }
+    .fp-turmas label { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--dw-campo); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-weight: 600; font-size: .88rem; background: #fff; }
+    .fp-turmas input { accent-color: #4f46e5; }
+    .fp-turmas label:has(input:checked) { background: var(--dw-indigo-claro); border-color: var(--dw-indigo-borda); color: var(--dw-indigo-esc); }
+
+    .fp-colunas { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    @media (max-width: 900px) { .fp-colunas { grid-template-columns: 1fr; } }
+    .fp-filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .fp-filtros .busca { grid-column: 1 / -1; }
+    .fp-banco, .fp-sel { list-style: none; margin: 0; padding: 0; max-height: 70vh; overflow-y: auto; }
+    .fp-q { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--dw-linha); border-radius: 10px; margin-bottom: 8px; background: #fff; }
+    .fp-q .txt { flex: 1; min-width: 0; font-size: .9rem; color: var(--dw-texto); }
+    .fp-q .cod { font-family: ui-monospace, monospace; font-size: .75rem; background: #f1f5f9; border-radius: 6px; padding: 1px 6px; color: #475569; }
+    .fp-q .cap { font-size: .75rem; color: var(--dw-suave); }
+    .fp-q .enun { margin-top: 6px; white-space: pre-wrap; color: var(--dw-tinta); font-weight: 600; line-height: 1.45; }
+    .fp-q .enun-img { display: block; max-width: 100%; max-height: 150px; object-fit: contain; margin-top: 8px; border: 1px solid var(--dw-linha); border-radius: 8px; padding: 3px; background: #fff; }
+    .fp-alts { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+    .fp-alts li { display: flex; align-items: flex-start; gap: 8px; padding: 5px 8px; border-radius: 7px; background: #f8fafc; border: 1px solid #eef2f6; font-size: .86rem; color: var(--dw-texto); }
+    .fp-alts .letra { flex: 0 0 auto; font-weight: 800; color: var(--dw-suave); }
+    .fp-alts .alt-txt { flex: 1; min-width: 0; white-space: pre-wrap; }
+    .fp-alts img { max-height: 60px; max-width: 120px; object-fit: contain; border-radius: 5px; background: #fff; }
+    .fp-alts li.correta { background: var(--dw-verde-claro); border-color: #86efac; color: #14532d; font-weight: 700; }
+    .fp-alts li.correta .letra { color: #15803d; }
+    .fp-alts .selo-certa { flex: 0 0 auto; font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #fff; background: var(--dw-verde); border-radius: 999px; padding: 2px 8px; }
+    .fp-ver-mais { margin-top: 6px; background: none; border: 0; padding: 0; color: var(--dw-indigo); font-weight: 700; font-size: .8rem; cursor: pointer; }
+    .fp-q button.fp-ver-mais { width: auto; height: auto; border: 0; background: none; border-radius: 0; color: var(--dw-indigo); }
+    .fp-q button.fp-ver-mais:hover { background: none; text-decoration: underline; }
+    .fp-q.compacta .fp-alts, .fp-q.compacta .enun-img { display: none; }
+    .fp-q.compacta .enun { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
+    .fp-q button { flex: 0 0 auto; border: 1px solid var(--dw-campo); background: #fff; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; color: var(--dw-texto); }
+    .fp-q button:hover { background: var(--dw-indigo-claro); }
+    .fp-q.na-partida { opacity: .45; }
+    .fp-q.na-partida .add { visibility: hidden; }
+    .fp-sel .fp-q { cursor: grab; }
+    .fp-sel .num { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; background: var(--dw-indigo-claro); color: var(--dw-indigo-esc); font-weight: 800; font-size: .8rem; display: grid; place-items: center; }
+    .fp-contagem { font-weight: 800; color: var(--dw-indigo-esc); }
+    .fp-rodape { position: sticky; bottom: 0; background: rgba(241,245,249,.94); backdrop-filter: blur(6px); padding: 12px 0; display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--dw-linha); }
+    .fp-sel-vazia { color: var(--dw-suave); font-style: italic; padding: 18px 4px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<form method="post" class="qv" id="form-partida" novalidate>
+    {% csrf_token %}
+    <div class="qv-topo">
+        <div>
+            <h1><span class="qv-icone"><i class="fas fa-bolt" aria-hidden="true"></i></span> {% if partida %}Editar partida{% else %}Nova partida de quiz ao vivo{% endif %}</h1>
+            <p>Use questões de múltipla escolha ou certo/errado do seu banco. Dissertativas não entram no quiz.</p>
+        </div>
+        <a href="{% url 'quiz:listar' %}" class="qv-btn neutro"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar</a>
+    </div>
+
+    <section class="qv-cartao">
+        <h2>Configuração</h2>
+        <div class="fp-config">
+            <div class="fp-campo">
+                <label for="titulo">Título da partida *</label>
+                <input type="text" id="titulo" name="titulo" maxlength="200" required value="{{ valores.titulo }}" placeholder="Ex.: Revisão relâmpago — Hardware">
+            </div>
+            <div class="fp-campo">
+                <label for="tempo">Tempo para responder</label>
+                <select id="tempo" name="tempo">
+                    <option value="" {% if not valores.tempo %}selected{% endif %}>Sem limite de tempo</option>
+                    {% for t in tempos %}<option value="{{ t }}" {% if valores.tempo == t %}selected{% endif %}>{{ t }} segundos por questão</option>{% endfor %}
+                </select>
+                <div class="fp-dica">Acerto = 500 pts + bônus de até 500 por rapidez. Sem limite, o bônus cai a zero em 30 s.</div>
+            </div>
+        </div>
+        <div class="fp-campo" style="margin-top:14px">
+            <span class="fp-rotulo">Turmas que podem entrar *</span>
+            <div class="fp-turmas">
+                {% for t in turmas %}
+                    <label><input type="checkbox" name="turmas" value="{{ t.pk }}" {% if t.pk in turmas_marcadas %}checked{% endif %}> {{ t.nome }}{% if t.ano %} ({{ t.ano }}){% endif %}</label>
+                {% empty %}
+                    <span class="fp-dica">Você ainda não tem turmas. Crie uma em Gestão › Turmas.</span>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+
+    <div class="fp-colunas">
+        <section class="qv-cartao">
+            <h2>Banco de questões</h2>
+            <div class="fp-filtros">
+                <select id="f-disciplina" aria-label="Filtrar por disciplina">
+                    <option value="">Todas as disciplinas</option>
+                    {% for d in disciplinas %}<option value="{{ d.pk }}">{{ d.nome }}</option>{% endfor %}
+                </select>
+                <select id="f-capitulo" aria-label="Filtrar por capítulo">
+                    <option value="">Todos os capítulos</option>
+                    {% for aula_id, disc_id, rotulo in capitulos %}<option value="{{ aula_id }}" data-disciplina="{{ disc_id }}">{{ rotulo }}</option>{% endfor %}
+                </select>
+                <input type="search" id="f-busca" class="busca" placeholder="Buscar por código ou texto do enunciado" aria-label="Buscar questões">
+            </div>
+            <div class="fp-dica" style="margin:-2px 0 8px;display:flex;justify-content:space-between;gap:8px"><span id="contagem-banco"></span><button type="button" class="fp-ver-mais" id="recolher-todas" style="margin:0">Recolher todas</button></div>
+            <ul class="fp-banco" id="banco">
+                {% for q in questoes %}
+                    <li class="fp-q" data-id="{{ q.pk }}" data-disciplina="{{ q.disciplina_id }}" data-capitulo="{{ q.aula_id|default:'' }}"
+                        data-busca="{{ q.identificador|lower }} {{ q.enunciado|lower|truncatechars:400 }}">
+                        <div class="txt">
+                            <span class="cod">{{ q.identificador }}</span> <span class="cap">{{ q.disciplina.nome }}{% if q.rotulo_capitulo %} · {{ q.rotulo_capitulo }}{% endif %} · {{ q.get_tipo_display }}</span>
+                            <div class="enun">{{ q.enunciado|striptags }}</div>
+                            {% if q.imagem %}<img class="enun-img" src="{{ q.imagem.url }}" alt="Imagem do enunciado" loading="lazy">{% endif %}
+                            <ul class="fp-alts" aria-label="Alternativas">
+                                {% for a in q.alternativas.all %}
+                                    <li class="{% if a.correta %}correta{% endif %}">
+                                        <span class="letra">{% if q.tipo == 'CERTO_ERRADO' %}{% if a.correta %}✓{% else %}•{% endif %}{% else %}{{ forloop.counter|add:64|stringformat:"c" }}){% endif %}</span>
+                                        <span class="alt-txt">{{ a.texto|default:"" }}</span>
+                                        {% if a.imagem %}<img src="{{ a.imagem.url }}" alt="Imagem da alternativa" loading="lazy">{% endif %}
+                                        {% if a.correta %}<span class="selo-certa">Correta</span>{% endif %}
+                                    </li>
+                                {% empty %}
+                                    <li>Sem alternativas cadastradas.</li>
+                                {% endfor %}
+                            </ul>
+                            <button type="button" class="fp-ver-mais" hidden>Mostrar menos</button>
+                        </div>
+                        <button type="button" class="add" title="Adicionar à partida" aria-label="Adicionar questão {{ q.identificador }}"><i class="fas fa-plus"></i></button>
+                    </li>
+                {% empty %}
+                    <li class="fp-sel-vazia">Nenhuma questão objetiva no seu banco ainda.</li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        <section class="qv-cartao">
+            <h2>Na partida: <span class="fp-contagem" id="contagem-sel">0</span> questão(ões)</h2>
+            <div class="fp-dica" style="margin:-4px 0 10px">Arraste para mudar a ordem. Todos os alunos recebem as questões nesta ordem.</div>
+            <ul class="fp-sel" id="selecionadas"></ul>
+            <p class="fp-sel-vazia" id="sel-vazia">Adicione questões com o botão <i class="fas fa-plus"></i>.</p>
+        </section>
+    </div>
+
+    <div class="fp-rodape">
+        <a href="{% url 'quiz:listar' %}" class="qv-btn neutro">Cancelar</a>
+        <button type="submit" class="qv-btn primario"><i class="fas fa-floppy-disk" aria-hidden="true"></i> Salvar e abrir o painel</button>
+    </div>
+    <div id="campos-questoes"></div>
+</form>
+{{ selecionadas|json_script:"selecionadas-iniciais" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const banco = document.getElementById('banco');
+    const sel = document.getElementById('selecionadas');
+    const itensBanco = Array.from(banco.querySelectorAll('.fp-q[data-id]'));
+    const porId = Object.fromEntries(itensBanco.map(li => [li.dataset.id, li]));
+    const fDisc = document.getElementById('f-disciplina'), fCap = document.getElementById('f-capitulo'), fBusca = document.getElementById('f-busca');
+
+    function filtrar() {
+        const d = fDisc.value, c = fCap.value, b = fBusca.value.trim().toLowerCase();
+        Array.from(fCap.options).forEach(o => { if (o.value) o.hidden = !!d && o.dataset.disciplina !== d; });
+        if (fCap.selectedOptions[0] && fCap.selectedOptions[0].hidden) fCap.value = '';
+        let n = 0;
+        itensBanco.forEach(li => {
+            const ok = (!d || li.dataset.disciplina === d) && (!fCap.value || li.dataset.capitulo === fCap.value) && (!b || li.dataset.busca.includes(b));
+            li.hidden = !ok; if (ok) n++;
+        });
+        document.getElementById('contagem-banco').textContent = n + ' questão(ões) no filtro';
+    }
+    [fDisc, fCap].forEach(e => e.addEventListener('change', filtrar));
+    fBusca.addEventListener('input', filtrar);
+
+    function atualizar() {
+        const ids = Array.from(sel.children).map(li => li.dataset.id);
+        sel.querySelectorAll('.num').forEach((n, i) => n.textContent = i + 1);
+        itensBanco.forEach(li => li.classList.toggle('na-partida', ids.includes(li.dataset.id)));
+        document.getElementById('contagem-sel').textContent = ids.length;
+        document.getElementById('sel-vazia').hidden = ids.length > 0;
+    }
+    function adicionar(id) {
+        const orig = porId[id];
+        if (!orig || sel.querySelector(`[data-id="${id}"]`)) return;
+        const li = document.createElement('li');
+        li.className = 'fp-q'; li.dataset.id = id;
+        li.innerHTML = '<span class="num"></span>' + orig.querySelector('.txt').outerHTML +
+            '<button type="button" class="rem" title="Remover da partida" aria-label="Remover"><i class="fas fa-xmark"></i></button>';
+        li.classList.add('compacta');   // na lista da partida começa recolhida, para facilitar arrastar
+        const vm = li.querySelector('.fp-ver-mais'); if (vm) vm.textContent = 'Mostrar tudo';
+        sel.appendChild(li);
+        ligarVerMais(li);
+        atualizar();
+    }
+    banco.addEventListener('click', e => { const b = e.target.closest('.add'); if (b) adicionar(b.closest('.fp-q').dataset.id); });
+
+    // Recolher/expandir cada questão (o padrão é mostrar tudo: enunciado completo e alternativas)
+    function ligarVerMais(raiz) {
+        raiz.querySelectorAll('.fp-ver-mais').forEach(b => {
+            b.hidden = false;
+            b.onclick = () => {
+                const li = b.closest('.fp-q');
+                li.classList.toggle('compacta');
+                b.textContent = li.classList.contains('compacta') ? 'Mostrar tudo' : 'Mostrar menos';
+            };
+        });
+    }
+    ligarVerMais(banco);
+    document.getElementById('recolher-todas').addEventListener('click', e => {
+        const recolher = e.currentTarget.dataset.estado !== 'recolhido';
+        itensBanco.forEach(li => {
+            li.classList.toggle('compacta', recolher);
+            const b = li.querySelector('.fp-ver-mais'); if (b) b.textContent = recolher ? 'Mostrar tudo' : 'Mostrar menos';
+        });
+        e.currentTarget.dataset.estado = recolher ? 'recolhido' : '';
+        e.currentTarget.textContent = recolher ? 'Expandir todas' : 'Recolher todas';
+    });
+    sel.addEventListener('click', e => { const b = e.target.closest('.rem'); if (b) { b.closest('.fp-q').remove(); atualizar(); } });
+    if (window.Sortable) Sortable.create(sel, { animation: 150, onEnd: atualizar });
+
+    JSON.parse(document.getElementById('selecionadas-iniciais').textContent).forEach(id => adicionar(String(id)));
+    filtrar(); atualizar();
+
+    // Envia as questões na ordem da lista da direita
+    document.getElementById('form-partida').addEventListener('submit', () => {
+        const destino = document.getElementById('campos-questoes');
+        destino.innerHTML = '';
+        Array.from(sel.children).forEach(li => {
+            const i = document.createElement('input'); i.type = 'hidden'; i.name = 'questoes'; i.value = li.dataset.id; destino.appendChild(i);
+        });
+    });
+})();
+</script>
+{% endblock %}

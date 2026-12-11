@@ -771,6 +771,24 @@
                 margin-bottom: 0;
             }
 
+            .extra-card h4 i { margin-right: 4px; opacity: .9; }
+            .rec-qtd { float: right; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,.16); font-size: .72rem; font-weight: 700; text-align: center; }
+            .video-capa { position: relative; display: block; }
+            .video-play { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+            .video-play i { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding-left: 3px; border-radius: 50%; background: rgba(15, 23, 42, .72); color: #fff; font-size: .85rem; transition: transform .18s ease, background .18s ease; }
+            .video-item:hover .video-play i { transform: scale(1.08); background: #dc2626; }
+            .rec-lista { margin: 0; padding: 0; list-style: none; }
+            .sidebar-recursos a.rec-item { display: flex; align-items: flex-start; gap: 9px; padding: 7px 6px; border-radius: 8px; text-decoration: none; transition: background .15s ease; }
+            .sidebar-recursos a.rec-item:hover { background: rgba(255, 255, 255, .12); }
+            .rec-icone { flex: 0 0 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 7px; background: rgba(255, 255, 255, .16); font-size: .8rem; }
+            .rec-icone.pdf { background: rgba(248, 113, 113, .28); }
+            .rec-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+            .rec-titulo { font-size: .86rem; font-weight: 600; line-height: 1.3; }
+            .rec-dominio { color: rgba(255, 255, 255, .68); font-size: .72rem; }
+            .rec-vazio { margin: 4px 2px 14px; color: rgba(255, 255, 255, .72); font-size: .85rem; font-style: italic; }
+            .sidebar-recursos a.rec-gerenciar { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 4px 0 16px; padding: 8px 10px; border: 1px dashed rgba(255, 255, 255, .4); border-radius: 8px; font-size: .84rem; font-weight: 600; text-decoration: none; }
+            .sidebar-recursos a.rec-gerenciar:hover { border-style: solid; background: rgba(255, 255, 255, .1); }
+
             .sidebar-recursos .extra-card[style*="#e8f4fd"] {
                 border-color: rgba(255, 255, 255, 0.35) !important;
                 background: rgba(255, 255, 255, 0.12) !important;
@@ -1083,7 +1101,189 @@
                 }
             }
 
-            @media (prefers-reduced-motion: reduce) {
+            /* ==========================================================================
+               REFINAMENTO FINAL (só tela): layout fluido, respiro na leitura e recursos.
+               Fica por último para prevalecer sobre as camadas acima; a impressão
+               (@media print) e o interior dos blocos de código (codigo.css) não mudam.
+               ========================================================================== */
+            @media screen {
+                .layout-aula-container {
+                    --leitura-max: 900px;                         /* largura confortável do texto */
+                    --respiro-x: clamp(20px, 3.2vw, 56px);        /* margem lateral da coluna central */
+                    --ritmo: clamp(1.1rem, .9rem + .6vw, 1.5rem); /* espaço base entre blocos */
+                }
+
+                /* ---------- Coluna central ---------- */
+                .main-conteudo {
+                    padding-top: clamp(20px, 2.4vw, 36px) !important;
+                    padding-bottom: clamp(32px, 4vw, 56px) !important;
+                    /* Margem mínima de --respiro-x; em telas largas centraliza o texto em até --leitura-max */
+                    padding-left: max(var(--respiro-x), calc((100% - var(--leitura-max)) / 2)) !important;
+                    padding-right: max(var(--respiro-x), calc((100% - var(--leitura-max)) / 2)) !important;
+                }
+                .main-conteudo > h2:first-child { margin-bottom: clamp(16px, 1.6vw, 22px) !important; line-height: 1.15; }
+                .main-conteudo > h1 { margin: clamp(22px, 2.6vw, 34px) 0 clamp(20px, 2.2vw, 30px) !important; text-wrap: balance; }
+                .main-conteudo .actions,
+                .main-conteudo .painel-autor { border-radius: 14px !important; }
+
+                .markdown-body {
+                    font-size: clamp(1rem, .96rem + .18vw, 1.075rem);
+                    line-height: 1.7;
+                }
+                .markdown-body p {
+                    margin: 0 0 calc(var(--ritmo) * .95);
+                    font-size: inherit;
+                    line-height: 1.75;
+                }
+                .markdown-body h1, .markdown-body h2, .markdown-body h3, .markdown-body h4 {
+                    line-height: 1.2;
+                    text-wrap: balance;
+                    scroll-margin-top: 80px;
+                }
+                .markdown-body h1 { margin: calc(var(--ritmo) * 2.1) 0 calc(var(--ritmo) * .75); }
+                .markdown-body h2 { margin: calc(var(--ritmo) * 1.9) 0 calc(var(--ritmo) * .7); }
+                .markdown-body h3 { margin: calc(var(--ritmo) * 1.5) 0 calc(var(--ritmo) * .55); }
+                .markdown-body h4 { margin: calc(var(--ritmo) * 1.25) 0 calc(var(--ritmo) * .5); }
+                .markdown-body > :first-child { margin-top: 0; }
+
+                .markdown-body ul, .markdown-body ol { margin: 0 0 var(--ritmo); padding-left: 1.6rem; }
+                .markdown-body li { margin-bottom: .5rem; line-height: 1.6; }
+                .markdown-body li > ul, .markdown-body li > ol { margin: .45rem 0 .2rem; }
+                .markdown-body li::marker { color: var(--aula-primary); }
+
+                .markdown-body .codehilite { margin: calc(var(--ritmo) * 1.1) 0; }   /* só o espaço ao redor */
+                .markdown-body pre:not(.codehilite pre),
+                .markdown-body table,
+                .markdown-body blockquote,
+                .markdown-body .callout { margin-top: calc(var(--ritmo) * 1.1) !important; margin-bottom: calc(var(--ritmo) * 1.1) !important; }
+                .markdown-body blockquote, .markdown-body .callout { border-radius: 10px; }
+                .markdown-body img { margin-top: calc(var(--ritmo) * 1.2); margin-bottom: calc(var(--ritmo) * .6); border-radius: 10px; }
+                .markdown-body hr { margin: calc(var(--ritmo) * 2) 0; }
+
+                /* ---------- Barras laterais ---------- */
+                .sidebar-capitulos { padding: clamp(18px, 1.8vw, 26px) clamp(10px, 1vw, 16px) !important; }
+                .sidebar-recursos { padding: clamp(18px, 1.8vw, 26px) clamp(12px, 1.1vw, 18px) !important; }
+                .sidebar-capitulos h3,
+                .sidebar-recursos > h3 {
+                    margin: 0 0 16px !important;
+                    padding: 0 4px 12px !important;
+                    border-bottom-color: rgba(255, 255, 255, .16) !important;
+                    font-size: 1.02rem !important;
+                    letter-spacing: -.01em;
+                }
+
+                /* ---------- Recursos da Aula ---------- */
+                .sidebar-recursos .extra-card {
+                    margin: 0 0 14px !important;
+                    padding: 12px !important;
+                    border: 1px solid rgba(255, 255, 255, .14) !important;
+                    border-radius: 14px !important;
+                    background: rgba(255, 255, 255, .06) !important;
+                    box-shadow: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 8px 24px rgba(2, 6, 23, .18);
+                    backdrop-filter: blur(2px);
+                }
+                .sidebar-recursos .extra-card h4 {
+                    display: flex; align-items: center; gap: 7px;
+                    margin: 0 0 10px !important;
+                    padding: 0 2px 9px !important;
+                    border-bottom: 1px solid rgba(255, 255, 255, .12) !important;
+                    color: rgba(255, 255, 255, .92) !important;
+                    font-size: .74rem !important;
+                    font-weight: 800 !important;
+                    letter-spacing: .09em;
+                    text-transform: uppercase;
+                }
+                .sidebar-recursos .extra-card h4 i { margin: 0; font-size: .9rem; opacity: .85; }
+                .sidebar-recursos .rec-qtd {
+                    margin-left: auto; float: none;
+                    background: rgba(255, 255, 255, .14); color: #fff;
+                    letter-spacing: 0; text-transform: none;
+                }
+
+                .sidebar-recursos .video-list { display: grid; gap: 10px; }
+                .sidebar-recursos .video-item {
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    border: 1px solid rgba(255, 255, 255, .12) !important;
+                    border-radius: 11px;
+                    background: rgba(255, 255, 255, .05) !important;
+                    overflow: hidden;
+                    transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
+                }
+                .sidebar-recursos .video-item:hover {
+                    transform: translateY(-2px);
+                    border-color: rgba(255, 255, 255, .32) !important;
+                    background: rgba(255, 255, 255, .10) !important;
+                    box-shadow: 0 10px 22px rgba(2, 6, 23, .28);
+                }
+                .sidebar-recursos .video-item img { border-radius: 0; }
+                .sidebar-recursos .video-item p {
+                    margin: 0 !important;
+                    padding: 9px 11px 11px;
+                    font-size: .84rem !important;
+                    font-weight: 650 !important;
+                    line-height: 1.35 !important;
+                }
+
+                .sidebar-recursos .rec-lista { display: grid; gap: 4px; }
+                .sidebar-recursos .rec-lista li { margin: 0 !important; }
+                .sidebar-recursos a.rec-item {
+                    gap: 10px;
+                    padding: 8px !important;
+                    border: 1px solid transparent;
+                    border-radius: 10px;
+                    transition: background .15s ease, border-color .15s ease;
+                }
+                .sidebar-recursos a.rec-item:hover {
+                    border-color: rgba(255, 255, 255, .16);
+                    background: rgba(255, 255, 255, .09);
+                }
+                .sidebar-recursos .rec-icone { flex-basis: 30px; height: 30px; border-radius: 8px; background: rgba(255, 255, 255, .12); }
+                .sidebar-recursos .rec-icone.pdf { background: rgba(248, 113, 113, .24); color: #fecaca; }
+                .sidebar-recursos .rec-titulo { font-size: .84rem; font-weight: 600; line-height: 1.35; }
+                .sidebar-recursos .rec-dominio { color: rgba(226, 232, 240, .66); font-size: .7rem; letter-spacing: .01em; }
+                .sidebar-recursos a.rec-gerenciar { border-radius: 12px; border-color: rgba(255, 255, 255, .3); }
+
+                /* Cartão do quiz (estilo em linha no HTML) */
+                .sidebar-recursos .extra-card[style*="#e8f4fd"] { padding: 14px !important; }
+
+                /* ---------- Telas médias e pequenas (colunas empilhadas) ---------- */
+                @media (max-width: 991.98px) {
+                    .layout-aula-container { --respiro-x: clamp(16px, 4.5vw, 36px); }
+                    .sidebar-recursos,
+                    .sidebar-capitulos { padding: 22px var(--respiro-x) !important; }
+                    /* recursos em duas colunas quando houver espaço */
+                    .sidebar-recursos .video-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+                }
+                @media (max-width: 575.98px) {
+                    .main-conteudo { padding: 18px 16px 28px !important; }
+                    .sidebar-recursos,
+                    .sidebar-capitulos { padding: 18px 14px !important; }
+                    .markdown-body p { line-height: 1.7; }
+                }
+
+                /* ---------- Grade fluida (desktop) ---------- */
+                @media (min-width: 992px) {
+                    .layout-aula-container {
+                        grid-template-columns: clamp(250px, 20vw, 320px) minmax(0, 1fr) clamp(240px, 18vw, 300px) !important;
+                    }
+                    .sidebar-capitulos,
+                    .sidebar-recursos { width: auto !important; min-width: 0 !important; max-width: none !important; }
+                }
+            }
+
+            /* Caixa de leitura do aluno (parte inferior da aula) */
+        .leitura-box { margin-top: 40px; padding: 22px 20px; border-top: 2px solid #eee; text-align: center; background: #fafafa; border-radius: 0 0 12px 12px; }
+        .leitura-box .leitura-texto { color: #555; font-weight: 500; margin-bottom: 12px; }
+        .leitura-box .leitura-texto strong { font-variant-numeric: tabular-nums; color: #4338ca; }
+        .leitura-box .leitura-barra { height: 6px; max-width: 360px; margin: 0 auto 14px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+        .leitura-box .leitura-barra span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #1d4ed8, #6d28d9); transition: width 1s linear; }
+        .leitura-box .leitura-aviso { color: #b45309; background: #fffbeb; border: 1px solid #fde68a; display: block; width: fit-content; margin: 0 auto 12px; padding: 6px 12px; border-radius: 8px; font-size: .88rem; }
+        .leitura-box .leitura-aviso[hidden] { display: none; }
+        .leitura-box.concluida { background: #f0fdf4; border-top-color: #bbf7d0; }
+        .leitura-box.concluida .leitura-texto { color: #15803d; margin-bottom: 0; }
+
+        @media (prefers-reduced-motion: reduce) {
                 .layout-aula-container *,
                 .layout-aula-container *::before,
                 .layout-aula-container *::after {
@@ -1186,10 +1386,17 @@
             {{ conteudo_html|markdown }}
         </article>
 
-        {% if not e_autor %}
-            <div id="timer-box" style="margin-top: 40px; padding: 25px; border-top: 2px solid #eee; text-align: center; background: #fafafa;">
-                <p id="timer-text" style="color: #666; font-weight: 500;">Leia o conteúdo com atenção. O botão será liberado em 30 segundos.</p>
-                <button id="btn-marcar-lida" class="btn btn-success" disabled>Aguardando leitura...</button>
+        {# Botão de leitura do aluno: não aparece na apresentação da disciplina #}
+        {% if not e_autor and not eh_apresentacao %}
+            <div id="timer-box" class="leitura-box no-print{% if ja_lida %} concluida{% endif %}">
+                {% if ja_lida %}
+                    <p class="leitura-texto"><i class="fas fa-circle-check" aria-hidden="true"></i> Você já concluiu esta aula.</p>
+                {% else %}
+                    <p id="timer-text" class="leitura-texto" aria-live="polite">Leia o conteúdo com atenção. O botão será liberado em <strong id="timer-restante">05:00</strong>.</p>
+                    <div class="leitura-barra" aria-hidden="true"><span id="timer-barra"></span></div>
+                    <p id="timer-aviso" class="leitura-aviso" hidden><i class="fas fa-rotate-left" aria-hidden="true"></i> Você saiu da aba, então a contagem recomeçou do início.</p>
+                    <button id="btn-marcar-lida" class="btn btn-success" disabled>Aguardando leitura…</button>
+                {% endif %}
             </div>
         {% endif %}
 
@@ -1229,17 +1436,21 @@
     SEÇÃO HTML 4: SIDEBAR DE RECURSOS (Única, reutilizada perfeitamente para Desktop e Celular)
     ========================================================================== -->
     <aside class="sidebar-recursos">
-        <h3>Recursos</h3>
+        <h3>Recursos da Aula</h3>
         
+        {% with videos=aula.videos.all pdfs=aula.pdfs.all links=aula.links_uteis.all %}
         <!-- Vídeos -->
-        {% if aula.videos.all %}
+        {% if videos %}
             <div class="extra-card">
-                <h4>🎥 Vídeos</h4>
+                <h4><i class="fab fa-youtube" aria-hidden="true"></i> Vídeos <span class="rec-qtd">{{ videos|length }}</span></h4>
                 <div class="video-list">
-                    {% for video in aula.videos.all %}
+                    {% for video in videos %}
                         <div class="video-item">
-                            <a href="{{ video.url }}" target="_blank">
-                                <img src="{{ video.get_thumbnail }}" alt="{{ video.titulo }}">
+                            <a href="{{ video.url }}" target="_blank" rel="noopener noreferrer" title="Assistir: {{ video.titulo }} (abre em nova aba)">
+                                <span class="video-capa">
+                                    <img src="{{ video.get_thumbnail }}" alt="" loading="lazy">
+                                    <span class="video-play" aria-hidden="true"><i class="fas fa-play"></i></span>
+                                </span>
                                 <p>{{ video.titulo }}</p>
                             </a>
                         </div>
@@ -1249,13 +1460,16 @@
         {% endif %}
 
         <!-- PDFs -->
-        {% if aula.pdfs.all %}
+        {% if pdfs %}
             <div class="extra-card">
-                <h4>📄 PDFs</h4>
-                <ul style="list-style: none; padding: 0; font-size: 0.9em;">
-                    {% for pdf in aula.pdfs.all %}
-                        <li style="margin-bottom: 5px;">
-                            <a href="{{ pdf.link }}" target="_blank">{{ pdf.titulo }}</a>
+                <h4><i class="fas fa-file-pdf" aria-hidden="true"></i> PDFs <span class="rec-qtd">{{ pdfs|length }}</span></h4>
+                <ul class="rec-lista">
+                    {% for pdf in pdfs %}
+                        <li>
+                            <a class="rec-item" href="{{ pdf.link }}" target="_blank" rel="noopener noreferrer" title="Abrir o PDF em nova aba">
+                                <span class="rec-icone pdf" aria-hidden="true"><i class="fas fa-file-pdf"></i></span>
+                                <span class="rec-texto"><span class="rec-titulo">{{ pdf.titulo }}</span>{% if pdf.dominio %}<span class="rec-dominio">{{ pdf.dominio }}</span>{% endif %}</span>
+                            </a>
                         </li>
                     {% endfor %}
                 </ul>
@@ -1263,18 +1477,29 @@
         {% endif %}
 
         <!-- Links Úteis -->
-        {% if aula.links_uteis.all %}
+        {% if links %}
             <div class="extra-card">
-                <h4>🔗 Links</h4>
-                <ul style="list-style: none; padding: 0; font-size: 0.9em;">
-                    {% for link in aula.links_uteis.all %}
-                        <li style="margin-bottom: 5px;">
-                            <a href="{{ link.url }}" target="_blank">{{ link.titulo }}</a>
+                <h4><i class="fas fa-link" aria-hidden="true"></i> Links <span class="rec-qtd">{{ links|length }}</span></h4>
+                <ul class="rec-lista">
+                    {% for link in links %}
+                        <li>
+                            <a class="rec-item" href="{{ link.url }}" target="_blank" rel="noopener noreferrer" title="Abrir o site em nova aba">
+                                <span class="rec-icone" aria-hidden="true"><i class="fas fa-arrow-up-right-from-square"></i></span>
+                                <span class="rec-texto"><span class="rec-titulo">{{ link.titulo }}</span>{% if link.dominio %}<span class="rec-dominio">{{ link.dominio }}</span>{% endif %}</span>
+                            </a>
                         </li>
                     {% endfor %}
                 </ul>
             </div>
         {% endif %}
+
+        {% if not videos and not pdfs and not links %}
+            <p class="rec-vazio">{% if e_autor %}Esta aula ainda não tem vídeos, PDFs ou links.{% else %}Esta aula não tem materiais complementares.{% endif %}</p>
+        {% endif %}
+        {% if e_autor and aula.disciplina.professor_id == request.user.id %}
+            <a class="rec-gerenciar" href="{% url 'menu_recursos' aula.uuid %}"><i class="fas fa-sliders" aria-hidden="true"></i> Gerenciar recursos da aula</a>
+        {% endif %}
+        {% endwith %}
 
         <!-- Quiz da Aula -->
         {% if not e_autor and aula.quizzes.first %}
@@ -1315,39 +1540,82 @@
     /* ==========================================================================
     SEÇÃO JS 2: TEMPORIZADOR DE LEITURA (EXCLUSIVO PARA ALUNOS)
     ========================================================================== */
-    {% if not e_autor %}
+    {% if not e_autor and not eh_apresentacao and not ja_lida %}
     document.addEventListener("DOMContentLoaded", function() {
         const btn = document.getElementById('btn-marcar-lida');
         const timerText = document.getElementById('timer-text');
-        
-        if (btn && timerText) {
-            let timeLeft = 30;
+        const restante = document.getElementById('timer-restante');
+        const barra = document.getElementById('timer-barra');
+        const aviso = document.getElementById('timer-aviso');
+        if (!btn || !timerText) return;
 
-            const countdown = setInterval(() => {
-                timeLeft--;
-                if (timeLeft > 0) {
-                    timerText.innerText = `O botão será liberado em ${timeLeft} segundos.`;
-                } else {
-                    clearInterval(countdown);
-                    timerText.innerText = "Conteúdo lido? Marque abaixo.";
-                    btn.disabled = false;
-                    btn.innerHTML = '<i class="fas fa-check"></i> Marcar como Lida';
-                    btn.classList.replace('btn-success', 'btn-primary');
-                }
-            }, 1000);
+        // 5 minutos de leitura com a aba visível. Sair da aba (ou a janela perder o foco) zera a contagem,
+        // que recomeça do início quando o aluno volta; nada corre em segundo plano.
+        const TOTAL = {{ tempo_leitura|default:300 }};
+        let lidos = 0, intervalo = null, liberado = false;
+        const fmt = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
 
-            btn.onclick = function() {
-                fetch("{% url 'marcar_aula_lida' aula.uuid %}", {
-                    method: 'POST',
-                    headers: { 'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json' }
-                }).then(r => r.json()).then(() => {
-                    btn.disabled = true;
-                    btn.innerText = "Aula Concluída!";
-                    btn.classList.replace('btn-primary', 'btn-success');
-                    timerText.innerText = "✅ Você concluiu esta aula.";
-                });
-            };
+        function desenhar() {
+            restante.textContent = fmt(TOTAL - lidos);
+            barra.style.width = (lidos / TOTAL * 100) + '%';
         }
+        function liberar() {
+            liberado = true;
+            parar();
+            timerText.textContent = "Conteúdo lido? Marque abaixo.";
+            barra.style.width = '100%';
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-check"></i> Marcar como lida';
+            btn.classList.replace('btn-success', 'btn-primary');
+        }
+        function tique() {
+            lidos++;
+            if (lidos >= TOTAL) { liberar(); return; }
+            desenhar();
+        }
+        function iniciar() {
+            if (liberado || intervalo || document.hidden || !document.hasFocus()) return;
+            intervalo = setInterval(tique, 1000);
+        }
+        function parar() { clearInterval(intervalo); intervalo = null; }
+        function zerar() {
+            if (liberado) return;           // depois de liberado, o botão continua disponível
+            parar();
+            if (lidos > 0) aviso.hidden = false;
+            lidos = 0;
+            desenhar();
+        }
+
+        document.addEventListener('visibilitychange', () => { if (document.hidden) zerar(); else iniciar(); });
+        // Perder o foco para outra janela zera; clicar num vídeo/iframe da própria aula não conta como sair
+        window.addEventListener('blur', () => setTimeout(() => {
+            const el = document.activeElement;
+            if (el && el.tagName === 'IFRAME' && !document.hidden) return;
+            zerar();
+        }, 0));
+        window.addEventListener('focus', iniciar);
+        desenhar();
+        iniciar();
+
+        btn.onclick = function() {
+            btn.disabled = true;
+            fetch("{% url 'marcar_aula_lida' aula.uuid %}", {
+                method: 'POST',
+                headers: { 'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json' }
+            }).then(r => r.json().then(d => ({ ok: r.ok, d }))).then(({ ok, d }) => {
+                if (!ok) {
+                    // O servidor conta desde a abertura da página: se ainda faltar tempo, avisa e reabilita
+                    timerText.textContent = (d && d.faltam) ? `Faltam ${fmt(d.faltam)} de leitura. Tente de novo em instantes.` : 'Não foi possível marcar agora. Tente novamente.';
+                    btn.disabled = false;
+                    return;
+                }
+                btn.innerText = "Aula concluída!";
+                btn.classList.replace('btn-primary', 'btn-success');
+                timerText.textContent = "✅ Você concluiu esta aula.";
+                aviso.hidden = true;
+                document.getElementById('timer-box').classList.add('concluida');
+            }).catch(() => { btn.disabled = false; timerText.textContent = 'Sem conexão. Tente novamente.'; });
+        };
     });
     {% endif %}
 </script>

@@ -234,7 +234,7 @@
         {% if user.is_staff or user.tipo_usuario == 'PROFESSOR' %}
             <!-- QUESTÕES -->
             <li class="dropdown">
-                <a href="#" class="nav-item dropdown-toggle{% if p|slice:':10' == '/questoes/' %} ativo{% endif %}" aria-haspopup="true" aria-expanded="false">
+                <a href="#" class="nav-item dropdown-toggle{% if p|slice:':10' == '/questoes/' or p|slice:':6' == '/quiz/' %} ativo{% endif %}" aria-haspopup="true" aria-expanded="false">
                     <i class="fas fa-circle-question" aria-hidden="true"></i> Questões
                 </a>
                 <ul class="dropdown-menu">
@@ -243,9 +243,13 @@
                     <li><a href="{% url 'criar_questao' %}"><i class="fas fa-plus"></i> Nova questão</a></li>
                     <li><a href="{% url 'dashboard_questoes' %}"><i class="fas fa-chart-pie"></i> Painel de questões</a></li>
                     <li class="menu-sep" role="separator"></li>
-                    <li class="menu-rotulo">Questionários</li>
-                    <li><a href="{% url 'listar_questionarios' %}"><i class="fas fa-clipboard-list"></i> Todos os questionários</a></li>
-                    <li><a href="{% url 'criar_questionario' %}"><i class="fas fa-plus"></i> Novo questionário</a></li>
+                    <li class="menu-rotulo">Questionários Assíncronos</li>
+                    <li><a href="{% url 'listar_questionarios' %}"><i class="fas fa-clock"></i> Todos os questionários assíncronos</a></li>
+                    <li><a href="{% url 'criar_questionario' %}"><i class="fas fa-plus"></i> Novo questionário assíncrono</a></li>
+                    <li class="menu-sep" role="separator"></li>
+                    <li class="menu-rotulo">Quiz ao vivo</li>
+                    <li><a href="{% url 'quiz:listar' %}"><i class="fas fa-bolt"></i> Minhas partidas</a></li>
+                    <li><a href="{% url 'quiz:criar' %}"><i class="fas fa-plus"></i> Nova partida</a></li>
                 </ul>
             </li>
 
@@ -255,8 +259,8 @@
                     <i class="fas fa-file-lines" aria-hidden="true"></i> Provas
                 </a>
                 <ul class="dropdown-menu">
-                    <li><a href="{% url 'listar_provas' %}"><i class="fas fa-layer-group"></i> Provas e variantes</a></li>
-                    <li><a href="{% url 'criar_prova' %}"><i class="fas fa-plus"></i> Nova prova (gerar versões)</a></li>
+                    <li><a href="{% url 'provas_em_construcao' %}"><i class="fas fa-layer-group"></i> Provas e variantes</a></li>
+                    <li><a href="{% url 'provas_em_construcao' %}"><i class="fas fa-plus"></i> Nova prova (gerar versões)</a></li>
                 </ul>
             </li>
         {% endif %}
@@ -310,6 +314,13 @@
                 </ul>
             </li>
 
+            <!-- TUTORIAIS (lista do professor: liberar/ocultar, editar, excluir) -->
+            <li>
+                <a href="{% url 'listar_tutoriais' %}" class="nav-item{% if p|slice:':11' == '/tutoriais/' and 'guia-markdown' not in p %} ativo{% endif %}">
+                    <i class="fas fa-circle-play" aria-hidden="true"></i> Tutoriais
+                </a>
+            </li>
+
             <!-- GUIA DE MARKDOWN (link fixo, só professores) -->
             <li>
                 <a href="{% url 'guia_markdown' %}" class="nav-item{% if 'guia-markdown' in p %} ativo{% endif %}" title="Guia de Markdown: como formatar aulas e tutoriais">
@@ -351,8 +362,10 @@
                     <li><a href="{% url 'ver_disciplinas_aluno' %}" class="ver-todas"><i class="fas fa-arrow-right"></i> Ver todas</a></li>
                 </ul>
             </li>
-            <li><a href="{% url 'listar_turmas_aluno' %}" class="nav-item{% if 'minhas-turmas' in p or '/avisos/' in p %} ativo{% endif %}"><i class="fas fa-bullhorn" aria-hidden="true"></i> Mural de avisos</a></li>
-            <li><a href="{% url 'listar_questionarios_aluno' %}" class="nav-item{% if p|slice:':10' == '/questoes/' %} ativo{% endif %}"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Questionários</a></li>
+            <li><a href="{% url 'mural_em_construcao' %}" class="nav-item{% if p == '/mural/' or '/avisos/' in p %} ativo{% endif %}"><i class="fas fa-bullhorn" aria-hidden="true"></i> Mural de avisos</a></li>
+            <li><a href="{% url 'listar_questionarios_aluno' %}" class="nav-item{% if p|slice:':10' == '/questoes/' %} ativo{% endif %}"><i class="fas fa-clock" aria-hidden="true"></i> Questionários Assíncronos</a></li>
+            <li><a href="{% url 'quiz:aluno' %}" class="nav-item{% if p|slice:':6' == '/quiz/' %} ativo{% endif %}"><i class="fas fa-bolt" aria-hidden="true"></i> Quiz ao vivo</a></li>
+            <li><a href="{% url 'listar_tutoriais' %}" class="nav-item{% if p|slice:':11' == '/tutoriais/' and 'guia-markdown' not in p %} ativo{% endif %}"><i class="fas fa-circle-play" aria-hidden="true"></i> Tutoriais</a></li>
         {% endif %}
 
         <!-- USUÁRIO: perfil, backups e sair -->

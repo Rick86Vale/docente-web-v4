@@ -145,13 +145,13 @@ def excluir_disciplina(request, pk):
 @login_required
 @user_passes_test(eh_professor)
 def exportar_disciplina(request, disciplina_id):
+    """Só os dados (JSON), com aulas e Recursos da Aula. Para levar imagens e PDFs, use o .zip."""
+    from ..exportacao import dados_disciplina
+
     disciplina = get_object_or_404(Disciplina, pk=disciplina_id, professor=request.user)
-    data = {
-        'disciplina': disciplina.nome,
-        'descricao': disciplina.descricao,
-        'aulas': list(disciplina.aulas.values('titulo', 'ordem', 'publicado', 'conteudo'))
-    }
-    response = HttpResponse(json.dumps(data, indent=4), content_type="application/json")
+    aulas = disciplina.aulas.order_by('ordem').prefetch_related('videos', 'pdfs', 'links_uteis')
+    data = dados_disciplina(disciplina, aulas)
+    response = HttpResponse(json.dumps(data, ensure_ascii=False, indent=2), content_type="application/json; charset=utf-8")
     response['Content-Disposition'] = f'attachment; filename="disciplina_{disciplina.codigo}.json"'
     return response
 

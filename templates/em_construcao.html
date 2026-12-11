@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% block title %}Em construção · Docente Web{% endblock %}
+
+{% block extra_css %}
+<style>
+    .obra {
+        max-width: 760px; margin: clamp(24px, 5vw, 56px) auto; padding: clamp(24px, 4vw, 44px);
+        background: var(--dw-cartao); border: 1px solid var(--dw-linha); border-radius: var(--dw-raio);
+        box-shadow: var(--dw-sombra); text-align: center;
+    }
+    .obra svg { width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto 8px; }
+    .obra .selo {
+        display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px;
+        background: var(--dw-ambar-claro); color: var(--dw-ambar); font-weight: 700; font-size: .8rem;
+        letter-spacing: .06em; text-transform: uppercase;
+    }
+    .obra h1 { margin: 14px 0 10px; color: var(--dw-tinta); font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.3rem); }
+    .obra p { color: var(--dw-texto); max-width: 52ch; margin: 0 auto 22px; line-height: 1.65; }
+    .obra .acoes { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .obra .acoes a {
+        display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: var(--dw-raio-p);
+        font-weight: 600; text-decoration: none; border: 1px solid var(--dw-campo); color: var(--dw-tinta); background: #fff;
+    }
+    .obra .acoes a.principal { background: var(--dw-grad); color: #fff; border-color: transparent; }
+    .obra .acoes a:hover { box-shadow: var(--dw-sombra); }
+
+    /* movimentos discretos: carga do guindaste balança e a pá cava */
+    .carga { transform-origin: 410px 92px; animation: balanca 3.2s ease-in-out infinite; }
+    .pa { transform-origin: 112px 250px; animation: cava 1.8s ease-in-out infinite; }
+    @keyframes balanca { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+    @keyframes cava { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-7deg); } }
+    @media (prefers-reduced-motion: reduce) { .carga, .pa { animation: none; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="obra">
+    <svg viewBox="0 0 640 400" role="img" aria-labelledby="obra-titulo">
+        <title id="obra-titulo">Dois operários com capacete trabalhando em uma obra, com guindaste, tijolos e cones</title>
+        <defs>
+            <g id="operario">
+                <rect x="118" y="300" width="10" height="56" rx="3" fill="#1e3a8a"/>
+                <rect x="134" y="300" width="10" height="56" rx="3" fill="#1e3a8a"/>
+                <rect x="113" y="351" width="17" height="9" rx="3" fill="#334155"/>
+                <rect x="132" y="351" width="17" height="9" rx="3" fill="#334155"/>
+                <rect x="112" y="240" width="38" height="66" rx="11" fill="#f97316"/>
+                <rect x="112" y="270" width="38" height="5" fill="#fef08a"/>
+                <rect x="112" y="284" width="38" height="5" fill="#fef08a"/>
+                <rect x="126" y="240" width="10" height="66" fill="#ea580c" opacity=".35"/>
+                <circle cx="131" cy="222" r="16" fill="#f1c27d"/>
+                <circle cx="125.5" cy="225" r="1.8" fill="#0f172a"/>
+                <circle cx="136.5" cy="225" r="1.8" fill="#0f172a"/>
+                <path d="M125 231 q6 5 12 0" stroke="#0f172a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+                <path d="M113 219 a18 18 0 0 1 36 0 z" fill="#facc15"/>
+                <rect x="108" y="216" width="46" height="5" rx="2.5" fill="#eab308"/>
+                <rect x="129" y="202" width="4" height="14" rx="2" fill="#eab308"/>
+            </g>
+        </defs>
+
+        <!-- cenário -->
+        <circle cx="320" cy="225" r="190" fill="#eef2ff"/>
+        <g fill="#fff">
+            <ellipse cx="255" cy="125" rx="34" ry="12"/><ellipse cx="277" cy="117" rx="22" ry="12"/>
+            <ellipse cx="560" cy="150" rx="28" ry="10"/><ellipse cx="578" cy="143" rx="18" ry="10"/>
+        </g>
+
+        <!-- guindaste -->
+        <g stroke="#d97706" stroke-width="4" fill="none" stroke-linejoin="round">
+            <path d="M470 360 V80 M490 360 V80"/>
+            <path d="M470 340 L490 310 L470 280 L490 250 L470 220 L490 190 L470 160 L490 130 L470 100"/>
+            <path d="M380 80 H610 M380 92 H610"/>
+            <path d="M380 92 L395 80 L410 92 L425 80 L440 92 L455 80 L470 92 M490 92 L505 80 L520 92 L535 80 L550 92 L565 80 L580 92"/>
+            <path d="M480 80 L480 52 L380 80 M480 52 L610 80"/>
+        </g>
+        <rect x="458" y="92" width="22" height="20" rx="3" fill="#4338ca"/>
+        <rect x="462" y="96" width="14" height="8" rx="1.5" fill="#c7d2fe"/>
+        <rect x="582" y="92" width="26" height="24" rx="3" fill="#64748b"/>
+        <rect x="452" y="352" width="56" height="10" rx="3" fill="#475569"/>
+
+        <!-- carga pendurada -->
+        <g class="carga">
+            <line x1="410" y1="92" x2="410" y2="176" stroke="#475569" stroke-width="2"/>
+            <path d="M404 176 h12 l-3 8 h-6 z" fill="#475569"/>
+            <path d="M410 184 L390 196 M410 184 L430 196" stroke="#475569" stroke-width="1.5"/>
+            <rect x="386" y="196" width="48" height="5" rx="2" fill="#92400e"/>
+            <g fill="#c2410c" stroke="#9a3412" stroke-width="1">
+                <rect x="388" y="186" width="20" height="10" rx="1.5"/><rect x="410" y="186" width="20" height="10" rx="1.5" transform="translate(0,0)"/>
+            </g>
+        </g>
+
+        <!-- muro de tijolos em construção -->
+        <g fill="#c2410c" stroke="#9a3412" stroke-width="1.2">
+            <rect x="200" y="344" width="38" height="16" rx="2"/><rect x="240" y="344" width="38" height="16" rx="2"/><rect x="280" y="344" width="38" height="16" rx="2"/>
+            <rect x="200" y="328" width="18" height="16" rx="2"/><rect x="220" y="328" width="38" height="16" rx="2"/><rect x="260" y="328" width="38" height="16" rx="2"/><rect x="300" y="328" width="18" height="16" rx="2"/>
+            <rect x="200" y="312" width="38" height="16" rx="2"/><rect x="240" y="312" width="38" height="16" rx="2"/><rect x="280" y="312" width="38" height="16" rx="2"/>
+            <rect x="200" y="296" width="18" height="16" rx="2"/><rect x="220" y="296" width="38" height="16" rx="2"/><rect x="260" y="296" width="38" height="16" rx="2"/>
+            <rect x="200" y="280" width="38" height="16" rx="2"/><rect x="240" y="280" width="38" height="16" rx="2"/>
+        </g>
+
+        <!-- monte de terra -->
+        <path d="M40 362 Q70 322 112 340 Q140 348 150 362 Z" fill="#a16207"/>
+        <path d="M60 350 q8 -6 16 -2 M96 340 q8 -4 14 1" stroke="#854d0e" stroke-width="2" fill="none" stroke-linecap="round"/>
+
+        <!-- operário 1: cavando -->
+        <use href="#operario" transform="translate(28,0)"/>
+        <g class="pa">
+            <line x1="132" y1="236" x2="112" y2="342" stroke="#92400e" stroke-width="4.5" stroke-linecap="round"/>
+            <rect x="126" y="230" width="14" height="6" rx="3" fill="#92400e"/>
+            <path d="M103 338 L121 342 L116 362 Q108 366 100 358 Z" fill="#94a3b8" stroke="#64748b" stroke-width="1.5"/>
+            <path d="M144 250 L128 262" stroke="#f97316" stroke-width="9" stroke-linecap="round"/>
+            <circle cx="127" cy="264" r="5" fill="#f1c27d"/>
+            <path d="M176 250 L126 290" stroke="#f97316" stroke-width="9" stroke-linecap="round"/>
+            <circle cx="124" cy="292" r="5" fill="#f1c27d"/>
+        </g>
+
+        <!-- operário 2: assentando tijolo -->
+        <use href="#operario" transform="translate(230,0)"/>
+        <path d="M346 250 L322 280" stroke="#f97316" stroke-width="9" stroke-linecap="round"/>
+        <path d="M376 252 L332 288" stroke="#f97316" stroke-width="9" stroke-linecap="round"/>
+        <rect x="292" y="264" width="38" height="16" rx="2" fill="#c2410c" stroke="#9a3412" stroke-width="1.2"/>
+        <circle cx="321" cy="282" r="5" fill="#f1c27d"/>
+        <circle cx="331" cy="289" r="5" fill="#f1c27d"/>
+
+        <!-- cones -->
+        <g>
+            <path d="M532 360 L544 318 L556 360 Z" fill="#f97316"/><rect x="537" y="334" width="14" height="6" fill="#fff"/>
+            <rect x="526" y="356" width="36" height="6" rx="2" fill="#ea580c"/>
+            <path d="M584 360 L596 318 L608 360 Z" fill="#f97316"/><rect x="589" y="334" width="14" height="6" fill="#fff"/>
+            <rect x="578" y="356" width="36" height="6" rx="2" fill="#ea580c"/>
+        </g>
+
+        <!-- chão -->
+        <rect x="20" y="360" width="600" height="10" rx="5" fill="#cbd5e1"/>
+    </svg>
+
+    <span class="selo"><i class="fas fa-helmet-safety" aria-hidden="true"></i> Em construção</span>
+    <h1>Estamos trabalhando nisto</h1>
+    <p>{{ texto }}</p>
+    <div class="acoes">
+        {% if modulo == 'provas' and user.tipo_usuario == 'PROFESSOR' or modulo == 'provas' and user.is_staff %}
+        <a class="principal" href="{% url 'listar_questoes' %}"><i class="fas fa-circle-question" aria-hidden="true"></i> Banco de questões</a>
+        {% endif %}
+        <a href="{% url 'index' %}"><i class="fas fa-house" aria-hidden="true"></i> Voltar ao início</a>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,26 @@
+/* Path: static/css/prazo.css
+   Cores do prazo de um questionário (mesma regra em todas as telas):
+   verde = aberto, menos da metade do prazo decorrida · amarelo = metade ou mais
+   vermelho = encerrado · neutro = ainda não abriu / sem prazo.
+   O estado é calculado no servidor (render inicial) e atualizado ao vivo por static/js/prazo.js. */
+:root { --prazo-verde: #16a34a; --prazo-amarelo: #eab308; --prazo-vermelho: #dc2626; --prazo-neutro: #cbd5e1; }
+
+.qz { border-left: 6px solid var(--prazo-neutro); transition: border-color .4s, background .4s; }
+.qz.verde { border-left-color: var(--prazo-verde); background: linear-gradient(90deg, #f0fdf4, #fff 45%); }
+.qz.amarelo { border-left-color: var(--prazo-amarelo); background: linear-gradient(90deg, #fefce8, #fff 45%); }
+.qz.vermelho { border-left-color: var(--prazo-vermelho); background: linear-gradient(90deg, #fef2f2, #fff 45%); }
+
+.qz-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #f1f5f9; color: #475569; font-variant-numeric: tabular-nums; }
+.qz.verde .qz-status { background: #dcfce7; color: #15803d; }
+.qz.amarelo .qz-status { background: #fef9c3; color: #a16207; }
+.qz.vermelho .qz-status { background: #fee2e2; color: #b91c1c; }
+
+.qz-barra { height: 6px; border-radius: 999px; background: #e2e8f0; overflow: hidden; max-width: 340px; margin-top: 6px; }
+.qz-barra span { display: block; height: 100%; background: #94a3b8; transition: width 1s linear, background .4s; }
+.qz.verde .qz-barra span { background: var(--prazo-verde); }
+.qz.amarelo .qz-barra span { background: var(--prazo-amarelo); }
+.qz.vermelho .qz-barra span { background: var(--prazo-vermelho); }
+.qz.neutro .qz-barra, .qz.vermelho .qz-barra { display: none; }
+
+.prazo-legenda { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: #64748b; margin: -6px 0 16px; }
+.prazo-legenda span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; background: var(--c); }

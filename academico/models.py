@@ -231,19 +231,34 @@ class Video(models.Model):
     url = models.URLField()
     thumbnail_url = models.URLField(blank=True, null=True, help_text="Opcional: link da imagem da capa")
 
+    @property
+    def youtube_id(self):
+        """ID do vídeo em links do YouTube (watch?v=, youtu.be/, /shorts/, /embed/, /live/)."""
+        import re
+        from urllib.parse import urlparse, parse_qs
+        u = urlparse(self.url or "")
+        host = (u.hostname or "").lower().removeprefix("www.").removeprefix("m.")
+        if host == "youtu.be":
+            candidato = u.path.strip("/").split("/")[0]
+        elif host.endswith("youtube.com") or host.endswith("youtube-nocookie.com"):
+            candidato = parse_qs(u.query).get("v", [""])[0]
+            m = re.match(r"^/(?:shorts|embed|live|v)/([^/?#]+)", u.path)
+            if not candidato and m:
+                candidato = m.group(1)
+        else:
+            return None
+        return candidato if re.fullmatch(r"[A-Za-z0-9_-]{11}", candidato or "") else None
+
     def get_thumbnail(self):
-        # 1. Se o professor cadastrou a thumb, retorna ela
+        # 1. Capa cadastrada pelo professor
         if self.thumbnail_url:
             return self.thumbnail_url
-        
-        # 2. Tenta extrair o ID do vídeo do YouTube
-        if 'v=' in self.url:
-            video_id = self.url.split('v=')[-1].split('&')[0]
-            return f"https://img.youtube.com/vi/{video_id}/hqdefault.jpg"
-        
-        # 3. Caso não seja um link do YouTube ou não tenha thumb, retorna uma imagem padrão
-        # Você pode trocar este link pelo caminho de um ícone/imagem no seu static
-        return "/static/images/default-video-thumb.jpg" 
+        # 2. Capa do próprio YouTube
+        if self.youtube_id:
+            return f"https://img.youtube.com/vi/{self.youtube_id}/hqdefault.jpg"
+        # 3. Imagem padrão (vídeos de outros sites)
+        from django.templatetags.static import static
+        return static("img/video-padrao.svg")
 
     def __str__(self):
         return self.titulo
@@ -254,6 +269,13 @@ class PDF(models.Model):
     titulo = models.CharField(max_length=200)
     link = models.URLField(help_text="Cole o link do PDF hospedado (Google Drive, Dropbox, etc.)")
 
+    @property
+    def dominio(self):
+        """Site de origem, para mostrar ao lado do título (ex.: pt.wikipedia.org)."""
+        from urllib.parse import urlparse
+        return (urlparse(self.link or "").hostname or "").removeprefix("www.")
+
+
     def __str__(self):
         return self.titulo
 
@@ -262,6 +284,13 @@ class LinkUtil(models.Model):
     aula = models.ForeignKey('Aula', related_name='links_uteis', on_delete=models.CASCADE)
     titulo = models.CharField(max_length=200)
     url = models.URLField()
+
+    @property
+    def dominio(self):
+        """Site de origem, para mostrar ao lado do título (ex.: pt.wikipedia.org)."""
+        from urllib.parse import urlparse
+        return (urlparse(self.url or "").hostname or "").removeprefix("www.")
+
 
     def __str__(self):
         return self.titulo
@@ -347,7 +376,9 @@ class Tutorial(models.Model):
 
     data_criacao = models.DateTimeField(auto_now_add=True)
     data_atualizacao = models.DateTimeField(auto_now=True)
-    publicado = models.BooleanField(default=True)
+    # Liberação para alunos: False = rascunho (só o professor autor vê); True = todos os alunos
+    # das turmas do professor autor podem listar e ler. Regra aplicada em tutoriais_visiveis_para().
+    liberado = models.BooleanField(default=False, verbose_name="Liberado para alunos")
 
     def __str__(self):
         return f"{self.titulo} - ({self.professor.username})"

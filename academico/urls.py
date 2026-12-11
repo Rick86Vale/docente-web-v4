@@ -117,6 +117,7 @@ urlpatterns = [
     path('tutoriais/<tutorial:pk>/editar/', tutoriais.editar_tutorial, name='editar_tutorial'),
     path('tutoriais/<tutorial:pk>/conteudo/', tutoriais.editar_conteudo_tutorial, name='editar_conteudo_tutorial'),
     path('tutoriais/<tutorial:pk>/excluir/', tutoriais.excluir_tutorial, name='excluir_tutorial'),
+    path('tutoriais/<tutorial:pk>/liberacao/', tutoriais.alternar_liberacao_tutorial, name='alternar_liberacao_tutorial'),
 
     # ==========================================
     # SEÇÃO 9: AVISOS E EVENTOS

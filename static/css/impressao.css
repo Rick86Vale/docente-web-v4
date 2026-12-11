@@ -327,3 +327,18 @@ body.modo-acessibilidade .cq-enunciado { font-size: 16pt; text-align: left; hyph
 body.modo-acessibilidade .cq-alts li, body.modo-acessibilidade .cq-ce { font-size: 15pt; }
 body.modo-acessibilidade .cq-linhas { height: 60mm; background-size: 100% 11mm; background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 10.6mm, #c9cdc9 10.6mm, #c9cdc9 11mm); }
 @media (max-width: 640px) { .cq-enunciado { text-align: left; hyphens: manual; } .cq-img { max-width: 100%; } }
+
+/* ---------- Recursos da Aula (fim de cada capítulo) ---------- */
+.recursos-aula { margin-top: 9mm; padding: 5mm 6mm; border: .6pt solid var(--fio); border-left: 2.5px solid #3157d5; border-radius: 1.5mm; background: #f8faff; break-inside: avoid; font-size: 9.5pt; }
+.recursos-titulo { display: flex; align-items: center; gap: 8px; margin: 0 0 3mm; color: var(--tinta); font-size: 11pt; font-weight: 700; }
+.recursos-titulo .marca i { width: 8px; height: 8px; }
+.recursos-aula h3 { margin: 3mm 0 1.2mm; color: #3157d5; font-family: var(--mono); font-size: 7.5pt; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.recursos-aula ul { margin: 0; padding: 0; list-style: none; }
+.recursos-aula li { margin: 0 0 1.8mm; line-height: 1.35; break-inside: avoid; }
+.recursos-aula a { color: var(--tinta); font-weight: 600; text-decoration: none; }
+.recursos-aula a:hover { text-decoration: underline; }
+.recursos-aula .url { display: block; color: var(--suave); font-family: var(--mono); font-size: 7pt; overflow-wrap: anywhere; }
+.recursos-aula .selo { padding: 0 5px; border-radius: 3px; background: #dcfce7; color: #15803d; font-family: var(--mono); font-size: 6.5pt; text-transform: uppercase; letter-spacing: .06em; }
+@media print { .recursos-aula { background: #f8faff !important; } }
+body.modo-acessibilidade .recursos-aula { font-size: 14pt; }
+body.modo-acessibilidade .recursos-aula .url { font-size: 10pt; }

@@ -1,16 +1,13 @@
 {% extends 'base.html' %}
 {% block content %}
 <div style="padding: 20px;">
-    <h2>Recursos para: {{ aula.titulo }}</h2>
+    <h2>Recursos da Aula: {{ aula.titulo }}</h2>
     <p>O que você deseja adicionar a esta aula?</p>
 
     <div class="menu-opcoes" style="display: flex; gap: 15px;">
         <a href="{% url 'gerenciar_videos' aula.uuid %}" class="btn-primary">🎥 Gerenciar Vídeos</a>
         <a href="{% url 'gerenciar_pdfs' aula.uuid %}" class="btn-primary">📄 Gerenciar PDFs</a>
         <a href="{% url 'gerenciar_links' aula.uuid %}" class="btn-primary">🔗 Gerenciar Links</a>
-        <a href="{% url 'configurar_quiz' aula.disciplina.uuid %}" class="btn btn-primary">
-    🧠 Gerenciar Quiz
-</a>
     </div>
 
     <hr>

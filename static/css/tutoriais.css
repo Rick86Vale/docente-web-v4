@@ -1,0 +1,37 @@
+/* Tutoriais: chave de liberação e lista */
+.tl-form { display: inline-flex; align-items: center; gap: 10px; margin: 0; max-width: 100%; }
+.tl-selo { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 11px; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.tl-selo.on { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+.tl-selo.off { background: #f1f5f9; color: #475569; border: 1px dashed #cbd5e1; }
+.tl-chave { position: relative; width: 44px; height: 24px; flex: 0 0 auto; border-radius: 999px; border: 0; padding: 0; cursor: pointer; background: #cbd5e1; transition: background .2s; }
+.tl-chave[aria-checked="true"] { background: var(--dw-verde, #16a34a); }
+.tl-chave .tl-bola { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+.tl-chave[aria-checked="true"] .tl-bola { transform: translateX(20px); }
+.tl-chave:focus-visible { outline: none; box-shadow: var(--dw-foco, 0 0 0 3px rgba(79,70,229,.25)); }
+.tl-chave:disabled { opacity: .6; cursor: wait; }
+
+.tut-pagina { max-width: 960px; margin: 32px auto; padding: 0 20px; }
+.tut-topo { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+.tut-topo h1 { margin: 0; color: #0f172a; font-weight: 800; font-size: 1.8rem; display: flex; align-items: center; gap: 12px; }
+.tut-icone { width: 46px; height: 46px; border-radius: 13px; display: inline-grid; place-items: center; background: linear-gradient(135deg, #0891b2, #4f46e5); color: #fff; font-size: 1.2rem; box-shadow: 0 6px 16px rgba(79,70,229,.25); }
+.tut-sub { color: #64748b; margin: 6px 0 0; }
+.tut-row { display: flex; background: #fff; border-radius: 14px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px rgba(0,0,0,.04); margin-bottom: 16px; }
+.tut-row.rascunho { border-style: dashed; background: #fcfcfd; }
+.tut-row .capa { width: 220px; flex-shrink: 0; background: #f1f5f9; display: block; text-decoration: none; }
+.tut-row .capa img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tut-row .capa .sem { height: 100%; min-height: 140px; display: grid; place-items: center; color: #94a3b8; font-size: 2rem; }
+.tut-row .corpo { padding: 18px 22px; display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
+.tut-row h3 { margin: 0; font-size: 1.2rem; color: #0f172a; }
+.tut-row h3 a { color: inherit; text-decoration: none; }
+.tut-row h3 a:hover { color: #4338ca; }
+.tut-row .desc { margin: 0; color: #64748b; font-size: .95rem; }
+.tut-row .meta { color: #94a3b8; font-size: .8rem; }
+.tut-acoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: auto; padding-top: 6px; }
+.tut-acoes .gestao { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+.tut-acoes form { margin: 0; }
+.tut-vazio { padding: 40px; text-align: center; background: #fff; border: 1px dashed #cbd5e1; border-radius: 14px; color: #64748b; }
+@media (max-width: 640px) {
+    .tut-row { flex-direction: column; }
+    .tut-row .capa { width: 100%; height: 150px; }
+    .tut-acoes .gestao { margin-left: 0; }
+}

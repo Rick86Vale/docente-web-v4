@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% comment %}
+  Resultado imediato do aluno após o envio: acertos/erros por questão e infrações.
+  NÃO mostra gabarito nem alternativas: isso fica na revisão detalhada (revisar_questionario),
+  que só abre quando o professor libera (Questionario.liberar_revisao).
+{% endcomment %}
+{% block title %}Resultado · {{ questionario.titulo }} · Docente Web{% endblock %}
+
+{% block extra_css %}
+<style>
+    .resultado { max-width: 900px; margin: clamp(20px, 4vw, 40px) auto; padding: 0 16px; }
+    .resultado h1 { font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem); font-weight: 800; color: var(--dw-tinta); margin: 0; }
+    .resultado .sub { color: var(--dw-suave); margin: 4px 0 22px; }
+    .cartao { background: var(--dw-cartao, #fff); border: 1px solid var(--dw-linha, #e2e8f0); border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.04); padding: 22px 24px; margin-bottom: 18px; }
+    .cartao h2 { font-size: .8rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--dw-suave); margin: 0 0 14px; }
+
+    .placar { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+    .placar > div { border-radius: 12px; padding: 14px 16px; }
+    .placar .rot { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+    .placar .num { font-size: 2rem; font-weight: 800; line-height: 1.1; }
+    .placar .ac { background: var(--dw-verde-claro); color: #15803d; }
+    .placar .er { background: #fef2f2; color: var(--dw-vermelho); }
+    .placar .br { background: #f1f5f9; color: #475569; }
+    .placar .di { background: var(--dw-ambar-claro); color: #b45309; }
+
+    .nota { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; }
+    .nota .final { font-size: 2.4rem; font-weight: 800; color: var(--dw-indigo); line-height: 1; }
+    .nota .final small { font-size: 1rem; font-weight: 600; color: var(--dw-suave); }
+    .nota .conta { color: var(--dw-suave); font-size: .95rem; }
+    .nota .conta strong { color: var(--dw-texto, #1e293b); }
+
+    .lista-q { list-style: none; padding: 0; margin: 0; }
+    .lista-q li { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid #eef2f6; }
+    .lista-q li:first-child { border-top: 0; }
+    .lista-q .n { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: .9rem; }
+    .lista-q .txt { flex: 1; color: #334155; font-size: .95rem; padding-top: 5px; }
+    .lista-q .sit { flex: 0 0 auto; font-weight: 700; font-size: .82rem; padding: 4px 10px; border-radius: 999px; margin-top: 3px; }
+    .lista-q .acerto .n, .lista-q .acerto .sit { background: var(--dw-verde-claro); color: #15803d; }
+    .lista-q .erro .n, .lista-q .erro .sit { background: #fef2f2; color: var(--dw-vermelho); }
+    .lista-q .branco .n, .lista-q .branco .sit { background: #f1f5f9; color: #475569; }
+    .lista-q .dissertativa .n, .lista-q .dissertativa .sit { background: var(--dw-ambar-claro); color: #b45309; }
+    .lista-q .corrigida .n, .lista-q .corrigida .sit { background: #eef2ff; color: #3730a3; }
+
+    .selo-infracao { display: inline-block; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: 999px; padding: 4px 12px; font-size: .85rem; margin: 0 6px 6px 0; }
+    .infracoes li { padding: 6px 0; color: #334155; }
+    .revisao-aviso { display: flex; gap: 12px; align-items: center; background: #eef2ff; border: 1px solid #c7d2fe; color: #3730a3; border-radius: 12px; padding: 14px 18px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="resultado">
+    <h1 style="display:flex;align-items:center">{% include 'partials/icone_assincrono.html' %}Resultado: {{ questionario.titulo }}</h1>
+    <p class="sub">Enviado em {{ tentativa.data_resposta|date:"d/m/Y \à\s H:i" }}</p>
+
+    <!-- Nota -->
+    <section class="cartao">
+        <h2>Sua nota</h2>
+        <div class="nota">
+            <div class="final">{{ tentativa.nota_obtida|floatformat:2 }} <small>/ {{ questionario.nota_total|floatformat:2 }} pts</small></div>
+            <div class="conta">
+                Nota base <strong>{{ nota_base|floatformat:2 }}</strong>
+                {% if infracoes %}
+                    − desconto <strong class="text-danger">{{ tentativa.desconto_infracoes|floatformat:2 }}</strong>
+                    ({{ infracoes|length }} infraç{{ infracoes|length|pluralize:"ão,ões" }} × {{ desconto_por_infracao|floatformat:1 }})
+                {% else %}
+                    · sem infrações, sem desconto
+                {% endif %}
+                {% if dissertativas_pendentes %}<br><span class="small">{{ dissertativas_pendentes }} dissertativa{{ dissertativas_pendentes|pluralize }} ainda não corrigida{{ dissertativas_pendentes|pluralize }}: a nota será atualizada quando o professor corrigir.</span>{% endif %}
+            </div>
+        </div>
+    </section>
+
+    <!-- Acertos e erros -->
+    <section class="cartao">
+        <h2>Acertos e erros</h2>
+        <div class="placar">
+            <div class="ac"><div class="rot">Acertou</div><div class="num">{{ acertos }}</div></div>
+            <div class="er"><div class="rot">Errou</div><div class="num">{{ erros }}</div></div>
+            {% if em_branco %}<div class="br"><div class="rot">Em branco</div><div class="num">{{ em_branco }}</div></div>{% endif %}
+            {% if dissertativas %}<div class="di"><div class="rot">Dissertativas</div><div class="num">{{ dissertativas }}</div></div>{% endif %}
+        </div>
+    </section>
+
+    <section class="cartao">
+        <h2>Questão por questão</h2>
+        <ul class="lista-q">
+            {% for item in itens %}
+                <li class="{{ item.situacao }}">
+                    <span class="n">{{ item.numero }}</span>
+                    <span class="txt">{{ item.questao.enunciado|striptags|truncatechars:120 }}</span>
+                    <span class="sit">
+                        {% if item.situacao == 'acerto' %}<i class="fas fa-check"></i> Acertou
+                        {% elif item.situacao == 'erro' %}<i class="fas fa-times"></i> Errou
+                        {% elif item.situacao == 'branco' %}<i class="fas fa-minus"></i> Em branco
+                        {% elif item.situacao == 'corrigida' %}<i class="fas fa-pen"></i> {{ item.resposta.nota_atribuida|floatformat:2 }} / {{ item.valor|floatformat:2 }}
+                        {% else %}<i class="fas fa-pen"></i> Aguarda correção{% endif %}
+                    </span>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+
+    <!-- Infrações -->
+    <section class="cartao">
+        <h2>Infrações registradas</h2>
+        {% if infracoes %}
+            <p class="mb-2">
+                {% for tipo, qtd in infracoes_por_tipo %}
+                    <span class="selo-infracao">{{ tipo }}: <strong>{{ qtd }}</strong></span>
+                {% endfor %}
+            </p>
+            <ul class="infracoes mb-0">
+                {% for i in infracoes %}
+                    <li><i class="fas fa-exclamation-triangle text-danger me-1"></i> {{ i.momento|date:"H:i:s" }} · {{ i.get_tipo_display }}</li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="mb-0 text-success"><i class="fas fa-shield-alt me-1"></i> Nenhuma infração registrada. Muito bem!</p>
+        {% endif %}
+    </section>
+
+    <!-- Revisão detalhada: depende do professor -->
+    {% if questionario.liberar_revisao %}
+        <a href="{% url 'revisar_questionario' questionario.uuid %}" class="btn btn-primary"><i class="fas fa-book-open me-1"></i> Ver revisão completa com gabarito</a>
+    {% else %}
+        <div class="revisao-aviso">
+            <i class="fas fa-lock fa-lg"></i>
+            <div>A revisão detalhada, com as alternativas e o gabarito, será liberada pelo professor.</div>
+        </div>
+    {% endif %}
+    <div class="mt-3">
+        <a href="{% url 'listar_questionarios_aluno' %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i> Voltar aos Questionários Assíncronos</a>
+    </div>
+</div>
+{% endblock %}

@@ -6,14 +6,16 @@ como /media/aulas/arquivo.png, às vezes com o domínio na frente). Este módulo
 imagens, copia os arquivos para o pacote e reescreve as referências para caminhos relativos,
 de modo que o conteúdo funcione fora do sistema, sem internet.
 
-Imagens de sites externos (https://...) continuam como link: o servidor não baixa arquivos de
-terceiros por conta própria.
+Imagens de sites externos (https://...) continuam como link. A exceção são os PDFs cadastrados
+nos recursos das aulas: na exportação em ZIP o servidor tenta baixar uma cópia de cada um (só de
+endereços públicos, com limite de tamanho e tempo) para que o pacote funcione sem internet.
 """
 
 import io
 import json
 import os
 import re
+import time
 import zipfile
 from pathlib import Path
 
@@ -128,7 +130,37 @@ def preparar_capitulos(disciplina, aulas):
             return f'<h{m.group(1)}{m.group(2)} id="{ancora}">{m.group(3)}</h{m.group(1)}>'
 
         aula.html = _TITULO_HTML.sub(ancorar, html) if nivel else html
+        aula.recursos = recursos_da_aula(aula)
     return aulas
+
+
+def recursos_da_aula(aula, pdfs_locais=None):
+    """Vídeos, PDFs e links da aula para a apostila/ZIP. `pdfs_locais` = {url: caminho no pacote}."""
+    pdfs_locais = pdfs_locais or {}
+    recursos = {
+        'videos': [{'titulo': v.titulo, 'url': v.url} for v in aula.videos.all()],
+        'pdfs': [{'titulo': p.titulo, 'url': p.link, 'local': pdfs_locais.get(p.link)} for p in aula.pdfs.all()],
+        'links': [{'titulo': l.titulo, 'url': l.url} for l in aula.links_uteis.all()],
+    }
+    return recursos if any(recursos.values()) else None
+
+
+def _markdown_recursos(recursos, prefixo=''):
+    """Seção "Recursos da Aula" em Markdown, para o .md de cada aula no pacote."""
+    if not recursos:
+        return ''
+    linhas = ['', '', '## Recursos da Aula', '']
+    for chave, rotulo in (('videos', 'Vídeos'), ('pdfs', 'PDFs'), ('links', 'Links')):
+        if recursos[chave]:
+            linhas += [f'### {rotulo}', '']
+            for item in recursos[chave]:
+                titulo = item['titulo'].replace('[', '(').replace(']', ')')
+                if item.get('local'):
+                    linhas.append(f"- [{titulo}]({prefixo}{item['local']}) (cópia no pacote; original: <{item['url']}>)")
+                else:
+                    linhas.append(f"- [{titulo}](<{item['url']}>)")
+            linhas.append('')
+    return '\n'.join(linhas)
 
 
 def metadados_disciplina(disciplina):
@@ -173,51 +205,70 @@ def contexto_apostila(disciplina, aulas):
     }
 
 
-def gerar_zip_disciplina(disciplina):
-    """Pacote ZIP auto-contido da disciplina. Retorna (bytes, nome_do_arquivo)."""
-    aulas = list(disciplina.aulas.order_by('ordem').prefetch_related('videos', 'pdfs', 'links_uteis'))
-    mapa = _mapear_imagens(aulas)
-    pasta = slugify(f"{disciplina.codigo}-{disciplina.nome}")[:80] or 'disciplina'
-
-    dados = {
+def dados_disciplina(disciplina, aulas, mapa=None, pdfs_locais=None, arquivos_md=None):
+    """Conteúdo do disciplina.json (usado pelo ZIP e pela exportação só em JSON)."""
+    mapa, pdfs_locais, arquivos_md = mapa or {}, pdfs_locais or {}, arquivos_md or {}
+    return {
         'formato': 'docente-web/disciplina',
-        'versao': 2,
+        'versao': 3,
         'exportado_em': timezone.localtime().isoformat(timespec='seconds'),
         'nome': disciplina.nome,
         'codigo': disciplina.codigo,
         'descricao': disciplina.descricao or '',
         'area': str(disciplina.area) if disciplina.area else '',
-        'aulas': [],
+        'aulas': [{
+            'ordem': aula.ordem,
+            'titulo': aula.titulo,
+            'publicado': aula.publicado,
+            'sempre_ultima': aula.sempre_ultima,
+            **({'arquivo': arquivos_md[aula.pk]} if aula.pk in arquivos_md else {}),
+            'conteudo': _reescrever(aula.conteudo, mapa),
+            'videos': [{'titulo': v.titulo, 'url': v.url,
+                        **({'thumbnail_url': v.thumbnail_url} if v.thumbnail_url else {})}
+                       for v in aula.videos.all()],
+            'pdfs': [{'titulo': p.titulo, 'url': p.link,
+                      **({'arquivo': pdfs_locais[p.link]} if p.link in pdfs_locais else {})}
+                     for p in aula.pdfs.all()],
+            'links': [{'titulo': l.titulo, 'url': l.url} for l in aula.links_uteis.all()],
+        } for aula in aulas],
     }
+
+
+def gerar_zip_disciplina(disciplina, baixar_pdfs=True):
+    """Pacote ZIP auto-contido da disciplina. Retorna (bytes, nome_do_arquivo)."""
+    aulas = list(disciplina.aulas.order_by('ordem').prefetch_related('videos', 'pdfs', 'links_uteis'))
+    mapa = _mapear_imagens(aulas)
+    pasta = slugify(f"{disciplina.codigo}-{disciplina.nome}")[:80] or 'disciplina'
+
+    # Cópias dos PDFs dos recursos (o que não puder ser baixado continua como link)
+    pdfs_locais, pdfs_conteudo, pdfs_falhas = {}, {}, []
+    if baixar_pdfs:
+        pdfs_locais, pdfs_conteudo, pdfs_falhas = baixar_pdfs_das_aulas(aulas)
+
+    arquivos_md = {aula.pk: f"aulas/{aula.ordem:02d}-{slugify(aula.titulo)[:60] or 'aula'}.md" for aula in aulas}
+    dados = dados_disciplina(disciplina, aulas, mapa, pdfs_locais, arquivos_md)
 
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as z:
         for aula in aulas:
-            arquivo_md = f"aulas/{aula.ordem:02d}-{slugify(aula.titulo)[:60] or 'aula'}.md"
-            dados['aulas'].append({
-                'ordem': aula.ordem,
-                'titulo': aula.titulo,
-                'publicado': aula.publicado,
-                'sempre_ultima': aula.sempre_ultima,
-                'arquivo': arquivo_md,
-                'conteudo': _reescrever(aula.conteudo, mapa),
-                'videos': [{'titulo': v.titulo, 'url': v.url} for v in aula.videos.all()],
-                'pdfs': [{'titulo': p.titulo, 'url': p.link} for p in aula.pdfs.all()],
-                'links': [{'titulo': l.titulo, 'url': l.url} for l in aula.links_uteis.all()],
-            })
-            # Markdown de cada aula, com as imagens apontando para ../imagens/
-            z.writestr(f"{pasta}/{arquivo_md}", f"# {aula.titulo}\n\n" + _reescrever(aula.conteudo, mapa, '../'))
+            # Markdown de cada aula, com imagens e PDFs apontando para ../imagens/ e ../pdfs/
+            md = (f"# {aula.titulo}\n\n" + _reescrever(aula.conteudo, mapa, '../')
+                  + _markdown_recursos(recursos_da_aula(aula, pdfs_locais), '../'))
+            z.writestr(f"{pasta}/{arquivos_md[aula.pk]}", md)
 
         z.writestr(f"{pasta}/disciplina.json", json.dumps(dados, ensure_ascii=False, indent=2))
 
         for destino, caminho in mapa.values():
             z.write(caminho, arcname=f"{pasta}/{destino}")
+        for destino, conteudo in pdfs_conteudo.items():
+            z.writestr(f"{pasta}/{destino}", conteudo)
 
-        # Apostila em HTML que abre no navegador sem o sistema (CSS embutido, imagens relativas)
+        # Apostila em HTML que abre no navegador sem o sistema (CSS embutido, imagens e PDFs relativos)
+        contexto = contexto_apostila(disciplina, aulas)
+        for aula in contexto['aulas']:
+            aula.recursos = recursos_da_aula(aula, pdfs_locais)
         html = render_to_string('academico/impressao/apostila.html', {
-            **contexto_apostila(disciplina, aulas),
-            'offline': True,
-            'css_embutido': _css_impressao(),
+            **contexto, 'offline': True, 'css_embutido': _css_impressao(),
         })
         z.writestr(f"{pasta}/apostila.html", _reescrever(html, mapa))
 
@@ -226,18 +277,157 @@ def gerar_zip_disciplina(disciplina):
         aviso_ausentes = ("\nATENÇÃO: estas imagens citadas nas aulas não existem no servidor e não puderam\n"
                           "ser incluídas (também aparecem quebradas no sistema):\n"
                           + "".join(f"  - {u}\n" for u in ausentes)) if ausentes else ""
+        aviso_pdfs = ("\nPDFs que não puderam ser copiados para o pacote (continuam como link):\n"
+                      + "".join(f"  - {titulo}: {url} ({motivo})\n" for titulo, url, motivo in pdfs_falhas)
+                      ) if pdfs_falhas else ""
         z.writestr(f"{pasta}/LEIA-ME.txt", (
             f"Disciplina: {disciplina.nome} ({disciplina.codigo})\n"
             f"Exportada em {timezone.localtime():%d/%m/%Y %H:%M}\n\n"
             "apostila.html  -> abra no navegador para ler ou imprimir (funciona sem internet)\n"
-            "aulas/*.md     -> conteúdo de cada aula em Markdown\n"
+            "aulas/*.md     -> conteúdo de cada aula em Markdown, com os Recursos da Aula no final\n"
             "imagens/       -> imagens usadas nas aulas\n"
-            "disciplina.json -> dados estruturados (aulas, vídeos, PDFs e links)\n\n"
+            "pdfs/          -> cópias dos PDFs cadastrados nos Recursos da Aula\n"
+            "disciplina.json -> dados estruturados (aulas, vídeos, PDFs e links), usados na importação\n\n"
+            "Vídeos e links continuam apontando para os sites originais (precisam de internet).\n"
             "Imagens de sites externos aparecem como link e dependem desses sites.\n"
-            + aviso_ausentes
+            + aviso_ausentes + aviso_pdfs
         ))
 
     return buffer.getvalue(), f"{pasta}.zip"
+
+
+# ======================================================================================
+# Download dos PDFs dos recursos (só endereços públicos; tamanho e tempo limitados)
+# ======================================================================================
+PDF_TAMANHO_MAX = 30 * 1024 * 1024      # por arquivo
+PDF_TOTAL_MAX = 150 * 1024 * 1024       # soma no pacote
+PDF_TEMPO_MAX = 20                      # segundos por arquivo
+DOWNLOAD_TENTATIVAS = 3                 # quando o site responde 429/503
+
+
+def _host_publico(host):
+    """True se todos os IPs do host são públicos (bloqueia localhost, rede interna, metadados de nuvem)."""
+    import ipaddress
+    import socket
+    if not host:
+        return False
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except (socket.gaierror, UnicodeError):
+        return False
+    return bool(infos) and all(ipaddress.ip_address(i[4][0].split('%')[0]).is_global for i in infos)
+
+
+def _url_de_download(url):
+    """Converte links de compartilhamento conhecidos no link do arquivo (Google Drive e Dropbox)."""
+    from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
+    u = urlparse(url)
+    host = (u.hostname or '').lower()
+    if host == 'drive.google.com':
+        m = re.match(r'^/file/d/([\w-]+)', u.path)
+        id_ = m.group(1) if m else parse_qs(u.query).get('id', [''])[0]
+        if id_:
+            return f"https://drive.google.com/uc?export=download&id={id_}"
+    if host.endswith('dropbox.com'):
+        q = parse_qs(u.query)
+        q['dl'] = ['1']
+        return urlunparse(u._replace(query=urlencode(q, doseq=True)))
+    return url
+
+
+def baixar_url_publica(url, tamanho_max, tempo_max):
+    """Baixa um arquivo de um endereço público (http/https), recusando hosts internos também
+    nos redirecionamentos. Retorna os bytes ou levanta ValueError com o motivo (mensagem curta)."""
+    import urllib.error
+    import urllib.request
+    from urllib.parse import urlparse
+
+    class _SoPublico(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, novo):
+            u = urlparse(novo)
+            if u.scheme not in ('http', 'https') or not _host_publico(u.hostname):
+                raise ValueError("redirecionado para endereço não permitido")
+            return super().redirect_request(req, fp, code, msg, headers, novo)
+
+    alvo = _url_de_download(url)
+    u = urlparse(alvo)
+    if u.scheme not in ('http', 'https') or not _host_publico(u.hostname):
+        raise ValueError("endereço não permitido")
+    abridor = urllib.request.build_opener(_SoPublico)
+    pedido = urllib.request.Request(alvo, headers={'User-Agent': 'DocenteWeb/1.0 (plataforma educacional)'})
+    limite = f"maior que {tamanho_max // (1024 * 1024)} MB"
+    for tentativa in range(DOWNLOAD_TENTATIVAS):
+        try:
+            with abridor.open(pedido, timeout=tempo_max) as resp:
+                tamanho = resp.headers.get('Content-Length')
+                if tamanho and tamanho.isdigit() and int(tamanho) > tamanho_max:
+                    raise ValueError(limite)
+                conteudo = resp.read(tamanho_max + 1)
+            break
+        except urllib.error.HTTPError as e:
+            # 429/503: o site pediu para esperar; tenta de novo algumas vezes, com espera curta
+            if e.code in (429, 503) and tentativa + 1 < DOWNLOAD_TENTATIVAS:
+                espera = e.headers.get('Retry-After', '')
+                time.sleep(min(int(espera), 5) if espera.isdigit() else 1.5 * (tentativa + 1))
+                continue
+            raise ValueError("o site recusou por excesso de pedidos; tente de novo em alguns minutos"
+                             if e.code == 429 else f"o site respondeu {e.code}")
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            raise ValueError("não foi possível acessar o endereço") from e
+    if len(conteudo) > tamanho_max:
+        raise ValueError(limite)
+    return conteudo
+
+
+def _baixar_pdf(url):
+    """Retorna os bytes do PDF ou levanta ValueError com o motivo (mensagem curta)."""
+    conteudo = baixar_url_publica(url, PDF_TAMANHO_MAX, PDF_TEMPO_MAX)
+    if not conteudo.startswith(b'%PDF'):
+        raise ValueError("o endereço não leva direto a um arquivo PDF")
+    return conteudo
+
+
+def baixar_pdfs_das_aulas(aulas):
+    """Baixa (em paralelo) os PDFs dos recursos. Retorna (urls_locais, conteudos, falhas):
+    urls_locais = {url: 'pdfs/nome.pdf'}, conteudos = {'pdfs/nome.pdf': bytes},
+    falhas = [(titulo, url, motivo)]."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    pedidos, nomes = {}, set()
+    for aula in aulas:
+        for pdf in aula.pdfs.all():
+            if pdf.link in pedidos:
+                continue
+            base = f"{aula.ordem:02d}-{slugify(pdf.titulo)[:60] or 'documento'}"
+            nome, n = f"pdfs/{base}.pdf", 1
+            while nome in nomes:
+                nome, n = f"pdfs/{base}-{n}.pdf", n + 1
+            nomes.add(nome)
+            pedidos[pdf.link] = (nome, pdf.titulo)
+
+    urls_locais, conteudos, falhas, total = {}, {}, [], 0
+    if not pedidos:
+        return urls_locais, conteudos, falhas
+
+    def tarefa(url):
+        try:
+            return url, _baixar_pdf(url), None
+        except ValueError as e:
+            return url, None, str(e)
+        except Exception:
+            return url, None, "erro inesperado no download"
+
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        for url, conteudo, motivo in executor.map(tarefa, list(pedidos)):
+            nome, titulo = pedidos[url]
+            if conteudo is not None and total + len(conteudo) > PDF_TOTAL_MAX:
+                conteudo, motivo = None, f"limite total de {PDF_TOTAL_MAX // (1024 * 1024)} MB de PDFs no pacote"
+            if conteudo is None:
+                falhas.append((titulo, url, motivo))
+                continue
+            total += len(conteudo)
+            urls_locais[url], conteudos[nome] = nome, conteudo
+    return urls_locais, conteudos, falhas
 
 
 # ======================================================================================
@@ -386,7 +576,11 @@ def importar_disciplina_de_arquivo(arquivo, professor, area=None):
                         if not isinstance(url, str) or not url.startswith(('http://', 'https://')) or len(url) > 200:
                             continue
                         titulo = (item.get('titulo') if isinstance(item, dict) else '') or url
-                        modelo.objects.create(aula=aula, titulo=str(titulo)[:200], **{campo_url: url})
+                        extras = {}
+                        capa = item.get('thumbnail_url') if isinstance(item, dict) and modelo is Video else None
+                        if isinstance(capa, str) and capa.startswith(('http://', 'https://')) and len(capa) <= 200:
+                            extras['thumbnail_url'] = capa
+                        modelo.objects.create(aula=aula, titulo=str(titulo)[:200], **{campo_url: url}, **extras)
                         resumo['recursos'] += 1
     except Exception:
         for caminho in salvos:          # nada fica pela metade: remove as imagens já gravadas

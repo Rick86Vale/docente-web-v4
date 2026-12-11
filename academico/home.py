@@ -15,7 +15,6 @@ from .models import Aluno, AulaLida, Aula, Aviso, Disciplina, Evento, Turma, Tut
 # PROFESSOR
 # ==========================================
 def contexto_home_professor(user):
-    from provas.models import ProvaMestra
     from questoes.models import Questao, Questionario
 
     disciplinas = Disciplina.objects.filter(professor=user)
@@ -34,7 +33,6 @@ def contexto_home_professor(user):
         "questoes": Questao.objects.filter(criador=user).count(),
         "questionarios": questionarios.count(),
         "questionarios_abertos": questionarios.filter(data_inicio__lte=agora, data_fim__gte=agora).count(),
-        "provas": ProvaMestra.objects.filter(criador=user).count(),
     }
 
     # "Primeiros passos": o caminho mínimo para um aluno conseguir estudar.
@@ -84,6 +82,22 @@ def questionarios_disponiveis_para(aluno):
     return qs.exclude(pk__in=restritos.values("pk")) | qs.filter(pk__in=liberados_para_mim.values("pk"))
 
 
+def tutoriais_visiveis_para(user):
+    """Regra única de visibilidade dos tutoriais (lista, detalhe e home):
+    - administração (staff): todos;
+    - professor: só os que ele criou (liberados ou rascunho);
+    - aluno: só os LIBERADOS cujo autor é professor de alguma turma em que o aluno está.
+    Rascunhos (liberado=False) nunca aparecem para alunos."""
+    if not user.is_authenticated:
+        return Tutorial.objects.none()
+    if user.is_staff:
+        return Tutorial.objects.all()
+    if getattr(user, "tipo_usuario", None) == "PROFESSOR":
+        return Tutorial.objects.filter(professor=user)
+    professores = Turma.objects.filter(alunos_na_turma__user=user).values("professor")
+    return Tutorial.objects.filter(liberado=True, professor__in=professores)
+
+
 def contexto_home_aluno(user):
     from questoes.models import TentativaQuestionario
 
@@ -131,6 +145,5 @@ def contexto_home_aluno(user):
         "avisos": Aviso.objects.filter(turma__in=turmas).select_related("turma")[:4],
         "eventos": Evento.objects.filter(turma__in=turmas, data__gte=timezone.localdate())
                                  .select_related("turma").order_by("data")[:4],
-        "tem_tutoriais": Tutorial.objects.filter(publicado=True)
-                                         .filter(Q(turmas__in=turmas) | Q(turmas__isnull=True)).exists(),
+        "tem_tutoriais": tutoriais_visiveis_para(user).exists(),
     }

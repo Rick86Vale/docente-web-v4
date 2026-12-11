@@ -1,0 +1,11 @@
+{% comment %}
+  Ícone dos "Questionários Assíncronos": prancheta com relógio (o aluno responde no seu tempo, dentro do prazo).
+  SVG embutido para não depender de biblioteca de ícones (algumas páginas não carregam o Font Awesome).
+  Uso: {% include 'partials/icone_assincrono.html' %}  ou com tamanho=36 margem=0
+{% endcomment %}<span class="icone-assincrono" role="img" aria-label="Questionários Assíncronos" style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;vertical-align:middle;width:{{ tamanho|default:44 }}px;height:{{ tamanho|default:44 }}px;border-radius:28%;background:linear-gradient(135deg,#4f46e5,#7c3aed);box-shadow:0 4px 12px rgba(79,70,229,.3);margin-right:{% if margem is not None %}{{ margem }}{% else %}10{% endif %}px;"><svg viewBox="0 0 32 32" width="70%" height="70%" fill="none" aria-hidden="true">
+    <rect x="6" y="5" width="16" height="21" rx="2.5" fill="#fff" fill-opacity=".95"/>
+    <rect x="10" y="3" width="8" height="4.5" rx="1.5" fill="#c7d2fe" stroke="#fff" stroke-width="1"/>
+    <path d="M9.5 12h9M9.5 16h6M9.5 20h4.5" stroke="#6366f1" stroke-width="1.8" stroke-linecap="round"/>
+    <circle cx="23" cy="22" r="6.5" fill="#fbbf24" stroke="#fff" stroke-width="1.6"/>
+    <path d="M23 18.8V22l2.2 1.6" stroke="#78350f" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg></span>

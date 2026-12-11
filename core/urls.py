@@ -1,11 +1,12 @@
 # Path: core/urls.py 
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, re_path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from django.views.generic import RedirectView
 
 from core.conversores import registrar as registrar_conversores
+from core.views import em_construcao
 
 # <turma:pk>, <disciplina:pk>, <aula:...> etc.: a URL mostra o UUID, a view recebe o ID interno
 registrar_conversores()
@@ -23,7 +24,13 @@ urlpatterns = [
     path('conta/', include('usuarios.urls')),
     path('indicadores/', include('indicadores.urls')),
     path('questoes/', include('questoes.urls')),
-    path('provas/', include('provas.urls')),
+    # Quiz ao vivo (partidas gamificadas com as questões do banco)
+    path('quiz/', include('quiz.urls')),
+    # Módulo de provas em reconstrução: qualquer endereço /provas/... mostra o aviso
+    path('provas/', em_construcao, name='provas_em_construcao'),
+    re_path(r'^provas/.+$', em_construcao),
+    # Mural de avisos do aluno em reformulação
+    path('mural/', em_construcao, {'modulo': 'mural'}, name='mural_em_construcao'),
     # Área principal na raiz: /turmas/, /disciplinas/, /aulas/, /alunos/, ... ('' = início)
     path('', include('academico.urls')),
 

@@ -19,6 +19,7 @@ from django.core.files.storage import default_storage
 from django.core.files.images import get_image_dimensions
 from django.http import JsonResponse, HttpResponse
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.db import transaction
 from django.views.decorators.http import require_POST
@@ -153,13 +154,31 @@ def visualizar_aula(request, aula_id):
     aula = get_object_or_404(Aula.objects.select_related('disciplina'), pk=aula_id)
     # Autor (professor dono/staff) vê tudo; aluno só se matriculado numa turma da disciplina e se publicada
     e_autor = exigir_acesso_a_aula(request, aula)
-    
-    
+
+    # Apresentação = primeira aula da disciplina pela ordem (a mesma regra da barra lateral e da numeração)
+    eh_apresentacao = aula.disciplina.aulas.values_list('pk', flat=True).first() == aula.pk
+    ja_lida = False
+    if not e_autor:
+        aluno = Aluno.objects.filter(user=request.user).first()
+        if aluno:
+            if eh_apresentacao:
+                # Sem botão nem contagem: abrir a apresentação já conta como lida
+                AulaLida.objects.get_or_create(aluno=aluno, aula=aula)
+                ja_lida = True
+            else:
+                ja_lida = AulaLida.objects.filter(aluno=aluno, aula=aula).exists()
+                if not ja_lida:
+                    # Início da leitura (o servidor também exige o tempo mínimo ao marcar como lida)
+                    request.session[f'leitura_inicio_{aula.pk}'] = timezone.now().timestamp()
+
     return render(request, 'academico/aulas/visualizar_aula.html', {
-        'aula': aula, 
-        'disciplina': aula.disciplina, 
-        'conteudo_html': aula.conteudo, 
-        'e_autor': e_autor
+        'aula': aula,
+        'disciplina': aula.disciplina,
+        'conteudo_html': aula.conteudo,
+        'e_autor': e_autor,
+        'eh_apresentacao': eh_apresentacao,
+        'ja_lida': ja_lida,
+        'tempo_leitura': TEMPO_MINIMO_LEITURA,
     })
 
 # 5.1 Edição de Slides da aula
@@ -454,16 +473,29 @@ def reordenar_confirmacao(request, pk):
     return redirect('gerenciar_aulas', disciplina_id=disciplina.pk)
 
 
+# Tempo mínimo de leitura (segundos) antes de o aluno poder marcar a aula como lida
+TEMPO_MINIMO_LEITURA = 300
+
+
 @login_required
 def marcar_aula_lida(request, aula_id):
+    if request.method != 'POST':
+        return JsonResponse({'status': 'erro', 'mensagem': 'Use POST.'}, status=405)
     aula = get_object_or_404(Aula.objects.select_related('disciplina'), pk=aula_id)
     aluno = get_object_or_404(Aluno, user=request.user)
     exigir_acesso_a_aula(request, aula)
-    
-    # Validação de tempo (ex: 30 segundos)
-    # Se você quiser uma regra de negócio, pode checar data_criacao ou similar
-    
+
+    if not AulaLida.objects.filter(aluno=aluno, aula=aula).exists():
+        # A página registrou na sessão quando a leitura começou; exige o tempo mínimo (com folga de rede)
+        inicio = request.session.get(f'leitura_inicio_{aula.pk}')
+        decorrido = timezone.now().timestamp() - inicio if inicio else 0
+        if decorrido < TEMPO_MINIMO_LEITURA - 5:
+            faltam = int(TEMPO_MINIMO_LEITURA - decorrido)
+            return JsonResponse({'status': 'cedo', 'faltam': faltam,
+                                 'mensagem': 'Ainda não deu o tempo mínimo de leitura.'}, status=400)
+
     AulaLida.objects.get_or_create(aluno=aluno, aula=aula)
+    request.session.pop(f'leitura_inicio_{aula.pk}', None)
     return JsonResponse({'status': 'success'})
 
 

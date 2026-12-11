@@ -5,10 +5,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Configurar Questionário - {{ questionario.titulo }}</title>
+    <title>Configurar Questionário Assíncrono - {{ questionario.titulo }}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <link rel="stylesheet" href="{% static 'css/tema.css' %}">
+    <link rel="stylesheet" href="{% static 'css/prazo.css' %}">
     <style>
         body { background-color: var(--dw-fundo); color: var(--dw-texto); font-family: var(--dw-fonte); margin: 0; padding-bottom: 50px; }
         .main-container { max-width: 900px; margin: 30px auto; padding: 0 20px; }
@@ -25,8 +27,8 @@
     <div class="main-container">
         <div class="header-top">
             <div>
-                <h2>Configurar: {{ questionario.titulo }}</h2>
-                <p class="text-muted mb-0">Disciplina: <strong>{{ questionario.disciplina.nome|default:"Geral" }}</strong></p>
+                <h2 class="d-flex align-items-center">{% include 'partials/icone_assincrono.html' %}Configurar: {{ questionario.titulo }}</h2>
+                <p class="text-muted mb-0">Disciplina: <strong>{{ questionario.disciplina.nome|default:"Várias disciplinas" }}</strong></p>
             </div>
             <div class="d-flex align-items-center gap-3">
                 <!-- EXIBIÇÃO DA NOTA MÁXIMA TOTAL AO TOPO -->
@@ -34,8 +36,22 @@
                     Nota Máxima Total: {{ questionario.nota_total|floatformat:2 }} pts
                 </div>
                 <div>
-                    <a href="{% url 'listar_questionarios' %}" class="btn btn-outline-secondary">Voltar aos Questionários</a>
+                    <a href="{% url 'listar_questionarios' %}" class="btn btn-outline-secondary">Voltar aos Questionários Assíncronos</a>
                 </div>
+            </div>
+        </div>
+
+        <!-- Situação do prazo (mesma regra de cores da lista de questionários) -->
+        <div class="card-box qz {{ status }} py-3 d-flex flex-wrap align-items-center gap-3"
+             data-prazo-inicio="{{ questionario.data_inicio|date:'c' }}" data-prazo-fim="{{ questionario.data_fim|date:'c' }}" data-prazo-base="{{ questionario.data_criacao|date:'c' }}">
+            <div>
+                <div class="small text-muted fw-bold text-uppercase" style="letter-spacing:.05em">Disponibilidade para os alunos</div>
+                <span class="qz-status mt-1" data-prazo-texto>{{ status_texto }}</span>
+            </div>
+            {% if questionario.data_fim %}<div class="qz-barra flex-grow-1" style="max-width:none; min-width:160px"><span data-prazo-barra style="width: {{ progresso }}%"></span></div>{% endif %}
+            <div class="small text-muted">
+                {{ questionario.data_inicio|date:"d/m/Y H:i"|default:"—" }} até {{ questionario.data_fim|date:"d/m/Y H:i"|default:"sem fechamento" }}
+                {% if questionario.duracao_minutos %}· {{ questionario.duracao_minutos }} min por aluno{% endif %}
             </div>
         </div>
 
@@ -53,42 +69,83 @@
             <div class="card-box">
                 <h4 class="text-primary mb-3">Parâmetros de Aplicação</h4>
                 
-                <div class="row mb-3">
-                    <div class="col-md-6">
-                        <label for="data_inicio" class="form-label fw-bold">Data/Hora de Início</label>
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label for="data_inicio" class="form-label fw-bold">Abre em</label>
                         <input type="datetime-local" name="data_inicio" id="data_inicio" class="form-control" value="{{ questionario.data_inicio|date:'Y-m-d\\TH:i' }}">
+                        <div class="form-text">Antes disso o aluno vê uma tela de "ainda não disponível".</div>
                     </div>
-                    <div class="col-md-6">
-                        <label for="data_fim" class="form-label fw-bold">Data/Hora de Término</label>
+                    <div class="col-md-4">
+                        <label for="data_fim" class="form-label fw-bold">Fecha em</label>
                         <input type="datetime-local" name="data_fim" id="data_fim" class="form-control" value="{{ questionario.data_fim|date:'Y-m-d\\TH:i' }}">
+                        <div class="form-text">Depois disso ninguém mais consegue iniciar.</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="duracao_minutos" class="form-label fw-bold">Duração da prova</label>
+                        <div class="input-group">
+                            <input type="number" name="duracao_minutos" id="duracao_minutos" class="form-control" min="1" max="1440" step="1" inputmode="numeric"
+                                   value="{{ questionario.duracao_minutos|default_if_none:'' }}" placeholder="Sem limite">
+                            <span class="input-group-text">minutos</span>
+                        </div>
+                        <div class="form-text">Contado a partir do momento em que o aluno inicia. Se o fechamento vier antes, vale o fechamento.</div>
                     </div>
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label fw-bold">Atribuir às Turmas</label>
-                    <div class="border p-3 rounded bg-light" style="max-height: 150px; overflow-y: auto;">
+                    <label class="form-label fw-bold">Atribuir às turmas</label>
+                    {% if turmas_sugeridas %}
+                        <div class="alert alert-info py-2 small mb-2"><i class="fas fa-copy me-1"></i> Turmas do questionário original pré-marcadas. Elas só serão atribuídas quando você salvar.</div>
+                    {% endif %}
+                    <div class="border p-3 rounded bg-light" style="max-height: 170px; overflow-y: auto;">
                         {% for turma in turmas %}
                             <div class="form-check">
-                                <input class="form-check-input" type="checkbox" name="turmas_selecionadas" value="{{ turma.id }}" id="turma_{{ turma.id }}" {% if turma in questionario.turmas.all %}checked{% endif %}>
+                                <input class="form-check-input chk-turma" type="checkbox" name="turmas_selecionadas" value="{{ turma.id }}" id="turma_{{ turma.id }}" {% if turma.id in turmas_marcadas %}checked{% endif %}>
                                 <label class="form-check-label" for="turma_{{ turma.id }}">
                                     {{ turma.nome }} ({{ turma.ano }})
                                 </label>
                             </div>
                         {% empty %}
-                            <p class="text-muted fst-italic mb-0">Nenhuma turma cadastrada para esta disciplina.</p>
+                            <p class="text-muted fst-italic mb-0">Nenhuma turma sua está ligada à(s) disciplina(s) deste questionário. Vincule a disciplina a uma turma em Gestão › Turmas.</p>
                         {% endfor %}
                     </div>
                 </div>
 
-                <!-- BOTÃO NOVO: CONFIGURAR PÚBLICO-ALVO (ALUNOS ESPECÍFICOS / TURMA) -->
-                <div class="mb-3 p-3 bg-light rounded border d-flex justify-content-between align-items-center">
-                    <div>
-                        <span class="fw-bold text-dark d-block">Público-Alvo Específico</span>
-                        <small class="text-muted">Defina se a prova será para toda a turma ou apenas para alunos selecionados (recuperação/exceção).</small>
+                <!-- PÚBLICO-ALVO: toda a turma ou alunos específicos (lista acompanha as turmas marcadas acima) -->
+                <div class="mb-3 p-3 bg-light rounded border" id="publico-alvo">
+                    <span class="fw-bold text-dark d-block mb-1">Público-alvo</span>
+                    <div class="d-flex flex-wrap gap-3 mb-2">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="modo_aplicacao" id="modoTurma" value="turma" {% if modo_atual == 'turma' %}checked{% endif %}>
+                            <label class="form-check-label" for="modoTurma">Todos os alunos das turmas marcadas</label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="modo_aplicacao" id="modoAluno" value="aluno" {% if modo_atual == 'aluno' %}checked{% endif %}>
+                            <label class="form-check-label" for="modoAluno">Público-alvo específico <span class="text-muted">(recuperação, exceção…)</span></label>
+                        </div>
                     </div>
-                    <a href="{% url 'configurar_publico_questionario' questionario.uuid %}" class="btn btn-sm btn-outline-primary fw-semibold">
-                        <i class="fas fa-users-cog"></i> Configurar Alunos
-                    </a>
+
+                    <div id="secaoAlunos" {% if modo_atual != 'aluno' %}hidden{% endif %}>
+                        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+                            <input type="search" id="buscaAluno" class="form-control form-control-sm" style="max-width: 280px;" placeholder="Buscar aluno pelo nome ou usuário">
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="marcarVisiveis">Marcar todos visíveis</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="desmarcarTodos">Desmarcar todos</button>
+                            <span class="small text-muted ms-auto" id="contadorAlunos"></span>
+                        </div>
+                        <div class="border rounded bg-white p-2" style="max-height: 300px; overflow-y: auto;">
+                            {% for aluno in alunos %}
+                                <div class="form-check aluno-linha py-1" data-turmas="{{ aluno.turmas_ids }}"
+                                     data-busca="{{ aluno.user.get_full_name|lower }} {{ aluno.user.username|lower }}">
+                                    <input class="form-check-input chk-aluno" type="checkbox" name="alunos_selecionados" value="{{ aluno.id }}" id="aluno_{{ aluno.id }}" {% if aluno.id in excecoes_atuais %}checked{% endif %}>
+                                    <label class="form-check-label" for="aluno_{{ aluno.id }}">
+                                        {{ aluno.user.get_full_name|default:aluno.user.username }}
+                                        <span class="text-muted small">· {{ aluno.user.username }}</span>
+                                    </label>
+                                </div>
+                            {% endfor %}
+                            <p class="text-muted fst-italic mb-0 small p-1" id="semAlunos" hidden></p>
+                        </div>
+                        <div class="form-text">Só os alunos marcados verão o questionário. A lista mostra os alunos das turmas marcadas acima.</div>
+                    </div>
                 </div>
 
                 <!-- TRAVA DE REVISÃO E GABARITO -->
@@ -108,10 +165,15 @@
             </div>
 
             <!-- Questões Vinculadas ao Questionário e Edição de Nota -->
-            <div class="card-box">
+            <div class="card-box" id="questoes">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h4 class="text-primary m-0">Questões Integradas ({{ questionario.itens.count }})</h4>
                 </div>
+                {% if motivo_bloqueio %}
+                    <div class="alert alert-secondary py-2 small"><i class="fas fa-lock me-1"></i> As questões e seus valores não podem mais ser alterados: {{ motivo_bloqueio }}. Para outra versão, use <strong>Clonar</strong> na lista de Questionários Assíncronos.</div>
+                {% else %}
+                    <div class="alert alert-light border py-2 small mb-3"><i class="fas fa-unlock me-1"></i> Você pode remover questões e ajustar valores até o questionário abrir. Depois disso, ficam bloqueados.</div>
+                {% endif %}
                 
                 {% for qq in questionario.itens.all %}
                     {% with q=qq.questao %}
@@ -126,7 +188,15 @@
                             <!-- CAMPO PARA EDITAR A NOTA DA QUESTÃO -->
                             <div class="d-flex align-items-center gap-2">
                                 <label for="nota_{{ q.id }}" class="form-label mb-0 fw-bold text-secondary" style="font-size: 13px;">Valor (Pts):</label>
-                                <input type="number" step="0.5" min="0" name="nota_questao_{{ q.id }}" id="nota_{{ q.id }}" value="{{ qq.nota }}" class="form-control form-control-sm text-center fw-bold" style="width: 80px;">
+                                <input type="number" step="0.5" min="0" name="nota_questao_{{ q.id }}" id="nota_{{ q.id }}" value="{{ qq.nota }}" class="form-control form-control-sm text-center fw-bold" style="width: 80px;" {% if motivo_bloqueio %}disabled{% endif %}>
+                                {% if not motivo_bloqueio and questionario.itens.count > 1 %}
+                                    <!-- Botão dentro do formulário principal: envia só para a rota de remoção -->
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" formaction="{% url 'remover_questao_questionario' questionario.uuid q.uuid %}" formnovalidate
+                                            title="Remover esta questão do questionário"
+                                            onclick="return confirm('Remover a questão [{{ q.identificador|escapejs }}] deste questionário? Ela continua no banco de questões.\n\nAlterações não salvas nesta página serão perdidas.');">
+                                        <i class="fas fa-trash-can"></i> Remover
+                                    </button>
+                                {% endif %}
                             </div>
                         </div>
 
@@ -182,7 +252,7 @@
                 {% endfor %}
 
                 <div class="text-end mt-3">
-                    <button type="submit" class="btn btn-success px-4">Salvar Alterações de Notas</button>
+                    <button type="submit" class="btn btn-success px-4">{% if motivo_bloqueio %}Salvar Configurações{% else %}Salvar Alterações de Notas{% endif %}</button>
                 </div>
             </div>
 
@@ -191,5 +261,55 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/prazo.js' %}" data-agora="{% now 'U' %}"></script>
+    <script>
+    (function () {
+        const secao = document.getElementById('secaoAlunos');
+        if (!secao) return;
+        const linhas = Array.from(document.querySelectorAll('.aluno-linha'));
+        const busca = document.getElementById('buscaAluno');
+        const semAlunos = document.getElementById('semAlunos');
+
+        function turmasMarcadas() {
+            return new Set(Array.from(document.querySelectorAll('.chk-turma:checked')).map(c => c.value));
+        }
+        function atualizarAlunos() {
+            const marcadas = turmasMarcadas();
+            const termo = busca.value.trim().toLowerCase();
+            let visiveis = 0, daTurma = 0;
+            linhas.forEach(l => {
+                const naTurma = l.dataset.turmas.split(' ').some(t => marcadas.has(t));
+                const chk = l.querySelector('.chk-aluno');
+                chk.disabled = !naTurma;            // aluno fora das turmas marcadas não é enviado
+                if (naTurma) daTurma++;
+                const ok = naTurma && (!termo || l.dataset.busca.includes(termo));
+                l.hidden = !ok;
+                if (ok) visiveis++;
+            });
+            const marcados = linhas.filter(l => !l.querySelector('.chk-aluno').disabled && l.querySelector('.chk-aluno').checked).length;
+            document.getElementById('contadorAlunos').textContent = daTurma ? `${marcados} de ${daTurma} aluno(s) marcado(s)` : '';
+            semAlunos.hidden = visiveis > 0;
+            semAlunos.textContent = !marcadas.size ? 'Marque ao menos uma turma acima para listar os alunos.'
+                : (daTurma ? 'Nenhum aluno encontrado com essa busca.' : 'As turmas marcadas ainda não têm alunos matriculados.');
+        }
+        document.querySelectorAll('input[name="modo_aplicacao"]').forEach(r => r.addEventListener('change', () => {
+            secao.hidden = document.getElementById('modoAluno').checked === false;
+            atualizarAlunos();
+        }));
+        document.querySelectorAll('.chk-turma').forEach(c => c.addEventListener('change', atualizarAlunos));
+        document.querySelectorAll('.chk-aluno').forEach(c => c.addEventListener('change', atualizarAlunos));
+        busca.addEventListener('input', atualizarAlunos);
+        busca.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+        document.getElementById('marcarVisiveis').addEventListener('click', () => {
+            linhas.filter(l => !l.hidden).forEach(l => { l.querySelector('.chk-aluno').checked = true; });
+            atualizarAlunos();
+        });
+        document.getElementById('desmarcarTodos').addEventListener('click', () => {
+            linhas.forEach(l => { l.querySelector('.chk-aluno').checked = false; });
+            atualizarAlunos();
+        });
+        atualizarAlunos();
+    })();
+    </script>
 </body>
 </html>

@@ -10,12 +10,12 @@
   <section class="home-hero">
     <span class="selo">Área do professor</span>
     <h1>Olá, {{ user.first_name|default:user.username }}!</h1>
-    <p>Organize seus conteúdos por disciplina, libere-os para as turmas e avalie seus alunos com questionários on-line e provas impressas.</p>
+    <p>Organize seus conteúdos por disciplina, libere-os para as turmas e avalie seus alunos com Questionários Assíncronos e provas impressas.</p>
     <div class="atalhos">
       <a class="botao principal" href="{% url 'selecionar_disciplina_para_aula' %}"><i class="fas fa-plus"></i> Nova aula</a>
-      <a class="botao" href="{% url 'criar_questionario' %}"><i class="fas fa-list-check"></i> Novo questionário</a>
+      <a class="botao" href="{% url 'criar_questionario' %}"><i class="fas fa-list-check"></i> Novo questionário assíncrono</a>
       <a class="botao" href="{% url 'criar_questao' %}"><i class="fas fa-circle-question"></i> Nova questão</a>
-      <a class="botao" href="{% url 'criar_prova' %}"><i class="fas fa-print"></i> Nova prova</a>
+      <a class="botao" href="{% url 'provas_em_construcao' %}"><i class="fas fa-print"></i> Nova prova</a>
     </div>
   </section>
 
@@ -29,13 +29,13 @@
       <div class="detalhe">{{ resumo.alunos }} aluno{{ resumo.alunos|pluralize }} matriculado{{ resumo.alunos|pluralize }}</div></a>
     <a class="home-numero" href="{% url 'listar_questoes' %}">
       <div class="rotulo">Banco de questões</div><div class="valor">{{ resumo.questoes }}</div>
-      <div class="detalhe">reutilizáveis em quizzes, questionários e provas</div></a>
+      <div class="detalhe">reutilizáveis em quizzes, Questionários Assíncronos e provas</div></a>
     <a class="home-numero" href="{% url 'listar_questionarios' %}">
-      <div class="rotulo">Questionários</div><div class="valor">{{ resumo.questionarios }}</div>
+      <div class="rotulo">Questionários Assíncronos</div><div class="valor">{{ resumo.questionarios }}</div>
       <div class="detalhe">{{ resumo.questionarios_abertos }} aberto{{ resumo.questionarios_abertos|pluralize }} agora</div></a>
-    <a class="home-numero" href="{% url 'listar_provas' %}">
-      <div class="rotulo">Provas impressas</div><div class="valor">{{ resumo.provas }}</div>
-      <div class="detalhe">com versões embaralhadas</div></a>
+    <a class="home-numero" href="{% url 'provas_em_construcao' %}">
+      <div class="rotulo">Provas impressas</div><div class="valor"><i class="fas fa-helmet-safety" aria-hidden="true"></i></div>
+      <div class="detalhe">em construção — novidades em breve</div></a>
   </div>
 
   <div class="home-colunas home-secao">
@@ -133,10 +133,10 @@
       </article>
 
       <article class="funcionalidade">
-        <div class="icone"><i class="fas fa-laptop"></i></div>
-        <h3>Questionários on-line</h3>
+        <div class="icone">{% include 'partials/icone_assincrono.html' with tamanho=40 margem=0 %}</div>
+        <h3>Questionários Assíncronos</h3>
         <p>Monte questionários com peso por questão, defina o período de abertura, atribua a turmas ou a alunos específicos e libere a revisão com gabarito.</p>
-        <div class="links"><a href="{% url 'listar_questionarios' %}">Questionários</a><a href="{% url 'criar_questionario' %}">Criar</a></div>
+        <div class="links"><a href="{% url 'listar_questionarios' %}">Questionários Assíncronos</a><a href="{% url 'criar_questionario' %}">Criar</a></div>
       </article>
 
       <article class="funcionalidade">
@@ -150,7 +150,7 @@
         <div class="icone"><i class="fas fa-print"></i></div>
         <h3>Provas impressas</h3>
         <p>Gere versões embaralhadas, cabeçalho da instituição, gabarito e folha de respostas. Corrija fotografando a folha pelo celular.</p>
-        <div class="links"><a href="{% url 'listar_provas' %}">Provas</a><a href="{% url 'criar_prova' %}">Nova prova</a></div>
+        <div class="links"><a href="{% url 'provas_em_construcao' %}">Provas</a><a href="{% url 'provas_em_construcao' %}">Nova prova</a></div>
       </article>
 
       <article class="funcionalidade">

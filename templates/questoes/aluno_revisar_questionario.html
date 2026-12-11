@@ -7,6 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Revisão - {{ questionario.titulo }}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <link rel="stylesheet" href="{% static 'css/tema.css' %}">
     <style>
@@ -23,6 +24,17 @@
         .img-reduzida:hover { transform: scale(1.02); }
         .img-alternativa { max-width: 140px; max-height: 90px; object-fit: contain; cursor: zoom-in; transition: transform 0.2s ease; border-radius: 4px; border: 1px solid #cbd5e1; background: #fff; padding: 2px; }
         .img-alternativa:hover { transform: scale(1.02); }
+
+        /* Correção das dissertativas */
+        .card-questao { scroll-margin-top: 90px; }
+        .card-questao:target { box-shadow: 0 0 0 3px #c7d2fe, 0 2px 4px rgba(0,0,0,.08); }
+        .correcao-box { border-radius: 8px; padding: 12px 16px; margin-top: 12px; }
+        .correcao-box.feita { background: #f0fdf4; border: 1px solid #bbf7d0; }
+        .correcao-box.pendente { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+        .correcao-box .nota-q { font-size: 1.15rem; font-weight: 800; color: #15803d; }
+        .comentario-prof { margin-top: 8px; padding: 10px 14px; background: #fff; border-left: 4px solid #6366f1; border-radius: 6px; white-space: pre-wrap; color: #1e293b; }
+        .comentario-prof .rot { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #4f46e5; margin-bottom: 2px; white-space: normal; }
+        .btn-corrigir { font-weight: 700; }
     </style>
 </head>
 <body class="tema-bs">
@@ -32,16 +44,26 @@
         <!-- Cabeçalho de Resumo -->
         <div class="cabecalho-resumo d-flex justify-content-between align-items-center">
             <div>
-                <h2 class="text-primary mb-1">Revisão: {{ questionario.titulo }}</h2>
-                <p class="text-muted mb-0">Disciplina: <strong>{{ questionario.disciplina.nome|default:"Geral" }}</strong></p>
+                <h2 class="text-primary mb-1 d-flex align-items-center">{% include 'partials/icone_assincrono.html' %}<span>{% if visualizacao_professor %}Prova de {{ tentativa.aluno.get_full_name|default:tentativa.aluno.username }}{% else %}Revisão{% endif %}: {{ questionario.titulo }}</span></h2>
+                <p class="text-muted mb-0">Disciplina: <strong>{{ questionario.disciplina.nome|default:"Várias disciplinas" }}</strong></p>
+                {% if tentativa.nota_base is not None %}
+                    <p class="text-muted small mb-0 mt-1">Nota base {{ tentativa.nota_base|floatformat:2 }}{% if tentativa.desconto_infracoes %} − desconto por infrações {{ tentativa.desconto_infracoes|floatformat:2 }}{% endif %}</p>
+                {% endif %}
+                {% if dissertativas_pendentes %}
+                    <p class="mb-0 mt-1"><span class="badge bg-warning text-dark">{{ dissertativas_pendentes }} dissertativa{{ dissertativas_pendentes|pluralize }} aguardando correção</span></p>
+                {% endif %}
             </div>
             <div class="text-end">
                 <!-- NOTA FINAL DINÂMICA -->
                 <span class="badge bg-primary fs-5 px-3 py-2">
-                    Nota Final: {{ tentativa.nota_obtida|floatformat:1 }} / {{ questionario.nota_total|floatformat:1 }}
+                    Nota Final: {{ tentativa.nota_obtida|floatformat:2 }} / {{ questionario.nota_total|floatformat:2 }}
                 </span>
                 <div class="mt-2">
-                    <a href="{% url 'listar_questionarios_aluno' %}" class="btn btn-sm btn-secondary">Voltar para Lista</a>
+                    {% if visualizacao_professor %}
+                        <a href="{% url 'notas_questionario' questionario.uuid %}" class="btn btn-sm btn-secondary">Voltar para as notas</a>
+                    {% else %}
+                        <a href="{% url 'listar_questionarios_aluno' %}" class="btn btn-sm btn-secondary">Voltar para Lista</a>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -49,18 +71,14 @@
         <!-- Lista de Questões e Correção -->
         {% for item in questoes_com_respostas %}
             {% with q=item.questao resp=item.resposta %}
-                <div class="card-questao border-start border-5 {% if q.tipo != 'DISSERTATIVA' %}{% if resp and resp.correta %}border-success{% else %}border-danger{% endif %}{% else %}border-secondary{% endif %}">
+                <div id="questao-{{ q.uuid }}" class="card-questao border-start border-5 {% if q.tipo != 'DISSERTATIVA' %}{% if resp and resp.correta %}border-success{% else %}border-danger{% endif %}{% elif resp and resp.corrigida %}border-success{% else %}border-warning{% endif %}">
                     
                     <div class="d-flex justify-content-between align-items-center">
                         <div class="questao-meta text-muted">
                             Questão {{ forloop.counter }} | Tipo: {{ q.get_tipo_display }}
                             
                             <!-- EXIBIÇÃO DO VALOR DA QUESTÃO -->
-                            {% for qq in questionario.itens.all %}
-                                {% if qq.questao.id == q.id %}
-                                    <span class="ms-2 badge bg-info text-dark">Valor: {{ qq.nota|floatformat:1 }} pts</span>
-                                {% endif %}
-                            {% endfor %}
+                            {% if item.valor is not None %}<span class="ms-2 badge bg-info text-dark">Valor: {{ item.valor|floatformat:2 }} pts</span>{% endif %}
                         </div>
                         <div>
                             {% if q.tipo != 'DISSERTATIVA' %}
@@ -69,8 +87,10 @@
                                 {% else %}
                                     <span class="badge bg-danger">Errou</span>
                                 {% endif %}
+                            {% elif resp and resp.corrigida %}
+                                <span class="badge bg-success">Corrigida: {{ resp.nota_atribuida|floatformat:2 }} / {{ item.valor|floatformat:2 }}</span>
                             {% else %}
-                                <span class="badge bg-secondary">Dissertativa</span>
+                                <span class="badge bg-warning text-dark">Aguardando correção</span>
                             {% endif %}
                         </div>
                     </div>
@@ -90,13 +110,36 @@
                     <div>
                         {% if q.tipo == 'DISSERTATIVA' %}
                             <div class="p-3 bg-light rounded border mb-3">
-                                <strong>Sua resposta:</strong>
+                                <strong>{% if visualizacao_professor %}Resposta do aluno:{% else %}Sua resposta:{% endif %}</strong>
                                 <p class="mb-0 mt-1 text-muted">{{ resp.resposta_dissertativa|default:"Não respondida"|linebreaksbr }}</p>
                             </div>
                             {% if q.gabarito %}
                                 <div class="p-3 bg-info bg-opacity-10 rounded border border-info">
                                     <strong>Gabarito / Resposta Comentada pelo Professor:</strong>
                                     <p class="mb-0 mt-1 text-dark">{{ q.gabarito|linebreaksbr }}</p>
+                                </div>
+                            {% endif %}
+
+                            <!-- Correção do professor -->
+                            {% if resp and resp.corrigida %}
+                                <div class="correcao-box feita">
+                                    <div class="d-flex flex-wrap align-items-center gap-2">
+                                        <span>Nota nesta questão:</span>
+                                        <span class="nota-q">{{ resp.nota_atribuida|floatformat:2 }} / {{ item.valor|floatformat:2 }}</span>
+                                        {% if visualizacao_professor %}
+                                            <a href="{% url 'corrigir_dissertativa' questionario.uuid tentativa.aluno.uuid q.uuid %}" class="btn btn-sm btn-outline-success btn-corrigir ms-auto">✏️ Editar correção</a>
+                                        {% endif %}
+                                    </div>
+                                    {% if resp.comentario_professor %}
+                                        <div class="comentario-prof"><span class="rot">Comentário do professor</span>{{ resp.comentario_professor }}</div>
+                                    {% endif %}
+                                </div>
+                            {% else %}
+                                <div class="correcao-box pendente d-flex flex-wrap align-items-center gap-2">
+                                    <span>⏳ {% if visualizacao_professor %}Esta resposta ainda não foi corrigida. Até lá ela vale 0 na nota.{% else %}Aguardando a correção do professor.{% endif %}</span>
+                                    {% if visualizacao_professor %}
+                                        <a href="{% url 'corrigir_dissertativa' questionario.uuid tentativa.aluno.uuid q.uuid %}" class="btn btn-sm btn-warning btn-corrigir ms-auto">✏️ Corrigir questão</a>
+                                    {% endif %}
                                 </div>
                             {% endif %}
                         {% else %}

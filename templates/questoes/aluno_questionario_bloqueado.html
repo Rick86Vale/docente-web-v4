@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% block title %}{{ questionario.titulo }} · Docente Web{% endblock %}
+
+{% block extra_css %}
+<style>
+    .bloqueio {
+        max-width: 720px; margin: clamp(24px, 5vw, 56px) auto; padding: clamp(24px, 4vw, 44px);
+        background: var(--dw-cartao); border: 1px solid var(--dw-linha); border-radius: var(--dw-raio);
+        box-shadow: var(--dw-sombra); text-align: center;
+    }
+    .bloqueio svg { width: 100%; max-width: 420px; height: auto; display: block; margin: 0 auto 6px; }
+    .bloqueio .selo {
+        display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px;
+        font-weight: 700; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase;
+    }
+    .bloqueio.antes .selo { background: var(--dw-indigo-claro); color: var(--dw-indigo-esc); }
+    .bloqueio.depois .selo { background: var(--dw-vermelho-claro); color: var(--dw-vermelho); }
+    .bloqueio h1 { margin: 14px auto 10px; color: var(--dw-tinta); font-size: clamp(1.35rem, 1.05rem + 1.3vw, 1.9rem); line-height: 1.3; max-width: 24ch; text-wrap: balance; }
+    .bloqueio .quiz { color: var(--dw-suave); margin-bottom: 18px; }
+    .bloqueio .quiz strong { color: var(--dw-texto); }
+    .bloqueio .info {
+        display: inline-flex; flex-direction: column; gap: 4px; padding: 12px 20px; border-radius: 12px;
+        background: var(--dw-fundo); border: 1px solid var(--dw-linha); margin-bottom: 22px; font-size: .92rem;
+    }
+    .bloqueio .info .contagem { font-size: 1.5rem; font-weight: 800; color: var(--dw-indigo-esc); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+    .bloqueio .acoes a {
+        display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: var(--dw-raio-p);
+        font-weight: 600; text-decoration: none; background: var(--dw-grad); color: #fff;
+    }
+    .flutua { animation: flutua 3.2s ease-in-out infinite; }
+    .gira { transform-origin: 210px 120px; animation: gira 6s linear infinite; }
+    @keyframes flutua { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    @keyframes gira { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .flutua, .gira { animation: none; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="bloqueio {{ tipo }}">
+    {% if tipo == 'antes' %}
+        <svg viewBox="0 0 420 250" role="img" aria-labelledby="ilu-antes">
+            <title id="ilu-antes">Relógio com cadeado fechado ao lado de uma pilha de livros</title>
+            <ellipse cx="210" cy="232" rx="170" ry="10" fill="#e2e8f0"/>
+            <!-- livros -->
+            <g>
+                <rect x="40" y="196" width="120" height="30" rx="4" fill="#4338ca"/><rect x="40" y="202" width="120" height="4" fill="#c7d2fe"/>
+                <rect x="52" y="168" width="104" height="28" rx="4" fill="#16a34a"/><rect x="52" y="174" width="104" height="4" fill="#bbf7d0"/>
+                <rect x="46" y="142" width="112" height="26" rx="4" fill="#d97706"/><rect x="46" y="148" width="112" height="4" fill="#fde68a"/>
+                <path d="M96 142 l10 -22 l10 22" fill="#dc2626"/>
+            </g>
+            <!-- relógio -->
+            <g class="flutua">
+                <circle cx="250" cy="120" r="86" fill="#eef2ff"/>
+                <circle cx="250" cy="120" r="70" fill="#fff" stroke="#4338ca" stroke-width="8"/>
+                <g stroke="#94a3b8" stroke-width="4" stroke-linecap="round">
+                    <path d="M250 60 v10 M250 170 v10 M190 120 h10 M300 120 h10"/>
+                </g>
+                <path d="M250 120 V82" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+                <path d="M250 120 L280 136" stroke="#6d28d9" stroke-width="5" stroke-linecap="round"/>
+                <circle cx="250" cy="120" r="7" fill="#0f172a"/>
+                <!-- cadeado -->
+                <g transform="translate(300 150)">
+                    <path d="M14 18 v-10 a16 16 0 0 1 32 0 v10" fill="none" stroke="#475569" stroke-width="7"/>
+                    <rect x="2" y="16" width="56" height="44" rx="9" fill="#facc15" stroke="#ca8a04" stroke-width="3"/>
+                    <circle cx="30" cy="34" r="6" fill="#854d0e"/><rect x="27" y="36" width="6" height="12" rx="2" fill="#854d0e"/>
+                </g>
+            </g>
+        </svg>
+        <span class="selo"><i class="fas fa-lock" aria-hidden="true"></i> Ainda fechado</span>
+        <h1>O questionário ainda não está disponível! Estude mais um pouco.</h1>
+        <p class="quiz">Questionário Assíncrono: <strong>{{ questionario.titulo }}</strong></p>
+        <div class="info">
+            <span>Abre em <strong>{{ questionario.data_inicio|date:"d/m/Y \à\s H:i" }}</strong></span>
+            <span class="contagem" id="contagem" aria-live="polite"></span>
+        </div>
+    {% else %}
+        <svg viewBox="0 0 420 250" role="img" aria-labelledby="ilu-depois">
+            <title id="ilu-depois">Ampulheta com a areia toda embaixo e um calendário com o prazo riscado</title>
+            <ellipse cx="210" cy="232" rx="170" ry="10" fill="#e2e8f0"/>
+            <!-- calendário -->
+            <g>
+                <rect x="40" y="70" width="140" height="150" rx="14" fill="#fff" stroke="#cbd5e1" stroke-width="3"/>
+                <path d="M40 84 a14 14 0 0 1 14 -14 h112 a14 14 0 0 1 14 14 v22 h-140 z" fill="#dc2626"/>
+                <rect x="70" y="58" width="8" height="24" rx="4" fill="#475569"/><rect x="142" y="58" width="8" height="24" rx="4" fill="#475569"/>
+                <g fill="#e2e8f0">
+                    <rect x="58" y="122" width="22" height="18" rx="3"/><rect x="88" y="122" width="22" height="18" rx="3"/><rect x="118" y="122" width="22" height="18" rx="3"/><rect x="148" y="122" width="16" height="18" rx="3"/>
+                    <rect x="58" y="148" width="22" height="18" rx="3"/><rect x="88" y="148" width="22" height="18" rx="3"/><rect x="148" y="148" width="16" height="18" rx="3"/>
+                    <rect x="58" y="174" width="22" height="18" rx="3"/><rect x="88" y="174" width="22" height="18" rx="3"/><rect x="118" y="174" width="22" height="18" rx="3"/>
+                </g>
+                <rect x="118" y="148" width="22" height="18" rx="3" fill="#fecaca"/>
+                <path d="M112 142 l34 30 M146 142 l-34 30" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>
+            </g>
+            <!-- ampulheta -->
+            <g class="flutua">
+                <circle cx="290" cy="130" r="84" fill="#fef2f2"/>
+                <rect x="240" y="52" width="100" height="12" rx="6" fill="#92400e"/>
+                <rect x="240" y="196" width="100" height="12" rx="6" fill="#92400e"/>
+                <path d="M254 64 h72 c0 34 -26 46 -30 66 c4 20 30 32 30 66 h-72 c0 -34 26 -46 30 -66 c-4 -20 -30 -32 -30 -66 z" fill="#fff" stroke="#64748b" stroke-width="4"/>
+                <path d="M262 194 c4 -22 18 -30 28 -30 s24 8 28 30 z" fill="#f59e0b"/>
+                <path d="M290 132 v30" stroke="#f59e0b" stroke-width="2" stroke-dasharray="3 4"/>
+            </g>
+        </svg>
+        <span class="selo"><i class="fas fa-hourglass-end" aria-hidden="true"></i> Prazo encerrado</span>
+        <h1>O questionário NÃO está mais disponível! Você perdeu o prazo!</h1>
+        <p class="quiz">Questionário Assíncrono: <strong>{{ questionario.titulo }}</strong></p>
+        <div class="info">
+            {% if tentativa %}
+                <span>O seu tempo para responder terminou{% if tentativa.prazo_final %} em <strong>{{ tentativa.prazo_final|date:"d/m/Y \à\s H:i" }}</strong>{% endif %}.</span>
+                <span class="small text-muted">A tentativa foi encerrada sem respostas.</span>
+            {% elif questionario.data_fim %}
+                <span>Fechou em <strong>{{ questionario.data_fim|date:"d/m/Y \à\s H:i" }}</strong></span>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <div class="acoes">
+        <a href="{% url 'listar_questionarios_aluno' %}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar aos Questionários Assíncronos</a>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+{% if tipo == 'antes' %}
+<script>
+    // Contagem até a abertura; quando chega a hora, recarrega e a prova aparece
+    (function () {
+        const alvo = Date.now() + {{ segundos_para_abrir|default:0 }} * 1000;
+        const el = document.getElementById('contagem');
+        function passo() {
+            const s = Math.max(0, Math.round((alvo - Date.now()) / 1000));
+            const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), seg = s % 60;
+            const p = n => String(n).padStart(2, '0');
+            el.textContent = (d ? d + 'd ' : '') + `${p(h)}:${p(m)}:${p(seg)}`;
+            if (s <= 0) { el.textContent = 'Abrindo…'; setTimeout(() => location.reload(), 1200); return; }
+            setTimeout(passo, 1000);
+        }
+        passo();
+    })();
+</script>
+{% endif %}
+{% endblock %}

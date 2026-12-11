@@ -1,0 +1,14 @@
+{# Botão liberar/ocultar um tutorial. Uso: {% include 'academico/tutoriais/_liberacao.html' with tut=tutorial %} #}
+<form method="post" action="{% url 'alternar_liberacao_tutorial' tut.uuid %}" class="tl-form" data-liberado="{{ tut.liberado|yesno:'1,0' }}">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <span class="tl-selo {% if tut.liberado %}on{% else %}off{% endif %}" aria-live="polite">
+        <i class="fas {% if tut.liberado %}fa-eye{% else %}fa-lock{% endif %}" aria-hidden="true"></i>
+        <span class="tl-texto">{% if tut.liberado %}Liberado para alunos{% else %}Rascunho · somente professor{% endif %}</span>
+    </span>
+    <button type="submit" class="tl-chave" role="switch" aria-checked="{{ tut.liberado|yesno:'true,false' }}"
+            title="{% if tut.liberado %}Ocultar dos alunos{% else %}Liberar para os alunos das suas turmas{% endif %}"
+            aria-label="Liberado para os alunos">
+        <span class="tl-bola" aria-hidden="true"></span>
+    </button>
+</form>

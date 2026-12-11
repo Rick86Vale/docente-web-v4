@@ -35,7 +35,7 @@ INSTALLED_APPS = [
     'academico',
     'indicadores',
     'questoes',
-    'provas',
+    'quiz',
     
 ]
 

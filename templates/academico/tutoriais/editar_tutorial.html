@@ -33,21 +33,24 @@
             </div>
         </div>
 
+        <div style="display:flex;align-items:flex-start;gap:10px;background:#f0fdf4;border:1px solid #bbf7d0;padding:12px 15px;border-radius:8px;margin-bottom:20px;">
+            {{ form.liberado }}
+            <label for="{{ form.liberado.id_for_label }}" style="margin:0;cursor:pointer;">
+                <strong>{{ form.liberado.label }}</strong><br>
+                <small style="color:#64748b;">Desmarcado, o tutorial fica como <em>rascunho</em>: só você o vê. Você também pode liberar ou ocultar depois, pela lista de tutoriais.</small>
+            </label>
+        </div>
         <div style="display: flex; gap: 10px; margin-top: 20px;">
             <button type="submit" class="btn btn-warning" style="padding: 10px 25px;">Salvar Alterações</button>
             <a href="{% url 'listar_tutoriais' %}" class="btn btn-secondary" style="padding: 10px 25px;">Cancelar</a>
+            <a href="{% url 'excluir_tutorial' tutorial.uuid %}" class="btn btn-danger" style="padding: 10px 25px; margin-left: auto;"><i class="fas fa-trash"></i> Excluir</a>
         </div>
     </form>
 </div>
 
-<!-- Script para controlar os checkboxes das turmas -->
-<script>
-    function marcarTodas(marcar) {
-        // Encontra todos os inputs do tipo checkbox dentro do container de turmas
-        const checkboxes = document.querySelectorAll('#div_id_turmas input[type="checkbox"]');
-        checkboxes.forEach(function(checkbox) {
-            checkbox.checked = marcar;
-        });
+<style>
+    input[type="text"], input[type="url"], textarea, input[type="file"] {
+        width: 100%; padding: 10px; border: 1px solid #e2e8f0; border-radius: 6px; box-sizing: border-box; font-family: inherit;
     }
-</script>
+</style>
 {% endblock %}

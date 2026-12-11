@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+{% block title %}Corrigir dissertativa · {{ questionario.titulo }} · Docente Web{% endblock %}
+
+{% block extra_css %}
+<style>
+    .correcao { max-width: 1100px; margin: clamp(18px, 3vw, 34px) auto; padding: 0 16px; }
+    .correcao .topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 18px; }
+    .correcao h1 { font-size: clamp(1.3rem, 1.05rem + .9vw, 1.75rem); font-weight: 800; color: var(--dw-tinta); margin: 0; }
+    .correcao .sub { color: var(--dw-suave); margin-top: 4px; }
+    .correcao .sub strong { color: var(--dw-texto, #1e293b); }
+    .progresso-corr { font-size: .85rem; color: var(--dw-suave); text-align: right; }
+    .progresso-corr .barra { width: 220px; height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin-top: 6px; margin-left: auto; }
+    .progresso-corr .barra span { display: block; height: 100%; background: var(--dw-verde); }
+
+    .grade { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
+    @media (max-width: 900px) { .grade { grid-template-columns: 1fr; } }
+    .bloco { background: #fff; border: 1px solid var(--dw-linha, #e2e8f0); border-radius: 14px; box-shadow: 0 2px 10px rgba(0,0,0,.04); padding: 20px 22px; margin-bottom: 18px; }
+    .bloco h2 { font-size: .75rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--dw-suave); margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+    .bloco .texto { white-space: pre-wrap; color: #1e293b; line-height: 1.6; font-size: .98rem; }
+    .bloco.enunciado { border-left: 5px solid var(--dw-indigo); }
+    .bloco.resposta { border-left: 5px solid #0ea5e9; background: #f8fbff; }
+    .bloco.gabarito { border-left: 5px solid var(--dw-verde); background: var(--dw-verde-claro); }
+    .valor-chip { margin-left: auto; background: #eef2ff; color: #3730a3; border-radius: 999px; padding: 3px 10px; font-size: .78rem; letter-spacing: 0; text-transform: none; }
+    .vazio { color: var(--dw-suave); font-style: italic; }
+    .img-enunciado { max-width: 100%; max-height: 260px; object-fit: contain; border: 1px solid #e2e8f0; border-radius: 8px; padding: 4px; margin-top: 10px; cursor: zoom-in; }
+
+    .painel-nota { position: sticky; top: 84px; border-left: 5px solid var(--dw-ambar); }
+    .painel-nota .campo-nota { display: flex; align-items: center; gap: 10px; }
+    .painel-nota .campo-nota input { max-width: 140px !important; font-weight: 800; font-size: 1.4rem; text-align: center; }
+    .painel-nota .campo-nota span { font-size: 1.1rem; color: var(--dw-suave); font-weight: 600; }
+    .atalhos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .atalhos button { border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 3px 10px; font-size: .82rem; font-weight: 600; color: #334155; }
+    .atalhos button:hover { background: #eef2ff; border-color: #a5b4fc; }
+    .erro-campo { color: var(--dw-vermelho); font-size: .85rem; margin-top: 6px; }
+    .status-corr { font-size: .85rem; border-radius: 10px; padding: 8px 12px; margin-bottom: 14px; }
+    .status-corr.feita { background: var(--dw-verde-claro); color: #15803d; }
+    .status-corr.pendente { background: var(--dw-ambar-claro); color: #b45309; }
+
+    /* Formulário (a base do sistema não carrega o Bootstrap) */
+    .painel-nota label { display: block; font-weight: 700; color: #1e293b; margin: 0 0 6px; }
+    .painel-nota .bloco-campo { margin-bottom: 18px; }
+    .painel-nota input[type=number], .painel-nota textarea {
+        width: 100%; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; font: inherit; color: #0f172a; background: #fff;
+    }
+    .painel-nota input[type=number]:focus, .painel-nota textarea:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 3px #e0e7ff; }
+    .painel-nota textarea { resize: vertical; min-height: 120px; }
+    .painel-nota .dica { font-size: .82rem; color: var(--dw-suave); margin-top: 6px; }
+    .painel-nota .acoes { display: grid; gap: 8px; margin-top: 6px; }
+    .painel-nota .acoes button { width: 100%; padding: 11px 14px; border-radius: 10px; font-weight: 700; cursor: pointer; }
+    .painel-nota .salvar { background: var(--dw-verde); color: #fff; border: 1px solid var(--dw-verde); }
+    .painel-nota .salvar:hover { filter: brightness(.95); }
+    .painel-nota .salvar-prox { background: #fff; color: #15803d; border: 1px solid #86efac; }
+    .painel-nota .rodape { font-size: .82rem; color: var(--dw-suave); margin: 14px 0 0; line-height: 1.5; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="correcao">
+    <div class="topo">
+        <div>
+            <a href="{{ url_prova }}" class="btn btn-sm btn-outline-secondary" style="margin-bottom:10px; display:inline-block"><i class="fas fa-arrow-left me-1"></i> Voltar para a prova do aluno</a>
+            <h1><i class="fas fa-pen-nib" style="color: var(--dw-ambar)"></i> Corrigir questão dissertativa</h1>
+            <div class="sub">
+                Aluno: <strong>{{ aluno.get_full_name|default:aluno.username }}</strong> ·
+                Questionário: <strong>{{ questionario.titulo }}</strong>
+            </div>
+        </div>
+        <div class="progresso-corr">
+            Dissertativa <strong>{{ posicao }}</strong> de {{ total_dissertativas }} · corrigidas: <strong>{{ corrigidas }}</strong>
+            <div class="barra"><span style="width: {% widthratio corrigidas total_dissertativas 100 %}%"></span></div>
+        </div>
+    </div>
+
+    <div class="grade">
+        <div>
+            <section class="bloco enunciado">
+                <h2><i class="fas fa-question-circle"></i> Enunciado <span class="valor-chip">Vale {{ valor|floatformat:2 }} pts</span></h2>
+                <div class="texto">{{ questao.enunciado }}</div>
+                {% if questao.imagem %}<img src="{{ questao.imagem.url }}" alt="Imagem do enunciado" class="img-enunciado" onclick="window.open(this.src, '_blank')">{% endif %}
+            </section>
+
+            <section class="bloco resposta">
+                <h2><i class="fas fa-user-edit"></i> Resposta do aluno</h2>
+                {% if resposta.resposta_dissertativa %}
+                    <div class="texto">{{ resposta.resposta_dissertativa }}</div>
+                {% else %}
+                    <div class="vazio">O aluno deixou esta questão em branco.</div>
+                {% endif %}
+            </section>
+
+            <section class="bloco gabarito">
+                <h2><i class="fas fa-check-double"></i> Gabarito / resposta esperada</h2>
+                {% if questao.gabarito %}
+                    <div class="texto">{{ questao.gabarito }}</div>
+                {% else %}
+                    <div class="vazio">Nenhum gabarito cadastrado para esta questão. Você pode cadastrá-lo editando a questão no banco de questões.</div>
+                {% endif %}
+            </section>
+        </div>
+
+        <aside>
+            <form method="post" class="bloco painel-nota" novalidate>
+                {% csrf_token %}
+                <h2><i class="fas fa-star-half-alt"></i> Avaliação</h2>
+                {% if resposta.corrigida %}
+                    <div class="status-corr feita"><i class="fas fa-check-circle me-1"></i> Corrigida em {{ resposta.corrigida_em|date:"d/m/Y H:i" }}. Você pode alterar.</div>
+                {% else %}
+                    <div class="status-corr pendente"><i class="fas fa-hourglass-half me-1"></i> Aguardando correção. Até lá, a questão vale 0 na nota.</div>
+                {% endif %}
+
+                <div class="bloco-campo">
+                <label for="{{ form.nota.id_for_label }}">{{ form.nota.label }}</label>
+                <div class="campo-nota">{{ form.nota }} <span>/ {{ valor|floatformat:2 }}</span></div>
+                <div class="atalhos" aria-label="Atalhos de nota">
+                    <button type="button" data-fracao="0">0</button>
+                    <button type="button" data-fracao="0.25">25%</button>
+                    <button type="button" data-fracao="0.5">50%</button>
+                    <button type="button" data-fracao="0.75">75%</button>
+                    <button type="button" data-fracao="1">Nota máxima</button>
+                </div>
+                {% for erro in form.nota.errors %}<div class="erro-campo">{{ erro }}</div>{% endfor %}
+                </div>
+
+                <div class="bloco-campo">
+                <label for="{{ form.comentario.id_for_label }}">{{ form.comentario.label }}</label>
+                {{ form.comentario }}
+                <div class="dica">O aluno verá este comentário na revisão da prova, quando ela for liberada.</div>
+                </div>
+
+                <div class="acoes">
+                    <button type="submit" class="salvar"><i class="fas fa-save me-1"></i> Salvar correção</button>
+                    {% if total_dissertativas > 1 %}
+                        <button type="submit" name="proxima" value="1" class="salvar-prox"><i class="fas fa-forward me-1"></i> Salvar e ir para a próxima pendente</button>
+                    {% endif %}
+                </div>
+                <p class="rodape">
+                    Ao salvar, a nota final da prova é recalculada: objetivas acertadas + dissertativas corrigidas − 0,5 por infração (mínimo 0).
+                    Nota atual: <strong>{{ tentativa.nota_obtida|floatformat:2 }} / {{ questionario.nota_total|floatformat:2 }}</strong>.
+                </p>
+            </form>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Atalhos: preenchem a nota com uma fração do valor da questão
+    (function () {
+        const maximo = parseFloat("{{ valor|stringformat:'s' }}");
+        const campo = document.getElementById("{{ form.nota.id_for_label }}");
+        document.querySelectorAll('.atalhos button').forEach(b => b.addEventListener('click', () => {
+            campo.value = (Math.round(maximo * parseFloat(b.dataset.fracao) * 100) / 100).toFixed(2);
+            campo.focus();
+        }));
+    })();
+</script>
+{% endblock %}

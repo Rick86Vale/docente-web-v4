@@ -11,11 +11,11 @@
     <span class="selo">Área do aluno</span>
     <h1>Olá, {{ user.first_name|default:user.username }}!</h1>
     {% if turmas %}
-      <p>Aqui estão as disciplinas que seus professores liberaram para as suas turmas, os questionários que estão esperando por você e os avisos mais recentes.</p>
+      <p>Aqui estão as disciplinas que seus professores liberaram para as suas turmas, os Questionários Assíncronos que estão esperando por você e os avisos mais recentes.</p>
       <div class="atalhos">
         <a class="botao principal" href="{% url 'ver_disciplinas_aluno' %}"><i class="fas fa-book-open"></i> Minhas disciplinas</a>
-        <a class="botao" href="{% url 'listar_questionarios_aluno' %}"><i class="fas fa-list-check"></i> Meus questionários</a>
-        <a class="botao" href="{% url 'listar_turmas_aluno' %}"><i class="fas fa-bullhorn"></i> Mural de avisos</a>
+        <a class="botao" href="{% url 'listar_questionarios_aluno' %}"><i class="fas fa-clock"></i> Questionários Assíncronos</a>
+        <a class="botao" href="{% url 'mural_em_construcao' %}"><i class="fas fa-bullhorn"></i> Mural de avisos</a>
       </div>
     {% else %}
       <p>Para começar, entre na sua turma com o <strong>código de convite</strong> que o professor passou (3 letras ou números). Depois disso, as disciplinas da turma aparecem aqui.</p>
@@ -38,7 +38,7 @@
       <div class="rotulo">Aulas estudadas</div><div class="valor">{{ resumo.aulas_lidas }}<small style="font-size:1rem;color:var(--suave)">/{{ resumo.aulas_publicadas }}</small></div>
       <div class="barra" style="margin-top:6px"><span style="width:{{ resumo.progresso }}%"></span></div></div>
     <a class="home-numero" href="{% url 'listar_questionarios_aluno' %}">
-      <div class="rotulo">Questionários pendentes</div>
+      <div class="rotulo">Questionários Assíncronos pendentes</div>
       <div class="valor" {% if resumo.pendentes %}style="color:var(--alerta)"{% endif %}>{{ resumo.pendentes }}</div>
       <div class="detalhe">{{ resumo.concluidos }} concluído{{ resumo.concluidos|pluralize }}</div></a>
   </div>
@@ -84,7 +84,7 @@
       {# ---------- Avisos e eventos ---------- #}
       <section class="home-cartao">
         <div class="home-secao" style="margin-bottom:0">
-          <div class="titulo"><h2>Avisos e agenda</h2><a href="{% url 'listar_turmas_aluno' %}">Mural</a></div>
+          <div class="titulo"><h2>Avisos e agenda</h2><a href="{% url 'mural_em_construcao' %}">Mural</a></div>
           {% if avisos or eventos %}
           <ul class="lista">
             {% for a in avisos %}
@@ -128,16 +128,16 @@
         <p>Teste o que acabou de estudar com perguntas rápidas no fim da aula e veja na hora o que acertou.</p>
       </article>
       <article class="funcionalidade">
-        <div class="icone"><i class="fas fa-list-check"></i></div>
-        <h3>Questionários avaliativos</h3>
+        <div class="icone">{% include 'partials/icone_assincrono.html' with tamanho=40 margem=0 %}</div>
+        <h3>Questionários Assíncronos</h3>
         <p>Responda dentro do prazo, em sala ou em casa. Quando o professor liberar, revise suas respostas com o gabarito.</p>
-        <div class="links"><a href="{% url 'listar_questionarios_aluno' %}">Meus questionários</a></div>
+        <div class="links"><a href="{% url 'listar_questionarios_aluno' %}">Meus Questionários Assíncronos</a></div>
       </article>
       <article class="funcionalidade">
         <div class="icone"><i class="fas fa-bullhorn"></i></div>
         <h3>Mural da turma</h3>
         <p>Avisos do professor (os urgentes ficam destacados) e as datas importantes da sua turma.</p>
-        <div class="links"><a href="{% url 'listar_turmas_aluno' %}">Mural de avisos</a></div>
+        <div class="links"><a href="{% url 'mural_em_construcao' %}">Mural de avisos</a></div>
       </article>
       {% if tem_tutoriais %}
       <article class="funcionalidade">

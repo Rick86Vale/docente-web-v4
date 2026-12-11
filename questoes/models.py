@@ -3,6 +3,7 @@ import datetime
 import random
 import string
 import uuid
+from decimal import Decimal
 from django.db import models
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -194,6 +195,38 @@ class Questionario(models.Model):
     data_fim = models.DateTimeField(null=True, blank=True)
     turmas = models.ManyToManyField('academico.Turma', related_name='questionarios_atribuidos', blank=True)
     liberar_revisao = models.BooleanField(default=False, verbose_name="Liberar Revisão e Gabarito")
+    duracao_minutos = models.PositiveIntegerField(
+        null=True, blank=True, verbose_name="Duração (minutos)",
+        help_text="Tempo que o aluno tem para responder depois de iniciar. Vazio = sem limite (vale só o fechamento)."
+    )
+
+    def situacao(self, agora=None):
+        """'antes' (ainda não abriu), 'encerrado' (fechamento já passou) ou 'aberto'."""
+        agora = agora or timezone.now()
+        if self.data_inicio and agora < self.data_inicio:
+            return 'antes'
+        if self.data_fim and agora > self.data_fim:
+            return 'encerrado'
+        return 'aberto'
+
+    def motivo_bloqueio_questoes(self, agora=None):
+        """Por que as questões (e seus valores) não podem mais ser alteradas; None se ainda podem.
+        Só se altera antes de abrir: abertura no futuro, ou rascunho (sem abertura e sem turmas).
+        Com qualquer tentativa de aluno, fica bloqueado de vez."""
+        agora = agora or timezone.now()
+        if self.pk and self.tentativas.exists():
+            return "alunos já iniciaram este questionário"
+        if self.data_inicio:
+            if self.data_inicio <= agora:
+                return "o questionário já foi aberto aos alunos"
+            return None
+        if self.pk and self.turmas.exists():
+            return "o questionário está disponível às turmas sem data de abertura (já está aberto)"
+        return None
+
+    @property
+    def pode_alterar_questoes(self):
+        return self.motivo_bloqueio_questoes() is None
 
     @property
     def esta_aberto(self):
@@ -226,13 +259,71 @@ class TentativaQuestionario(models.Model):
     questionario = models.ForeignKey(Questionario, on_delete=models.CASCADE, related_name='tentativas')
     aluno = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='tentativas_questionarios')
     data_resposta = models.DateTimeField(auto_now_add=True)
-    nota_obtida = models.DecimalField(max_digits=5, decimal_places=2, default=0.0)
+    nota_obtida = models.DecimalField(max_digits=5, decimal_places=2, default=0.0,
+                                      help_text="Nota final: nota base menos o desconto das infrações (mínimo 0).")
+    nota_base = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True,
+                                    verbose_name="Nota base", help_text="Soma do valor das questões acertadas, antes dos descontos.")
+    desconto_infracoes = models.DecimalField(max_digits=5, decimal_places=2, default=0,
+                                             verbose_name="Desconto por infrações")
     finalizado = models.BooleanField(default=False)
     tentativas_iniciadas = models.PositiveIntegerField(default=1)
+    semente = models.PositiveBigIntegerField(
+        null=True, blank=True, verbose_name="Semente do embaralhamento",
+        help_text="Define a ordem (aleatória) de questões e alternativas desta tentativa; fixa enquanto ela durar."
+    )
+    inicio_tentativa = models.DateTimeField(
+        null=True, blank=True, verbose_name="Início da tentativa",
+        help_text="Momento em que o aluno abriu a prova pela primeira vez; base do cronômetro."
+    )
+
+    @property
+    def prazo_final(self):
+        """Fim do tempo do aluno: início + duração ou fechamento do questionário, o que vier primeiro.
+        None quando não há nenhum dos dois limites."""
+        limites = []
+        if self.questionario.duracao_minutos and self.inicio_tentativa:
+            limites.append(self.inicio_tentativa + datetime.timedelta(minutes=self.questionario.duracao_minutos))
+        if self.questionario.data_fim:
+            limites.append(self.questionario.data_fim)
+        return min(limites) if limites else None
+
+    def segundos_restantes(self, agora=None):
+        prazo = self.prazo_final
+        if prazo is None:
+            return None
+        return max(0, int((prazo - (agora or timezone.now())).total_seconds()))
 
     def __str__(self):
         nome_aluno = self.aluno.get_full_name() or self.aluno.username
         return f"{nome_aluno} - {self.questionario.titulo}"
+
+
+# Desconto aplicado na nota final por infração registrada na tentativa
+DESCONTO_POR_INFRACAO = Decimal('0.5')
+
+
+class InfracaoQuestionario(models.Model):
+    """Comportamento suspeito durante a prova, registrado pelo servidor no momento em que ocorre.
+    Cada registro desconta DESCONTO_POR_INFRACAO da nota final."""
+    SAIU_DA_PAGINA = 'SAIU_DA_PAGINA'
+    IMPRESSAO = 'IMPRESSAO'
+    DEVTOOLS = 'DEVTOOLS'
+    TIPOS = [
+        (SAIU_DA_PAGINA, 'Saiu da página / trocou de aba'),
+        (IMPRESSAO, 'Tentou imprimir a página'),
+        (DEVTOOLS, 'Tentou abrir as ferramentas de desenvolvedor (F12)'),
+    ]
+    tentativa = models.ForeignKey(TentativaQuestionario, on_delete=models.CASCADE, related_name='infracoes')
+    tipo = models.CharField(max_length=20, choices=TIPOS)
+    momento = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['momento']
+        verbose_name = "Infração em questionário"
+        verbose_name_plural = "Infrações em questionários"
+
+    def __str__(self):
+        return f"{self.get_tipo_display()} - {self.tentativa}"
 
 
 class RespostaQuestao(models.Model):
@@ -241,6 +332,12 @@ class RespostaQuestao(models.Model):
     alternativa_escolhida = models.ForeignKey(Alternativa, on_delete=models.SET_NULL, null=True, blank=True)
     resposta_dissertativa = models.TextField(null=True, blank=True)
     correta = models.BooleanField(default=False)
+    # Correção manual das dissertativas pelo professor
+    nota_atribuida = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True,
+                                         verbose_name="Nota atribuída pelo professor")
+    comentario_professor = models.TextField(blank=True, default="", verbose_name="Comentário do professor")
+    corrigida = models.BooleanField(default=False, verbose_name="Corrigida pelo professor")
+    corrigida_em = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return f"Resposta para Q{self.questao.id} na tentativa {self.tentativa.id}"

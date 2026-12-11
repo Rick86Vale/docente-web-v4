@@ -228,7 +228,7 @@
 
                     <div class="gd-acoes">
                         <a href="{% url 'visualizar_aula' aula.uuid %}" class="gd-acao" title="Ver a aula"><i class="fas fa-eye"></i> Ver</a>
-                        <a href="{% url 'menu_recursos' aula.uuid %}" class="gd-acao" title="Vídeos, PDFs e links da aula"><i class="fas fa-folder"></i> Recursos</a>
+                        <a href="{% url 'menu_recursos' aula.uuid %}" class="gd-acao" title="Vídeos, PDFs e links da aula"><i class="fas fa-folder"></i> Recursos da Aula</a>
                         <a href="{% url 'editar_conteudo_slide' aula.uuid %}" class="gd-acao" title="Gerar slides da aula"><i class="fas fa-file-powerpoint"></i> Slides</a>
                         <a href="{% url 'configurar_quiz' aula.uuid %}" class="gd-acao{% if aula.n_quizzes %} ativo{% endif %}" title="{% if aula.n_quizzes %}Editar o quiz da aula{% else %}Criar um quiz para a aula{% endif %}">
                             <i class="fas fa-brain"></i> {% if aula.n_quizzes %}Quiz ✓{% else %}Quiz{% endif %}

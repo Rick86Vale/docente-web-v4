@@ -64,8 +64,7 @@ CONVERSORES = {
     "questao": "questoes.Questao",
     "questionario": "questoes.Questionario",
     "quiz": "questoes.QuizCapitulo",
-    "prova": "provas.ProvaMestra",
-    "versao": "provas.VersaoProva",
+    "partida": "quiz.PartidaQuiz",
     "usuario": "usuarios.CustomUser",
 }
 

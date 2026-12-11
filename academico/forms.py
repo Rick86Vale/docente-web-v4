@@ -132,22 +132,19 @@ class EventoForm(forms.ModelForm):
 # SEÇÃO 7: TUTORIAIS
 # ==========================================
 class TutorialForm(forms.ModelForm):
+    """Informações básicas do tutorial. O conteúdo Markdown é editado em página própria.
+    A visibilidade não depende de turmas escolhidas: com `liberado`, todos os alunos das
+    turmas do professor autor veem o tutorial."""
     class Meta:
         model = Tutorial
-        fields = ['titulo', 'descricao', 'turmas', 'imagem', 'imagem_url', 'publicado']
+        fields = ['titulo', 'descricao', 'imagem', 'imagem_url', 'liberado']
         widgets = {
             'titulo': forms.TextInput(attrs={'class': 'form-control'}),
             'descricao': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
-            'turmas': forms.CheckboxSelectMultiple(),
             'imagem_url': forms.URLInput(attrs={'class': 'form-control'}),
-            'publicado': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
+            'liberado': forms.CheckboxInput(attrs={'class': 'form-check-input'}),
         }
-
-    def __init__(self, *args, **kwargs):
-        user = kwargs.pop('user', None)
-        super().__init__(*args, **kwargs)
-        if user and not user.is_staff:
-            self.fields['turmas'].queryset = Turma.objects.filter(professor=user).distinct()
+        labels = {'liberado': 'Liberar para os alunos das minhas turmas'}
 
 
 # ==========================================

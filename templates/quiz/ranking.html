@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Ranking · {{ partida.titulo }} · Docente Web{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/quiz.css' %}">
+<style>
+    .rk-palco { background: radial-gradient(900px 400px at 50% 0%, #6d28d9 0%, transparent 70%), #1e1b4b; border-radius: 22px; padding: clamp(20px, 4vw, 40px) clamp(12px, 3vw, 30px) 0; color: #fff; margin-bottom: 22px; overflow: hidden; box-shadow: var(--dw-sombra-alta); }
+    .rk-palco h2 { text-align: center; margin: 0 0 4px; font-size: clamp(1.3rem, 1rem + 1.2vw, 2rem); font-weight: 900; }
+    .rk-palco .sub { text-align: center; opacity: .8; margin-bottom: clamp(18px, 3vw, 30px); }
+    .podio { display: flex; align-items: flex-end; justify-content: center; gap: clamp(8px, 2vw, 22px); }
+    .degrau { flex: 0 1 220px; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; animation: subir .7s cubic-bezier(.2,.9,.3,1.1) both; }
+    .degrau .medalha { font-size: clamp(2.2rem, 1.6rem + 2vw, 3.4rem); line-height: 1; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
+    .degrau .nome { font-weight: 800; margin: 8px 4px 2px; font-size: clamp(.95rem, .85rem + .5vw, 1.2rem); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .degrau .pts { font-weight: 900; color: #fbbf24; font-size: clamp(1.1rem, .9rem + .8vw, 1.6rem); }
+    .degrau .det { font-size: .8rem; opacity: .8; margin-bottom: 10px; }
+    .degrau .bloco { width: 100%; border-radius: 14px 14px 0 0; display: grid; place-items: center; font-size: clamp(1.8rem, 1.2rem + 2.5vw, 3rem); font-weight: 900; color: rgba(255,255,255,.95); box-shadow: inset 0 6px 0 rgba(255,255,255,.18); }
+    .degrau.p1 .bloco { height: clamp(150px, 22vw, 210px); background: linear-gradient(180deg, #fbbf24, #d97706); }
+    .degrau.p2 .bloco { height: clamp(110px, 16vw, 150px); background: linear-gradient(180deg, #cbd5e1, #94a3b8); }
+    .degrau.p3 .bloco { height: clamp(80px, 12vw, 110px); background: linear-gradient(180deg, #fdba74, #c2410c); }
+    .degrau.p1 { animation-delay: .5s; } .degrau.p2 { animation-delay: .25s; } .degrau.p3 { animation-delay: 0s; }
+    .degrau.eu .nome::after { content: " (você)"; color: #fbbf24; }
+    @keyframes subir { from { opacity: 0; transform: translateY(40px); } }
+
+    .rk-meu { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; background: var(--dw-indigo-claro); border: 1px solid var(--dw-indigo-borda); color: var(--dw-indigo-esc); border-radius: 14px; padding: 14px 18px; margin-bottom: 18px; font-weight: 600; }
+    .rk-meu strong { font-size: 1.4rem; }
+    .rk-tabela { width: 100%; border-collapse: collapse; font-size: .95rem; }
+    .rk-tabela th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--dw-suave); padding: 10px; border-bottom: 2px solid var(--dw-linha); }
+    .rk-tabela td { padding: 11px 10px; border-bottom: 1px solid #eef2f6; }
+    .rk-tabela .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .rk-tabela .pos { font-weight: 900; width: 56px; }
+    .rk-tabela tr.top1 td { background: #fffbeb; } .rk-tabela tr.top2 td { background: #f8fafc; } .rk-tabela tr.top3 td { background: #fff7ed; }
+    .rk-tabela tr.eu td { background: #eef2ff !important; font-weight: 700; color: var(--dw-indigo-esc); }
+    .rk-acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .rk-acoes form { margin: 0; }
+    @media (prefers-reduced-motion: reduce) { .degrau { animation: none; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="qv">
+    <div class="qv-topo">
+        <div>
+            <h1><span class="qv-icone"><i class="fas fa-trophy" aria-hidden="true"></i></span> Ranking final</h1>
+            <p>{{ partida.titulo }} · {{ total_questoes }} questões ·
+               {% if partida.estado == 'ENCERRADA' %}{{ partida.get_motivo_encerramento_display|default:"Encerrada" }} em {{ partida.encerrada_em|date:"d/m/Y H:i" }}{% else %}<span class="qv-estado {{ partida.estado }}">{{ partida.get_estado_display }}</span> (classificação parcial){% endif %}</p>
+        </div>
+        <a href="{% if eh_dono %}{% url 'quiz:listar' %}{% else %}{% url 'quiz:aluno' %}{% endif %}" class="qv-btn neutro"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar</a>
+    </div>
+
+    {% if podio %}
+        <section class="rk-palco" aria-label="Pódio">
+            <h2>🏆 Pódio</h2>
+            <div class="sub">{{ classificacao|length }} participante{{ classificacao|length|pluralize }}</div>
+            <div class="podio">
+                {% for p in podio %}
+                    <div class="degrau p{{ p.posicao }}{% if p.sou_eu %} eu{% endif %}">
+                        <div class="medalha" aria-hidden="true">{% if p.posicao == 1 %}🥇{% elif p.posicao == 2 %}🥈{% else %}🥉{% endif %}</div>
+                        <div class="nome" title="{{ p.nome }}">{{ p.nome }}</div>
+                        <div class="pts">{{ p.pontos }} pts</div>
+                        <div class="det">{{ p.acertos }}/{{ total_questoes }} acertos · nota {{ p.nota|floatformat:1 }}</div>
+                        <div class="bloco" aria-label="{{ p.posicao }}º lugar">{{ p.posicao }}º</div>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+
+    {% if meu %}
+        <div class="rk-meu">
+            <span>Sua posição: <strong>{{ meu.posicao }}º</strong></span>
+            <span>Pontos: <strong>{{ meu.pontos }}</strong></span>
+            <span>Acertos: <strong>{{ meu.acertos }}/{{ total_questoes }}</strong></span>
+            <span>Nota: <strong>{{ meu.nota|floatformat:1 }}</strong></span>
+        </div>
+    {% endif %}
+
+    <section class="qv-cartao">
+        <h2>Classificação completa</h2>
+        {% if classificacao %}
+            <table class="rk-tabela">
+                <thead><tr><th>Posição</th><th>Aluno</th><th class="num">Acertos</th><th class="num">Tempo total</th><th class="num">Nota (0–10)</th><th class="num">Pontos</th></tr></thead>
+                <tbody>
+                    {% for p in classificacao %}
+                        <tr class="{% if p.posicao <= 3 %}top{{ p.posicao }}{% endif %}{% if p.sou_eu %} eu{% endif %}">
+                            <td class="pos">{% if p.posicao == 1 %}🥇{% elif p.posicao == 2 %}🥈{% elif p.posicao == 3 %}🥉{% endif %} {{ p.posicao }}º</td>
+                            <td>{{ p.nome }}</td>
+                            <td class="num">{{ p.acertos }}/{{ total_questoes }}</td>
+                            <td class="num">{% widthratio p.tempo_total_ms 1000 1 %} s</td>
+                            <td class="num">{{ p.nota|floatformat:1 }}</td>
+                            <td class="num"><strong>{{ p.pontos }}</strong></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <p class="fp-dica" style="color:var(--dw-suave);font-size:.82rem;margin:12px 0 0">
+                Desempate: mais acertos e, depois, menor tempo total. Nota = acertos ÷ questões × 10.
+                Pontos: acerto = 500 + bônus de até 500 por rapidez (medida no servidor).
+            </p>
+        {% else %}
+            <p class="qv-vazio">Ninguém participou desta partida.</p>
+        {% endif %}
+
+        {% if eh_dono %}
+            <div class="rk-acoes">
+                {% if partida.estado != 'ENCERRADA' %}
+                    <a href="{% url 'quiz:painel' partida.uuid %}" class="qv-btn sucesso"><i class="fas fa-tower-broadcast" aria-hidden="true"></i> Voltar ao painel ao vivo</a>
+                {% else %}
+                    <form method="post" action="{% url 'quiz:jogar_novamente' partida.uuid %}">{% csrf_token %}
+                        <button type="submit" class="qv-btn primario"><i class="fas fa-rotate-right" aria-hidden="true"></i> Jogar de novo com as mesmas questões</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

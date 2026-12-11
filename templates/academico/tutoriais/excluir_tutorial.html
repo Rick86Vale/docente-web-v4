@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Excluir tutorial{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/tutoriais.css' %}">{% endblock %}
+
+{% block content %}
+<div class="tut-pagina" style="max-width:620px">
+    <section style="background:#fff;border:1px solid #fecaca;border-radius:14px;padding:28px;box-shadow:0 4px 12px rgba(0,0,0,.05)">
+        <h1 style="margin:0 0 10px;font-size:1.4rem;color:#991b1b"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Excluir tutorial?</h1>
+        <p style="margin:0 0 6px;color:#334155">Você está prestes a excluir <strong>"{{ tutorial.titulo }}"</strong>.</p>
+        <p style="margin:0 0 20px;color:#64748b">O conteúdo e a capa serão apagados e{% if tutorial.liberado %} os alunos das suas turmas deixarão de vê-lo.{% else %} ele não estava liberado para alunos.{% endif %} Esta ação não pode ser desfeita.</p>
+        <form method="post" style="display:flex;gap:10px;flex-wrap:wrap">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger"><i class="fas fa-trash" aria-hidden="true"></i> Sim, excluir</button>
+            <a href="{% url 'listar_tutoriais' %}" class="btn btn-secondary">Cancelar</a>
+        </form>
+    </section>
+</div>
+{% endblock %}

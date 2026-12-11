@@ -5,359 +5,580 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Novo Questionário</title>
-    
-    <!-- Bootstrap CSS v5 -->
+    <title>Novo Questionário Assíncrono · Docente Web</title>
+
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    
-    <!-- Estilos globais do sistema (onde fica o CSS da navbar) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
     <link rel="stylesheet" href="{% static 'css/buttons.css' %}">
     <link rel="stylesheet" href="{% static 'css/tema.css' %}">
 
     <style>
         *, ::after, ::before { box-sizing: border-box; }
-        body { background-color: var(--dw-fundo); color: var(--dw-texto); font-family: var(--dw-fonte); margin: 0; padding-bottom: 50px; }
-        .main-container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
-        .card-box { background: white; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); padding: 20px; margin-bottom: 20px; border: 1px solid #e2e8f0; }
-        
-        /* Estilos do Drag & Drop */
-        .dropzone-container {
-            display: flex;
-            gap: 20px;
-            min-height: 450px;
-        }
-        .dropzone-column {
-            flex: 1;
-            background: #fff;
-            border: 2px dashed #cbd5e1;
-            border-radius: 8px;
-            padding: 15px;
-            display: flex;
-            flex-direction: column;
-            max-height: 600px;
-            overflow-y: auto;
-        }
-        .dropzone-column.drag-over {
-            background-color: #e9ecef;
-            border-color: #16a34a;
-        }
-        .column-title {
-            font-weight: bold;
-            font-size: 15px;
-            margin-bottom: 12px;
-            text-transform: uppercase;
-            color: #475569;
-            border-bottom: 2px solid #e2e8f0;
-            padding-bottom: 8px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .questao-item {
-            background: #f8f9fa;
-            border: 1px solid #e2e8f0;
-            border-radius: 6px;
-            padding: 12px;
-            margin-bottom: 10px;
-            cursor: grab;
-            transition: background 0.2s, box-shadow 0.2s;
-        }
-        .questao-item:active { cursor: grabbing; }
-        .questao-item:hover { background: #e9ecef; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
-        .empty-hint { color: #64748b; text-align: center; margin-top: 50px; font-style: italic; font-size: 14px; }
-        
-        /* Estilos para prévia das alternativas */
-        .alternativas-preview {
-            font-size: 12px;
-            color: #475569;
-            margin-top: 6px;
-            padding-left: 10px;
-            border-left: 2px solid #e2e8f0;
-        }
+        body { background: var(--dw-fundo); color: var(--dw-texto); font-family: var(--dw-fonte); margin: 0; }
 
-        /* Estilo geral para imagens reduzidas (questões) */
-        .img-reduzida {
-            max-width: 200px;
-            max-height: 120px;
-            object-fit: contain;
-            cursor: zoom-in;
-            transition: transform 0.2s ease;
-            border-radius: 4px;
-            border: 1px solid #cbd5e1;
-            background: #fff;
-            padding: 3px;
-        }
-        .img-reduzida:hover {
-            transform: scale(1.02);
-        }
+        .cq { max-width: 1600px; margin: 0 auto; padding: clamp(16px, 2vw, 28px) clamp(12px, 2.4vw, 36px) 96px; }
 
-        /* Estilo menor para imagens das alternativas */
-        .img-alternativa {
-            max-width: 120px;
-            max-height: 80px;
-            object-fit: contain;
-            cursor: zoom-in;
-            transition: transform 0.2s ease;
-            border-radius: 4px;
-            border: 1px solid #cbd5e1;
-            background: #fff;
-            padding: 2px;
+        /* ---------- Cabeçalho + modo ---------- */
+        .cq-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+        .cq-topo h1 { font-size: clamp(1.35rem, 1.1rem + .8vw, 1.75rem); font-weight: 800; color: var(--dw-tinta); margin: 0; }
+        .cq-topo p { margin: 2px 0 0; color: var(--dw-suave); font-size: .9rem; }
+        .modo { display: inline-flex; padding: 4px; background: #fff; border: 1px solid var(--dw-linha); border-radius: 999px; box-shadow: var(--dw-sombra); }
+        .modo button {
+            border: 0; background: transparent; padding: 8px 16px; border-radius: 999px; font-weight: 600; font-size: .9rem;
+            color: var(--dw-suave); display: inline-flex; align-items: center; gap: 8px; cursor: pointer; transition: background .15s, color .15s;
         }
-        .img-alternativa:hover {
-            transform: scale(1.02);
+        .modo button[aria-pressed="true"] { background: var(--dw-grad); color: #fff; box-shadow: 0 2px 8px rgba(67, 56, 202, .3); }
+        .modo button:focus-visible { outline: none; box-shadow: var(--dw-foco); }
+
+        /* ---------- Cartões ---------- */
+        .cq-cartao { background: #fff; border: 1px solid var(--dw-linha); border-radius: var(--dw-raio); box-shadow: var(--dw-sombra); padding: clamp(14px, 1.6vw, 22px); margin-bottom: 16px; }
+        .cq-rotulo { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--dw-suave); margin-bottom: 6px; }
+        .cq-config { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px 20px; align-items: start; }
+        .cq-filtros { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 1fr)) auto; gap: 12px; align-items: end; margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--dw-linha); }
+
+        .chips-disc { display: flex; flex-wrap: wrap; gap: 8px; max-height: 132px; overflow-y: auto; padding: 2px; }
+        .chips-disc label.sem-questoes { opacity: .6; }
+        /* no modo "Várias", título e disciplinas ocupam a largura toda (menos linhas de disciplinas) */
+        .cq:not(.modo-uma) .cq-config { grid-template-columns: 1fr; }
+        .chips-disc label {
+            display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+            border: 1px solid var(--dw-campo); background: #fff; font-size: .88rem; font-weight: 500; user-select: none;
+        }
+        .chips-disc input { accent-color: var(--dw-indigo); }
+        .chips-disc label:has(input:checked) { background: var(--dw-indigo-claro); border-color: var(--dw-indigo-borda); color: var(--dw-indigo-esc); font-weight: 600; }
+        .chips-disc .qtd { font-size: .72rem; color: var(--dw-suave); }
+        .link-acao { background: none; border: 0; padding: 0; color: var(--dw-indigo); font-size: .8rem; font-weight: 600; cursor: pointer; }
+
+        /* ---------- Área de trabalho: os dois painéis ---------- */
+        .cq-area { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(12px, 1.4vw, 20px); }
+        .painel {
+            background: #fff; border: 1px solid var(--dw-linha); border-radius: var(--dw-raio); box-shadow: var(--dw-sombra);
+            display: flex; flex-direction: column; height: clamp(520px, calc(100vh - 150px), 1100px); min-height: 0;
+        }
+        .painel-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--dw-linha); flex-wrap: wrap; }
+        .painel-topo h2 { font-size: .95rem; font-weight: 800; margin: 0; color: var(--dw-tinta); display: flex; align-items: center; gap: 8px; }
+        .painel-topo .info { font-size: .8rem; color: var(--dw-suave); }
+        .contador { display: inline-flex; min-width: 26px; justify-content: center; padding: 2px 9px; border-radius: 999px; font-size: .78rem; font-weight: 700; background: var(--dw-fundo); color: var(--dw-texto); }
+        .painel.selecionadas .contador { background: var(--dw-verde-claro); color: var(--dw-verde); }
+        .total-pts { padding: 3px 10px; border-radius: 999px; background: var(--dw-indigo-claro); color: var(--dw-indigo-esc); font-weight: 700; font-size: .8rem; }
+        .lista { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; transition: background .15s; }
+        .lista.drag-over { background: var(--dw-verde-claro); box-shadow: inset 0 0 0 2px #86efac; border-radius: 0 0 var(--dw-raio) var(--dw-raio); }
+        .vazio { margin: auto; text-align: center; color: var(--dw-suave); font-size: .9rem; padding: 30px 16px; max-width: 320px; }
+        .vazio i { display: block; font-size: 1.8rem; margin-bottom: 10px; color: var(--dw-apagado); }
+
+        /* ---------- Cartão de questão ---------- */
+        .questao-item { background: #fff; border: 1px solid var(--dw-linha); border-radius: 12px; padding: 12px 14px; cursor: grab; transition: border-color .15s, box-shadow .15s; flex-shrink: 0; }
+        .questao-item:hover { border-color: var(--dw-indigo-borda); box-shadow: 0 2px 10px rgba(15, 23, 42, .06); }
+        .questao-item.arrastando { opacity: .45; }
+        .questao-item[hidden] { display: none !important; }
+        .q-cab { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
+        .q-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1; min-width: 0; padding-top: 4px; }
+        .q-cod { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; font-weight: 700; color: var(--dw-indigo-esc); }
+        .chip { display: inline-flex; align-items: center; gap: 4px; font-size: .7rem; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--dw-fundo); color: var(--dw-texto); border: 1px solid var(--dw-linha); }
+        .chip.cap { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+        .chip.disc { background: var(--dw-indigo-claro); color: var(--dw-indigo-esc); border-color: var(--dw-indigo-borda); }
+        .modo-uma .chip.disc { display: none; }
+        .q-acoes { margin-left: auto; display: inline-flex; gap: 4px; flex-shrink: 0; }
+        .q-acoes button { border: 1px solid var(--dw-linha); background: #fff; border-radius: 8px; width: 30px; height: 30px; display: inline-grid; place-items: center; color: var(--dw-texto); cursor: pointer; font-size: .8rem; }
+        .q-acoes button:hover { border-color: var(--dw-indigo-borda); color: var(--dw-indigo); }
+        .q-acoes .adicionar { width: auto; padding: 0 10px; gap: 6px; display: inline-flex; align-items: center; background: var(--dw-indigo-claro); color: var(--dw-indigo-esc); border-color: var(--dw-indigo-borda); font-weight: 600; }
+        .q-acoes .remover:hover { color: var(--dw-vermelho); border-color: #fecaca; }
+        /* cada botão aparece só no painel em que faz sentido */
+        #lista-disponiveis .so-sel, #lista-selecionadas .so-disp { display: none !important; }
+
+        .q-enunciado { font-size: .9rem; color: var(--dw-tinta); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+        .questao-item.aberta .q-enunciado { -webkit-line-clamp: unset; display: block; }
+        .ver-mais { background: none; border: 0; padding: 0; font-size: .75rem; color: var(--dw-indigo); font-weight: 600; cursor: pointer; margin-top: 2px; }
+        .q-detalhes { display: none; }
+        .questao-item.aberta .q-detalhes { display: block; }
+        .img-reduzida { max-width: min(100%, 260px); max-height: 150px; object-fit: contain; cursor: zoom-in; border-radius: 6px; border: 1px solid var(--dw-linha); background: #fff; padding: 3px; margin-top: 8px; }
+        .alternativas-preview { font-size: .8rem; color: var(--dw-texto); margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--dw-linha); }
+        .alternativas-preview .alt { margin-bottom: 3px; }
+        .alternativas-preview .alt.certa { color: var(--dw-verde); font-weight: 600; }
+        .img-alternativa { max-width: 140px; max-height: 80px; object-fit: contain; cursor: zoom-in; border-radius: 4px; border: 1px solid var(--dw-linha); background: #fff; padding: 2px; display: block; margin-top: 3px; }
+
+        .q-nota { display: none; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--dw-linha); font-size: .8rem; font-weight: 600; color: var(--dw-verde); }
+        #lista-selecionadas .q-nota { display: flex; }
+        .q-nota input { width: 90px; }
+        .q-ordem { font-weight: 800; color: var(--dw-suave); font-size: .78rem; min-width: 22px; }
+        #lista-disponiveis .q-ordem { display: none; }
+
+        /* ---------- Barra de salvar ---------- */
+        .cq-rodape {
+            position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: rgba(255, 255, 255, .94); backdrop-filter: blur(6px);
+            border-top: 1px solid var(--dw-linha); padding: 12px clamp(12px, 2.4vw, 36px);
+        }
+        .cq-rodape .dentro { max-width: 1600px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .cq-rodape .resumo { font-size: .88rem; color: var(--dw-suave); }
+        .cq-rodape .resumo strong { color: var(--dw-tinta); }
+
+        @media (max-width: 1199.98px) {
+            .cq-filtros { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @media (max-width: 991.98px) {
+            .cq-config { grid-template-columns: 1fr; }
+            .cq-area { grid-template-columns: 1fr; }
+            .painel { height: auto; max-height: 75vh; }
+            .painel .lista { min-height: 220px; }
+        }
+        @media (max-width: 575.98px) {
+            .cq-filtros { grid-template-columns: 1fr 1fr; }
+            .cq-filtros .campo-cap { grid-column: 1 / -1; }
+            .modo { width: 100%; }
+            .modo button { flex: 1; justify-content: center; padding: 8px 10px; }
         }
     </style>
 </head>
 <body class="tema-bs">
-
-    <!-- Importa a Navbar centralizada -->
     {% include 'partials/navbar.html' %}
 
-    <!-- Conteúdo Principal -->
-    <div class="main-container">
-        <h2 class="mb-4">Criar Novo Questionário</h2>
+    <form method="post" id="form-questionario" class="cq modo-uma" novalidate>
+        {% csrf_token %}
+
+        <div class="cq-topo">
+            <div>
+                <h1 style="display:flex;align-items:center">{% include 'partials/icone_assincrono.html' %}Criar novo questionário assíncrono</h1>
+                <p>Filtre, adicione e ordene as questões; a seleção à direita não se perde ao trocar de filtro.</p>
+            </div>
+            <div class="modo" role="group" aria-label="Origem das questões">
+                <button type="button" data-modo="uma" aria-pressed="true"><i class="fas fa-book" aria-hidden="true"></i> Uma disciplina</button>
+                <button type="button" data-modo="varias" aria-pressed="false"><i class="fas fa-layer-group" aria-hidden="true"></i> Várias disciplinas</button>
+            </div>
+        </div>
 
         {% if messages %}
             {% for message in messages %}
-                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
+                <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
             {% endfor %}
         {% endif %}
 
-        <!-- Filtros de Busca -->
-        <div class="card-box">
-            <form method="get" class="row g-3 align-items-end">
-                <div class="col-md-3">
-                    <label class="form-label fw-bold">Disciplina *</label>
-                    <select name="disciplina" class="form-select" required onchange="this.form.submit()">
-                        <option value="">Selecione a disciplina...</option>
+        <section class="cq-cartao">
+            <div class="cq-config">
+                <div>
+                    <label class="cq-rotulo" for="titulo">Título do questionário *</label>
+                    <input type="text" id="titulo" name="titulo" class="form-control" maxlength="200" required placeholder="Ex.: Avaliação parcial de Algoritmos">
+                </div>
+
+                <div id="bloco-uma">
+                    <label class="cq-rotulo" for="sel-disciplina">Disciplina</label>
+                    <select id="sel-disciplina" class="form-select">
+                        <option value="">Selecione a disciplina…</option>
                         {% for d in disciplinas %}
-                            <option value="{{ d.id }}" {% if param_disciplina == d.id|stringformat:"s" %}selected{% endif %}>{{ d.nome }}</option>
+                            <option value="{{ d.pk }}" {% if disciplina_inicial == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.nome }}</option>
                         {% endfor %}
                     </select>
                 </div>
-                <div class="col-md-3">
-                    <label class="form-label fw-bold">Tema</label>
-                    <input type="text" name="tema" class="form-control" value="{{ param_tema }}" placeholder="Filtrar por tema">
+
+                <div id="bloco-varias" hidden>
+                    <span class="cq-rotulo">Disciplinas
+                        <span style="text-transform:none; letter-spacing:0; font-weight:500;">·
+                            <button type="button" class="link-acao" data-marcar="todas">marcar todas</button> ·
+                            <button type="button" class="link-acao" data-marcar="nenhuma">limpar</button></span>
+                    </span>
+                    <div class="chips-disc">
+                        {% for d in disciplinas %}
+                            <label><input type="checkbox" class="chk-disciplina" value="{{ d.pk }}"> {{ d.nome }} <span class="qtd" data-qtd-disciplina="{{ d.pk }}"></span></label>
+                        {% empty %}
+                            <span class="text-muted small">Você ainda não tem disciplinas.</span>
+                        {% endfor %}
+                    </div>
                 </div>
-                <div class="col-md-2">
-                    <label class="form-label fw-bold">Subtema</label>
-                    <input type="text" name="subtema" class="form-control" value="{{ param_subtema }}" placeholder="Filtrar por subtema">
+            </div>
+
+            <div class="cq-filtros">
+                <div class="campo-cap">
+                    <label class="cq-rotulo" for="f-capitulo">Capítulo</label>
+                    <select id="f-capitulo" class="form-select"></select>
                 </div>
-                <div class="col-md-2">
-                    <label class="form-label fw-bold">Tipo</label>
-                    <select name="tipo" class="form-select">
-                        <option value="">Todos os tipos</option>
-                        <option value="MULTIPLA_ESCOLHA" {% if param_tipo == "MULTIPLA_ESCOLHA" %}selected{% endif %}>Múltipla Escolha</option>
-                        <option value="CERTO_ERRADO" {% if param_tipo == "CERTO_ERRADO" %}selected{% endif %}>Certo ou Errado</option>
-                        <option value="DISSERTATIVA" {% if param_tipo == "DISSERTATIVA" %}selected{% endif %}>Dissertativa</option>
+                <div>
+                    <label class="cq-rotulo" for="f-tipo">Tipo</label>
+                    <select id="f-tipo" class="form-select">
+                        <option value="">Todos</option>
+                        <option value="MULTIPLA_ESCOLHA">Múltipla escolha</option>
+                        <option value="CERTO_ERRADO">Certo ou errado</option>
+                        <option value="DISSERTATIVA">Dissertativa</option>
                     </select>
                 </div>
-                <div class="col-md-2">
-                    <button type="submit" class="btn btn-primary w-100">Filtrar</button>
+                <div>
+                    <label class="cq-rotulo" for="f-tema">Tema</label>
+                    <input type="search" id="f-tema" class="form-control" placeholder="Filtrar tema">
                 </div>
-            </form>
-        </div>
-
-        <!-- Formulário Principal de Salvamento -->
-        <form method="post">
-            {% csrf_token %}
-            <!-- Campo oculto para garantir o envio da disciplina escolhida -->
-            <input type="hidden" name="disciplina" value="{{ param_disciplina }}">
-
-            <div class="card-box">
-                <div class="mb-3">
-                    <label class="form-label fw-bold">Título do Questionário</label>
-                    <input type="text" name="titulo" class="form-control" required placeholder="Ex: Avaliação Parcial de Algoritmos">
+                <div>
+                    <label class="cq-rotulo" for="f-subtema">Subtema</label>
+                    <input type="search" id="f-subtema" class="form-control" placeholder="Filtrar subtema">
                 </div>
+                <div>
+                    <label class="cq-rotulo" for="f-texto">Código ou texto</label>
+                    <input type="search" id="f-texto" class="form-control" placeholder="Ex.: IAX26 ou rede">
+                </div>
+                <div>
+                    <button type="button" id="limpar-filtros" class="btn btn-outline-secondary w-100"><i class="fas fa-rotate-left me-1" aria-hidden="true"></i> Limpar</button>
+                </div>
+            </div>
+        </section>
 
-                <div class="dropzone-container">
-                    <!-- Coluna Esquerda: Questões Disponíveis -->
-                    <div class="dropzone-column" id="coluna-disponiveis" ondragover="allowDrop(event)" ondragleave="removeDragOver(event)" ondrop="dropToDisponiveis(event)">
-                        <div class="column-title">
-                            <span>Questões Disponíveis</span>
-                            <span class="badge bg-secondary" id="contador-disponiveis">0</span>
-                        </div>
-                        <div id="lista-disponiveis">
-                            {% for q in questoes %}
-                                <div class="questao-item" draggable="true" ondragstart="drag(event)" id="questao-{{ q.id }}" data-id="{{ q.id }}">
-                                    <!-- Exibe o identificador, o tipo e o tema da questão -->
-                                    <div class="d-flex justify-content-between align-items-center mb-1">
-                                        <span class="fw-bold text-primary" style="font-size: 11px;">[{{ q.identificador }}] {% if q.tema %}{{ q.tema }}{% endif %}</span>
-                                        <span class="badge bg-light text-dark border" style="font-size: 10px;">{{ q.get_tipo_display }}</span>
-                                    </div>
-                                    <div class="fw-bold text-dark mb-1" style="font-size: 13px;">{{ q.enunciado }}</div>
-
-                                    <!-- Imagem do Enunciado em escala reduzida -->
+        <div class="cq-area">
+            <!-- Painel esquerdo: questões disponíveis -->
+            <section class="painel disponiveis" aria-labelledby="t-disp">
+                <div class="painel-topo">
+                    <h2 id="t-disp"><i class="fas fa-list-ul text-secondary" aria-hidden="true"></i> Questões disponíveis <span class="contador" id="contador-disponiveis">0</span></h2>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="info" id="info-filtro"></span>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="adicionar-visiveis"><i class="fas fa-angles-right me-1" aria-hidden="true"></i> Adicionar todas</button>
+                    </div>
+                </div>
+                <div class="lista" id="lista-disponiveis" data-lista="disponiveis">
+                    {% for q in questoes %}
+                        <article class="questao-item" draggable="true" id="questao-{{ q.pk }}" data-id="{{ q.pk }}" data-pos="{{ forloop.counter0 }}"
+                                 data-disciplina="{{ q.disciplina_id }}" data-aula="{{ q.aula_id|default:'' }}" data-tipo="{{ q.tipo }}"
+                                 data-tema="{{ q.tema|default:''|lower }}" data-subtema="{{ q.subtema|default:''|lower }}"
+                                 data-busca="{{ q.identificador|lower }} {{ q.enunciado|lower|truncatechars:400 }}">
+                            <div class="q-cab">
+                                <div class="q-meta">
+                                    <span class="q-ordem"></span>
+                                    <span class="q-cod">{{ q.identificador }}</span>
+                                    <span class="chip">{{ q.get_tipo_display }}</span>
+                                    <span class="chip disc"><i class="fas fa-book" aria-hidden="true"></i> {{ q.disciplina.nome }}</span>
+                                    <span class="chip cap" data-rotulo-aula="{{ q.aula_id|default:'' }}">{% if not q.aula_id %}Sem capítulo{% endif %}</span>
+                                </div>
+                                <span class="q-acoes">
+                                    <button type="button" class="adicionar so-disp" title="Adicionar ao questionário"><i class="fas fa-plus" aria-hidden="true"></i> Adicionar</button>
+                                    <button type="button" class="subir so-sel" title="Mover para cima" aria-label="Mover para cima"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+                                    <button type="button" class="descer so-sel" title="Mover para baixo" aria-label="Mover para baixo"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
+                                    <button type="button" class="remover so-sel" title="Remover do questionário" aria-label="Remover"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                                </span>
+                            </div>
+                            <div class="q-enunciado">{{ q.enunciado|linebreaksbr }}</div>
+                            {% if q.imagem or q.alternativas.all %}
+                                <button type="button" class="ver-mais">Ver detalhes</button>
+                                <div class="q-detalhes">
                                     {% if q.imagem %}
-                                        <div class="mb-2">
-                                            <img src="{{ q.imagem.url }}" alt="Imagem da Questão" class="img-reduzida" onclick="window.open(this.src, '_blank')" title="Clique para ampliar">
-                                        </div>
+                                        <img src="{{ q.imagem.url }}" alt="Imagem da questão" class="img-reduzida" loading="lazy" onclick="window.open(this.src, '_blank')" title="Clique para ampliar">
                                     {% endif %}
-
-                                    <!-- Exibição das alternativas com letras e imagens em escala menor -->
                                     {% if q.alternativas.all %}
                                         <div class="alternativas-preview">
                                             {% for alt in q.alternativas.all %}
-                                                <div class="text-muted mb-1">
-                                                    <div>
-                                                        {% if q.tipo == 'MULTIPLA_ESCOLHA' %}
-                                                            <strong>{% if forloop.counter == 1 %}A{% elif forloop.counter == 2 %}B{% elif forloop.counter == 3 %}C{% elif forloop.counter == 4 %}D{% elif forloop.counter == 5 %}E{% endif %})</strong>
-                                                        {% endif %}
-                                                        {{ alt.texto }}
-                                                    </div>
-                                                    {% if alt.imagem %}
-                                                        <div class="mt-1">
-                                                            <img src="{{ alt.imagem.url }}" alt="Imagem da Alternativa" class="img-alternativa" onclick="window.open(this.src, '_blank')" title="Clique para ampliar">
-                                                        </div>
-                                                    {% endif %}
+                                                <div class="alt{% if alt.correta %} certa{% endif %}">
+                                                    {% if q.tipo == 'MULTIPLA_ESCOLHA' %}<strong>{% cycle 'A' 'B' 'C' 'D' 'E' %})</strong>{% endif %}
+                                                    {{ alt.texto|default:'' }}{% if alt.correta %} <i class="fas fa-check" aria-label="correta"></i>{% endif %}
+                                                    {% if alt.imagem %}<img src="{{ alt.imagem.url }}" alt="Imagem da alternativa" class="img-alternativa" loading="lazy" onclick="window.open(this.src, '_blank')" title="Clique para ampliar">{% endif %}
                                                 </div>
                                             {% endfor %}
+                                            {% resetcycle %}
                                         </div>
                                     {% endif %}
                                 </div>
-                            {% empty %}
-                                <div class="empty-hint">Selecione uma disciplina para carregar as questões.</div>
-                            {% endfor %}
-                        </div>
-                    </div>
+                            {% endif %}
+                            <label class="q-nota">Valor da questão
+                                <input type="number" step="0.5" min="0.5" max="999" value="1.0" name="nota_questao_{{ q.pk }}" class="form-control form-control-sm input-nota-questao" disabled>
+                                pts
+                            </label>
+                        </article>
+                    {% endfor %}
+                    <div class="vazio" id="vazio-disponiveis" hidden></div>
+                </div>
+            </section>
 
-                    <!-- Coluna Direita: Questões Selecionadas -->
-                    <div class="dropzone-column" id="coluna-selecionadas" ondragover="allowDrop(event)" ondragleave="removeDragOver(event)" ondrop="dropToSelecionadas(event)">
-                        <div class="column-title text-success d-flex justify-content-between align-items-center">
-                            <span>Selecionadas</span>
-                            <div>
-                                <span class="badge bg-success" id="contador-selecionadas">0</span>
-                                <span class="badge bg-primary ms-1" id="nota-total-acumulada">Total: 0.0 pts</span>
-                            </div>
-                        </div>
-                        <div id="lista-selecionadas">
-                            <div class="empty-hint" id="hint-vazio">Arraste as questões para cá.</div>
-                        </div>
+            <!-- Painel direito: questões selecionadas -->
+            <section class="painel selecionadas" aria-labelledby="t-sel">
+                <div class="painel-topo">
+                    <h2 id="t-sel"><i class="fas fa-clipboard-check text-success" aria-hidden="true"></i> Selecionadas <span class="contador" id="contador-selecionadas">0</span></h2>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="total-pts" id="nota-total-acumulada">Total: 0,0 pts</span>
+                        <button type="button" class="btn btn-sm btn-outline-danger" id="remover-todas" disabled><i class="fas fa-trash-can me-1" aria-hidden="true"></i> Limpar</button>
                     </div>
                 </div>
+                <div class="lista" id="lista-selecionadas" data-lista="selecionadas">
+                    <div class="vazio" id="hint-vazio"><i class="fas fa-hand-pointer" aria-hidden="true"></i>Clique em <strong>Adicionar</strong> ou arraste as questões para cá. Arraste também para mudar a ordem.</div>
+                </div>
+            </section>
+        </div>
 
-                <!-- Container oculto para enviar os IDs selecionados via POST -->
-                <div id="inputs-escondidos"></div>
+        <div id="inputs-escondidos"></div>
+
+        <div class="cq-rodape">
+            <div class="dentro">
+                <span class="resumo" id="resumo-rodape">Nenhuma questão selecionada.</span>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'listar_questionarios' %}" class="btn btn-outline-secondary">Cancelar</a>
+                    <button type="submit" class="btn btn-success"><i class="fas fa-floppy-disk me-1" aria-hidden="true"></i> Salvar questionário</button>
+                </div>
             </div>
+        </div>
+    </form>
 
-            <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-success" onclick="prepararEnvio()">Salvar Questionário</button>
-                <a href="{% url 'listar_questoes' %}" class="btn btn-secondary">Cancelar</a>
-            </div>
-        </form>
-    </div>
+    {{ capitulos|json_script:"dados-capitulos" }}
 
-    <!-- Script JavaScript para o Drag & Drop, Notas e Contadores -->
     <script>
-        document.addEventListener("DOMContentLoaded", function () {
-            atualizarContadores();
+    (function () {
+        const form = document.getElementById('form-questionario');
+        const listaDisp = document.getElementById('lista-disponiveis');
+        const listaSel = document.getElementById('lista-selecionadas');
+        const vazioDisp = document.getElementById('vazio-disponiveis');
+        const hintSel = document.getElementById('hint-vazio');
+        const selDisc = document.getElementById('sel-disciplina');
+        const chks = Array.from(document.querySelectorAll('.chk-disciplina'));
+        const fCap = document.getElementById('f-capitulo');
+        const fTipo = document.getElementById('f-tipo');
+        const fTema = document.getElementById('f-tema');
+        const fSub = document.getElementById('f-subtema');
+        const fTexto = document.getElementById('f-texto');
+        const capitulos = JSON.parse(document.getElementById('dados-capitulos').textContent);
+        const nomeDisc = {};
+        selDisc.querySelectorAll('option[value]').forEach(o => { if (o.value) nomeDisc[o.value] = o.textContent.trim(); });
+        const rotuloCap = {};
+        capitulos.forEach(c => { rotuloCap[c.pk] = c.rotulo; });
+        const itens = Array.from(listaDisp.querySelectorAll('.questao-item'));
+        let modo = 'uma';
+
+        // Rótulo do capítulo em cada cartão + quantidade de questões por disciplina nos chips
+        itens.forEach(el => {
+            const chip = el.querySelector('[data-rotulo-aula]');
+            if (el.dataset.aula && rotuloCap[el.dataset.aula]) chip.innerHTML = '<i class="fas fa-bookmark" aria-hidden="true"></i> ' + rotuloCap[el.dataset.aula];
+            else if (el.dataset.aula) chip.remove();
+        });
+        document.querySelectorAll('[data-qtd-disciplina]').forEach(s => {
+            const n = itens.filter(el => el.dataset.disciplina === s.dataset.qtdDisciplina).length;
+            s.textContent = '(' + n + ')';
+            if (!n) s.closest('label').classList.add('sem-questoes');
         });
 
-        function allowDrop(ev) {
-            ev.preventDefault();
-            ev.currentTarget.classList.add('drag-over');
+        // ---------- Disciplinas ativas ----------
+        function disciplinasAtivas() {
+            if (modo === 'uma') return selDisc.value ? [selDisc.value] : [];
+            return chks.filter(c => c.checked).map(c => c.value);
         }
 
-        function removeDragOver(ev) {
-            ev.currentTarget.classList.remove('drag-over');
-        }
-
-        function drag(ev) {
-            ev.dataTransfer.setData("text", ev.currentTarget.id);
-        }
-
-        function dropToSelecionadas(ev) {
-            ev.preventDefault();
-            const column = ev.currentTarget;
-            column.classList.remove('drag-over');
-            
-            const data = ev.dataTransfer.getData("text");
-            const element = document.getElementById(data);
-            
-            if (element) {
-                const listaSelecionadas = document.getElementById('lista-selecionadas');
-                const hint = document.getElementById('hint-vazio');
-                if (hint) hint.style.display = 'none';
-                
-                // Insere o campo de nota se ele ainda não existir no item
-                const qId = element.getAttribute('data-id');
-                if (!element.querySelector('.input-nota-container')) {
-                    const notaDiv = document.createElement('div');
-                    notaDiv.className = 'input-nota-container mt-2 pt-2 border-top d-flex align-items-center justify-content-between bg-light p-2 rounded';
-                    notaDiv.innerHTML = `
-                        <span style="font-size: 12px; font-weight: bold;" class="text-success">Valor da Questão:</span>
-                        <input type="number" step="0.5" min="0.5" value="1.0" name="nota_questao_${qId}" class="form-control form-control-sm w-50 input-nota-questao" onchange="calcularNotaTotal()" onclick="event.stopPropagation()">
-                    `;
-                    element.appendChild(notaDiv);
-                }
-                
-                listaSelecionadas.appendChild(element);
-                atualizarContadores();
-                calcularNotaTotal();
-            }
-        }
-
-        function dropToDisponiveis(ev) {
-            ev.preventDefault();
-            const column = ev.currentTarget;
-            column.classList.remove('drag-over');
-            
-            const data = ev.dataTransfer.getData("text");
-            const element = document.getElementById(data);
-            
-            if (element) {
-                const listaDisponiveis = document.getElementById('lista-disponiveis');
-                listaDisponiveis.appendChild(element);
-                
-                const listaSelecionadas = document.getElementById('lista-selecionadas');
-                const itensSelecionados = listaSelecionadas.querySelectorAll('.questao-item');
-                
-                if (itensSelecionados.length === 0) {
-                    const hint = document.getElementById('hint-vazio');
-                    if (hint) hint.style.display = 'block';
-                }
-                atualizarContadores();
-                calcularNotaTotal();
-            }
-        }
-
-        function atualizarContadores() {
-            const qtdDisponiveis = document.querySelectorAll('#lista-disponiveis .questao-item').length;
-            const qtdSelecionadas = document.querySelectorAll('#lista-selecionadas .questao-item').length;
-
-            document.getElementById('contador-disponiveis').innerText = qtdDisponiveis;
-            document.getElementById('contador-selecionadas').innerText = qtdSelecionadas;
-        }
-
-        function calcularNotaTotal() {
-            let total = 0;
-            const inputsNotas = document.querySelectorAll('#lista-selecionadas .input-nota-questao');
-            inputsNotas.forEach(input => {
-                const val = parseFloat(input.value) || 0;
-                total += val;
+        // ---------- Filtro de capítulos (depende das disciplinas ativas) ----------
+        function montarCapitulos() {
+            const ativas = disciplinasAtivas();
+            const atual = fCap.value;
+            fCap.innerHTML = '';
+            fCap.add(new Option(ativas.length ? 'Todos os capítulos' : 'Escolha a disciplina primeiro', ''));
+            fCap.add(new Option('Sem capítulo', 'sem'));
+            ativas.forEach(d => {
+                const caps = capitulos.filter(c => String(c.disciplina_id) === d);
+                if (!caps.length) return;
+                const destino = modo === 'varias' ? document.createElement('optgroup') : fCap;
+                if (modo === 'varias') { destino.label = nomeDisc[d] || 'Disciplina'; fCap.appendChild(destino); }
+                caps.forEach(c => destino.appendChild(new Option(c.rotulo, String(c.pk))));
             });
-            
-            document.getElementById('nota-total-acumulada').innerText = `Total: ${total.toFixed(1)} pts`;
+            fCap.disabled = !ativas.length;
+            fCap.value = Array.from(fCap.options).some(o => o.value === atual) ? atual : '';
         }
 
-        function prepararEnvio() {
-            const container = document.getElementById('inputs-escondidos');
-            container.innerHTML = ''; // Limpa anterior
-            
-            const itensSelecionados = document.querySelectorAll('#lista-selecionadas .questao-item');
-            itensSelecionados.forEach(item => {
-                const id = item.getAttribute('data-id');
+        // ---------- Aplica os filtros na lista da esquerda ----------
+        function filtrar() {
+            const ativas = new Set(disciplinasAtivas());
+            const cap = fCap.value, tipo = fTipo.value;
+            const tema = fTema.value.trim().toLowerCase(), sub = fSub.value.trim().toLowerCase();
+            const texto = fTexto.value.trim().toLowerCase();
+            let visiveis = 0, daDisciplina = 0;
+            listaDisp.querySelectorAll('.questao-item').forEach(el => {
+                const naDisc = ativas.has(el.dataset.disciplina);
+                if (naDisc) daDisciplina++;
+                const ok = naDisc
+                    && (!cap || (cap === 'sem' ? !el.dataset.aula : el.dataset.aula === cap))
+                    && (!tipo || el.dataset.tipo === tipo)
+                    && (!tema || el.dataset.tema.includes(tema))
+                    && (!sub || el.dataset.subtema.includes(sub))
+                    && (!texto || el.dataset.busca.includes(texto));
+                el.hidden = !ok;
+                if (ok) visiveis++;
+            });
+            document.getElementById('contador-disponiveis').textContent = visiveis;
+            document.getElementById('info-filtro').textContent = daDisciplina && visiveis !== daDisciplina ? `filtradas de ${daDisciplina}` : '';
+            document.getElementById('adicionar-visiveis').disabled = !visiveis;
+            let msg = '';
+            if (!ativas.size) msg = modo === 'uma' ? '<i class="fas fa-book-open"></i>Selecione uma disciplina para ver as questões.' : '<i class="fas fa-layer-group"></i>Marque uma ou mais disciplinas para ver as questões.';
+            else if (!visiveis) msg = daDisciplina ? '<i class="fas fa-filter"></i>Nenhuma questão disponível com esses filtros.' : '<i class="fas fa-circle-question"></i>Não há questões disponíveis nessa seleção.';
+            vazioDisp.innerHTML = msg;
+            vazioDisp.hidden = !msg;
+        }
+
+        // ---------- Mover entre os painéis ----------
+        function voltarParaDisponiveis(el) {
+            const pos = +el.dataset.pos;
+            const depois = Array.from(listaDisp.querySelectorAll('.questao-item')).find(o => +o.dataset.pos > pos);
+            listaDisp.insertBefore(el, depois || vazioDisp);
+            el.querySelector('.input-nota-questao').disabled = true;
+        }
+        function adicionar(el, antesDe) {
+            el.hidden = false;
+            listaSel.insertBefore(el, antesDe || null);
+            el.querySelector('.input-nota-questao').disabled = false;
+        }
+        function selecionadas() { return Array.from(listaSel.querySelectorAll('.questao-item')); }
+
+        function atualizar() {
+            const sel = selecionadas();
+            sel.forEach((el, i) => { el.querySelector('.q-ordem').textContent = (i + 1) + '.'; });
+            hintSel.hidden = sel.length > 0;
+            if (sel.length) listaSel.appendChild(hintSel); else listaSel.prepend(hintSel);
+            document.getElementById('contador-selecionadas').textContent = sel.length;
+            document.getElementById('remover-todas').disabled = !sel.length;
+            const total = sel.reduce((s, el) => s + (parseFloat(el.querySelector('.input-nota-questao').value.replace(',', '.')) || 0), 0);
+            const totalTxt = total.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+            document.getElementById('nota-total-acumulada').textContent = `Total: ${totalTxt} pts`;
+            const discs = new Set(sel.map(el => el.dataset.disciplina));
+            document.getElementById('resumo-rodape').innerHTML = sel.length
+                ? `<strong>${sel.length}</strong> questão(ões) · <strong>${totalTxt}</strong> pts · ${discs.size > 1 ? discs.size + ' disciplinas' : (nomeDisc[[...discs][0]] || '')}`
+                : 'Nenhuma questão selecionada.';
+            filtrar();
+        }
+
+        form.addEventListener('click', ev => {
+            const botao = ev.target.closest('button');
+            if (!botao) return;
+            const item = botao.closest('.questao-item');
+            if (botao.classList.contains('ver-mais')) {
+                item.classList.toggle('aberta');
+                botao.textContent = item.classList.contains('aberta') ? 'Ocultar detalhes' : 'Ver detalhes';
+                return;
+            }
+            if (!item) return;
+            if (botao.classList.contains('adicionar')) adicionar(item);
+            else if (botao.classList.contains('remover')) voltarParaDisponiveis(item);
+            else if (botao.classList.contains('subir') && item.previousElementSibling?.classList.contains('questao-item')) listaSel.insertBefore(item, item.previousElementSibling);
+            else if (botao.classList.contains('descer') && item.nextElementSibling?.classList.contains('questao-item')) listaSel.insertBefore(item.nextElementSibling, item);
+            else return;
+            atualizar();
+        });
+        listaSel.addEventListener('input', ev => { if (ev.target.classList.contains('input-nota-questao')) atualizar(); });
+
+        document.getElementById('adicionar-visiveis').addEventListener('click', () => {
+            listaDisp.querySelectorAll('.questao-item:not([hidden])').forEach(el => adicionar(el));
+            atualizar();
+        });
+        document.getElementById('remover-todas').addEventListener('click', () => {
+            if (!confirm('Remover todas as questões selecionadas?')) return;
+            selecionadas().forEach(voltarParaDisponiveis);
+            atualizar();
+        });
+
+        // ---------- Arrastar e soltar (adicionar, remover e reordenar) ----------
+        let arrastado = null;
+        form.addEventListener('dragstart', ev => {
+            const item = ev.target.closest && ev.target.closest('.questao-item');
+            if (!item) return;
+            arrastado = item;
+            item.classList.add('arrastando');
+            ev.dataTransfer.effectAllowed = 'move';
+            ev.dataTransfer.setData('text/plain', item.id);
+        });
+        form.addEventListener('dragend', () => {
+            if (arrastado) arrastado.classList.remove('arrastando');
+            arrastado = null;
+            document.querySelectorAll('.lista.drag-over').forEach(l => l.classList.remove('drag-over'));
+        });
+        function itemAbaixo(lista, y) {
+            return Array.from(lista.querySelectorAll('.questao-item:not(.arrastando)')).find(el => {
+                const r = el.getBoundingClientRect();
+                return y < r.top + r.height / 2;
+            });
+        }
+        [listaDisp, listaSel].forEach(lista => {
+            lista.addEventListener('dragover', ev => {
+                if (!arrastado) return;
+                ev.preventDefault();
+                lista.classList.add('drag-over');
+                if (lista === listaSel) {
+                    const ref = itemAbaixo(listaSel, ev.clientY);
+                    if (arrastado.parentElement !== listaSel) adicionar(arrastado, ref);
+                    else if (ref !== arrastado.nextElementSibling) listaSel.insertBefore(arrastado, ref || null);
+                    atualizar();
+                }
+            });
+            lista.addEventListener('dragleave', ev => { if (!lista.contains(ev.relatedTarget)) lista.classList.remove('drag-over'); });
+            lista.addEventListener('drop', ev => {
+                if (!arrastado) return;
+                ev.preventDefault();
+                lista.classList.remove('drag-over');
+                if (lista === listaDisp && arrastado.parentElement === listaSel) voltarParaDisponiveis(arrastado);
+                atualizar();
+            });
+        });
+
+        // ---------- Troca de disciplina / modo ----------
+        // Se a nova escolha deixa de fora questões já selecionadas, pergunta antes de removê-las
+        function confirmarForaDe(permitidas) {
+            const fora = selecionadas().filter(el => !permitidas.includes(el.dataset.disciplina));
+            if (!fora.length) return true;
+            const nomes = [...new Set(fora.map(el => nomeDisc[el.dataset.disciplina]))].join(', ');
+            if (!confirm(`${fora.length} questão(ões) selecionada(s) de ${nomes} ficarão de fora e serão removidas da seleção. Continuar?`)) return false;
+            fora.forEach(voltarParaDisponiveis);
+            return true;
+        }
+
+        let discAnterior = selDisc.value;
+        selDisc.addEventListener('change', () => {
+            if (selDisc.value && !confirmarForaDe([selDisc.value])) { selDisc.value = discAnterior; return; }
+            discAnterior = selDisc.value;
+            montarCapitulos(); atualizar();
+        });
+        chks.forEach(c => c.addEventListener('change', () => {
+            if (!c.checked && !confirmarForaDe(chks.filter(x => x.checked).map(x => x.value))) { c.checked = true; return; }
+            montarCapitulos(); atualizar();
+        }));
+        document.querySelectorAll('[data-marcar]').forEach(b => b.addEventListener('click', () => {
+            const todas = b.dataset.marcar === 'todas';
+            if (!todas && !confirmarForaDe([])) return;
+            chks.forEach(c => { c.checked = todas; });
+            montarCapitulos(); atualizar();
+        }));
+
+        function definirModo(novo) {
+            if (novo === modo) return;
+            if (novo === 'uma') {
+                // A disciplina única passa a ser a das questões já selecionadas (ou a primeira marcada)
+                const sel = selecionadas();
+                const alvo = (sel[0] && sel[0].dataset.disciplina) || (chks.find(c => c.checked) || {}).value || selDisc.value;
+                if (alvo && !confirmarForaDe([alvo])) return;
+                selDisc.value = alvo || '';
+                discAnterior = selDisc.value;
+            } else {
+                chks.forEach(c => { c.checked = c.checked || c.value === selDisc.value; });
+            }
+            modo = novo;
+            form.classList.toggle('modo-uma', modo === 'uma');
+            document.querySelectorAll('.modo button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modo === modo)));
+            document.getElementById('bloco-uma').hidden = modo !== 'uma';
+            document.getElementById('bloco-varias').hidden = modo !== 'varias';
+            montarCapitulos(); atualizar();
+        }
+        document.querySelectorAll('.modo button').forEach(b => b.addEventListener('click', () => definirModo(b.dataset.modo)));
+
+        // ---------- Filtros ----------
+        [fCap, fTipo].forEach(f => f.addEventListener('change', filtrar));
+        [fTema, fSub, fTexto].forEach(f => {
+            f.addEventListener('input', filtrar);
+            f.addEventListener('keydown', ev => { if (ev.key === 'Enter') ev.preventDefault(); });   // Enter não envia o questionário
+        });
+        document.getElementById('limpar-filtros').addEventListener('click', () => {
+            fCap.value = ''; fTipo.value = ''; fTema.value = ''; fSub.value = ''; fTexto.value = '';
+            filtrar();
+        });
+
+        // ---------- Envio: IDs na ordem escolhida ----------
+        form.addEventListener('submit', ev => {
+            const titulo = document.getElementById('titulo');
+            if (!titulo.value.trim()) { ev.preventDefault(); titulo.focus(); titulo.classList.add('is-invalid'); return; }
+            const sel = selecionadas();
+            if (!sel.length) { ev.preventDefault(); alert('Selecione ao menos uma questão para o questionário.'); return; }
+            const caixa = document.getElementById('inputs-escondidos');
+            caixa.innerHTML = '';
+            sel.forEach(el => {
                 const input = document.createElement('input');
-                input.type = 'hidden';
-                input.name = 'questoes_selecionadas';
-                input.value = id;
-                container.appendChild(input);
+                input.type = 'hidden'; input.name = 'questoes_selecionadas'; input.value = el.dataset.id;
+                caixa.appendChild(input);
             });
-        }
-    </script>
+        });
+        document.getElementById('titulo').addEventListener('input', e => e.target.classList.remove('is-invalid'));
 
-    <!-- Bootstrap JS Bundle v5 -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        montarCapitulos();
+        atualizar();
+    })();
+    </script>
 </body>
 </html>

@@ -1,97 +1,61 @@
 <!-- templates/academico/tutoriais/listar_tutoriais.html -->
 {% extends 'base.html' %}
+{% load static %}
 
-{% block extra_css %}
-<style>
-    /* Layout de Linha Horizontal (Cascata) */
-    .tutorial-row { 
-        display: flex; 
-        background: #fff;
-        border-radius: 12px;
-        overflow: hidden;
-        box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-        border: 1px solid #e2e8f0;
-        margin-bottom: 20px; /* Espaçamento entre os itens */
-        transition: transform 0.2s;
-    }
-    .tutorial-row:hover { transform: translateX(5px); }
+{% block title %}Tutoriais{% endblock %}
 
-    .img-container { 
-        width: 250px; /* Largura fixa para a imagem */
-        flex-shrink: 0; 
-        background: #f8f9fa; 
-    }
-    .img-container img { width: 100%; height: 100%; object-fit: cover; }
-
-    .content-area { 
-        padding: 24px; 
-        display: flex; 
-        flex-direction: column;
-        justify-content: center;
-        flex-grow: 1;
-    }
-</style>
-{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/tutoriais.css' %}">{% endblock %}
 
 {% block content %}
-<div class="container" style="max-width: 900px; margin: 40px auto; padding: 0 20px;">
-    
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px;">
-        <h1 style="color: #0f172a; font-weight: 700;">Tutoriais e Dicas</h1>
-        
-        <!-- Liberado para Administradores e Professores -->
-        {% if user.is_staff or user.tipo_usuario == 'PROFESSOR' %}
-            <a href="{% url 'criar_tutorial' %}" class="btn btn-primary">+ Novo Tutorial</a>
+<div class="tut-pagina">
+    <header class="tut-topo">
+        <div>
+            <h1><span class="tut-icone" aria-hidden="true"><i class="fas fa-circle-play"></i></span> Tutoriais</h1>
+            {% if gestor %}
+                <p class="tut-sub">{{ tutoriais|length }} tutorial(is) seu(s) · <strong id="cont-liberados">{{ total_liberados }}</strong> liberado(s) para os alunos das suas turmas. Os rascunhos só você vê.</p>
+            {% else %}
+                <p class="tut-sub">Materiais de apoio publicados pelos professores das suas turmas.</p>
+            {% endif %}
+        </div>
+        {% if gestor %}
+            <a href="{% url 'criar_tutorial' %}" class="btn btn-primary"><i class="fas fa-plus" aria-hidden="true"></i> Novo tutorial</a>
         {% endif %}
-    </div>
+    </header>
 
-    <!-- Lista em Cascata -->
-    <div class="tutorial-list">
-        {% for tut in tutoriais %}
-        <article class="tutorial-row">
-            <div class="img-container">
-                {% if tut.imagem %}
-                    <img src="{{ tut.imagem.url }}" alt="{{ tut.titulo }}">
-                {% elif tut.imagem_url %}
-                    <img src="{{ tut.imagem_url }}" alt="{{ tut.titulo }}">
-                {% else %}
-                    <div style="height: 100%; min-height: 150px; display:flex; align-items:center; justify-content:center; color:#cbd5e1;">Sem imagem</div>
-                {% endif %}
-            </div>
-
-            <div class="content-area">
-                <span style="font-size: 0.75em; text-transform: uppercase; color: #4338ca; font-weight: 800;">
-                    Tutorial
+    {% for tut in tutoriais %}
+        <article class="tut-row{% if not tut.liberado %} rascunho{% endif %}">
+            <a class="capa" href="{% url 'detalhe_tutorial' tut.uuid %}" tabindex="-1" aria-hidden="true">
+                {% if tut.imagem %}<img src="{{ tut.imagem.url }}" alt="">
+                {% elif tut.imagem_url %}<img src="{{ tut.imagem_url }}" alt="">
+                {% else %}<span class="sem"><i class="fas fa-circle-play"></i></span>{% endif %}
+            </a>
+            <div class="corpo">
+                <h3><a href="{% url 'detalhe_tutorial' tut.uuid %}">{{ tut.titulo }}</a></h3>
+                {% if tut.descricao %}<p class="desc">{{ tut.descricao }}</p>{% endif %}
+                <span class="meta">
+                    {% if not gestor or user.is_staff %}{{ tut.professor.get_full_name|default:tut.professor.username }} · {% endif %}
+                    atualizado em {{ tut.data_atualizacao|date:"d/m/Y" }}
                 </span>
-                <h3 style="margin: 8px 0; color: #0f172a; font-size: 1.3em;">{{ tut.titulo }}</h3>
-                <p style="font-size: 0.95em; color: #64748b; margin-bottom: 15px;">
-                    {{ tut.descricao|default:"Sem descrição curta." }}
-                </p>
-                                
-                <div style="display: flex; gap: 10px; align-items: center;">
-                    <a href="{% url 'detalhe_tutorial' tut.uuid %}" class="btn btn-primary btn-sm">Ler Completo</a>
-                    
-                    <!-- Botões de gestão liberados para Admin e Professor -->
-                    {% if user.is_staff or user.tipo_usuario == 'PROFESSOR' %}
-                        {% if tut.pk %}
-                            <div style="margin-left: auto; display: flex; gap: 5px;">
-                                <a href="{% url 'editar_conteudo_tutorial' tut.uuid %}" class="btn btn-info btn-sm" title="Editar Markdown">Markdown</a>
-                                <a href="{% url 'editar_tutorial' tut.uuid %}" class="btn btn-warning btn-sm">Editar</a>
-                                <form method="post" action="{% url 'excluir_tutorial' tut.uuid %}" style="margin:0;">
-                                    {% csrf_token %}
-                                    <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Excluir?')">X</button>
-                                </form>
-                            </div>
-                        {% endif %}
+                <div class="tut-acoes">
+                    <a href="{% url 'detalhe_tutorial' tut.uuid %}" class="btn btn-primary btn-sm"><i class="fas fa-book-open" aria-hidden="true"></i> Ler</a>
+                    {% if gestor %}
+                        {% include 'academico/tutoriais/_liberacao.html' with tut=tut %}
+                        <div class="gestao">
+                            <a href="{% url 'editar_conteudo_tutorial' tut.uuid %}" class="btn btn-secondary btn-sm" title="Editar o conteúdo em Markdown"><i class="fab fa-markdown" aria-hidden="true"></i> Conteúdo</a>
+                            <a href="{% url 'editar_tutorial' tut.uuid %}" class="btn btn-secondary btn-sm" title="Título, descrição, capa e liberação"><i class="fas fa-pen" aria-hidden="true"></i> Editar</a>
+                            <a href="{% url 'excluir_tutorial' tut.uuid %}" class="btn btn-danger btn-sm" title="Excluir tutorial"><i class="fas fa-trash" aria-hidden="true"></i> Excluir</a>
+                        </div>
                     {% endif %}
                 </div>
             </div>
         </article>
-        {% empty %}
-            <div style="padding: 40px; text-align: center; background: #f9f9f9; border-radius: 12px; color: #999;">
-                Nenhum tutorial publicado ou disponível para você.
-            </div>
-        {% endfor %}
-    </div>
+    {% empty %}
+        <div class="tut-vazio">
+            {% if gestor %}Você ainda não criou tutoriais. <a href="{% url 'criar_tutorial' %}">Criar o primeiro</a>.
+            {% else %}Nenhum tutorial liberado pelos professores das suas turmas por enquanto.{% endif %}
+        </div>
+    {% endfor %}
 </div>
 {% endblock %}
+
+{% block extra_js %}{% if gestor %}<script src="{% static 'js/tutoriais.js' %}"></script>{% endif %}{% endblock %}

@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Quiz ao vivo · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/quiz.css' %}">{% endblock %}
+
+{% block content %}
+<div class="qv">
+    <div class="qv-topo">
+        <div>
+            <h1><span class="qv-icone"><i class="fas fa-bolt" aria-hidden="true"></i></span> Quiz ao vivo</h1>
+            <p>Entre na partida que o professor abriu e responda rápido: acertos rápidos valem mais pontos!</p>
+        </div>
+    </div>
+
+    <section class="qv-cartao">
+        <h2>Partidas abertas</h2>
+        <div class="qv-lista" id="lista-ao-vivo">
+            {% for p in ao_vivo %}
+                <div class="qv-item">
+                    <div class="info">
+                        <div class="titulo">{{ p.titulo }}</div>
+                        <div class="meta">
+                            <span class="qv-estado {{ p.estado }}">{% if p.estado == 'AGUARDANDO' %}Sala aberta, aguardando o professor{% else %}Em andamento{% endif %}</span>
+                            <span><i class="fas fa-chalkboard-user" aria-hidden="true"></i> {{ p.criador.get_full_name|default:p.criador.username }}</span>
+                            <span><i class="fas fa-list-ol" aria-hidden="true"></i> {{ p.itens.all|length }} questões</span>
+                            <span><i class="fas fa-stopwatch" aria-hidden="true"></i> {% if p.tempo_por_questao %}{{ p.tempo_por_questao }} s por questão{% else %}sem limite de tempo{% endif %}</span>
+                        </div>
+                    </div>
+                    <div class="acoes">
+                        <a href="{% url 'quiz:jogar' p.uuid %}" class="qv-btn primario grande">
+                            <i class="fas fa-play" aria-hidden="true"></i> {% if p.minha %}Voltar à partida{% else %}Entrar{% endif %}
+                        </a>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="qv-vazio"><i class="fas fa-hourglass-half" aria-hidden="true"></i> Nenhuma partida aberta agora. Quando o professor abrir uma, ela aparece aqui.</div>
+            {% endfor %}
+        </div>
+    </section>
+
+    {% if encerradas %}
+        <section class="qv-cartao">
+            <h2>Partidas de que você participou</h2>
+            <div class="qv-lista">
+                {% for p in encerradas %}
+                    <div class="qv-item">
+                        <div class="info">
+                            <div class="titulo">{{ p.titulo }}</div>
+                            <div class="meta">
+                                <span class="qv-estado ENCERRADA">Encerrada</span>
+                                <span><i class="fas fa-star" aria-hidden="true"></i> {{ p.minha.pontos }} pontos · {{ p.minha.acertos }} acerto{{ p.minha.acertos|pluralize }}</span>
+                                <span><i class="fas fa-calendar" aria-hidden="true"></i> {{ p.encerrada_em|date:"d/m/Y H:i" }}</span>
+                            </div>
+                        </div>
+                        <div class="acoes"><a href="{% url 'quiz:ranking' p.uuid %}" class="qv-btn neutro"><i class="fas fa-trophy" aria-hidden="true"></i> Ranking</a></div>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Atualiza a lista sozinha para mostrar partidas recém-abertas
+    setTimeout(() => location.reload(), 8000);
+</script>
+{% endblock %}
