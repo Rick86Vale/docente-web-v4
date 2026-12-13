@@ -1,179 +1,145 @@
 # Path: academico/views/backup.py
+"""
+"Meus backups" do professor: baixar a cópia de segurança completa e restaurá-la.
+A lógica (o que entra, como restaura) está em academico/backup.py.
 
+Restauração em dois passos: o envio do .zip só gera uma PRÉVIA (simulação desfeita no fim);
+nada é gravado até o professor confirmar. O arquivo enviado fica numa pasta temporária do
+servidor, referenciado só pela sessão, e é apagado ao confirmar, cancelar ou depois de 1 dia.
+"""
 import os
-import json
-import zipfile
+import secrets
 import tempfile
+import time
 from pathlib import Path
-from django.contrib.auth.decorators import user_passes_test
-from ..permissoes import eh_professor_ou_staff
-from django.core import serializers
-from django.http import HttpResponse, Http404
-from django.contrib.auth.decorators import login_required
-from django.conf import settings
-from django.shortcuts import render, redirect
+
 from django.contrib import messages
-from usuarios.models import ConfiguracaoBackup
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.http import FileResponse
+from django.shortcuts import redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from .. import backup as nucleo
+from ..permissoes import eh_professor_ou_staff
+
+PASTA_ENVIOS = Path(tempfile.gettempdir()) / 'docente_web_restauracao'
+CHAVE_SESSAO = 'restauracao_backup'
+TAMANHO_MAXIMO = 2 * 1024 ** 3          # 2 GiB
+VALIDADE_ENVIO = 24 * 3600              # segundos
+
 
 @login_required
 @user_passes_test(eh_professor_ou_staff)
 def meu_painel_backup(request):
-    """
-    Painel onde o próprio professor gerencia a periodicidade e aciona o backup.
-    """
-    config, created = ConfiguracaoBackup.objects.get_or_create(professor=request.user)
-    
-    if request.method == 'POST':
-        frequencia = request.POST.get('frequencia')
-        config.frequencia = frequencia
-        config.save()
-        messages.success(request, "Sua preferência de backup automático foi atualizada com sucesso!")
-        return redirect('meu_painel_backup')
-
-    context = {
-        'config': config,
-    }
-    return render(request, 'academico/professor/gerenciar_meu_backup.html', context)
+    return render(request, 'academico/professor/gerenciar_meu_backup.html', {
+        'resumo': nucleo.resumo_do_professor(request.user),
+    })
 
 
 @login_required
 @user_passes_test(eh_professor_ou_staff)
 def meu_exportar_backup_zip(request):
-    """
-    Gera e baixa um arquivo .zip contendo os dados textuais (JSON) e mídias do professor logado.
-    """
-    professor = request.user
+    """Gera o .zip num arquivo temporário (apagado ao fechar) e envia em partes."""
+    arquivo = tempfile.TemporaryFile()
+    nucleo.exportar(request.user, arquivo)
+    arquivo.seek(0)
+    nome = f"backup_docente_{request.user.username}_{timezone.localtime():%Y-%m-%d_%H%M}.zip"
+    return FileResponse(arquivo, as_attachment=True, filename=nome, content_type='application/zip')
 
-    from academico.models import Instituicao, Disciplina, Turma
 
-    # Filtra os dados de forma segura baseando-se nos relacionamentos existentes
-    instituicoes_qs = Instituicao.objects.filter(professor=professor)
-    
-    # Se Disciplina possui campo 'professor' ou 'criado_por'
-    try:
-        disciplinas_qs = Disciplina.objects.filter(professor=professor)
-    except Exception:
+def _limpar_envios_antigos():
+    if not PASTA_ENVIOS.exists():
+        return
+    limite = time.time() - VALIDADE_ENVIO
+    for f in PASTA_ENVIOS.glob('*.zip'):
         try:
-            disciplinas_qs = Disciplina.objects.filter(criado_por=professor)
-        except Exception:
-            disciplinas_qs = Disciplina.objects.none()
+            if f.stat().st_mtime < limite:
+                f.unlink()
+        except OSError:
+            pass
 
-    # Turmas do professor (com ou sem instituição)
-    turmas_qs = Turma.objects.filter(professor=professor)
 
-    dados_exportacao = {
-        "usuario_id": professor.id,
-        "username": professor.username,
-        "email": professor.email,
-        "instituicoes": json.loads(serializers.serialize('json', instituicoes_qs)),
-        "disciplinas": json.loads(serializers.serialize('json', disciplinas_qs)),
-        "turmas": json.loads(serializers.serialize('json', turmas_qs)),
-    }
+def _arquivo_da_sessao(request):
+    info = request.session.get(CHAVE_SESSAO) or {}
+    nome = info.get('arquivo', '')
+    if not nome or info.get('usuario') != request.user.pk or '/' in nome or '\\' in nome:
+        return None
+    caminho = PASTA_ENVIOS / nome
+    return caminho if caminho.is_file() else None
 
-    temp_dir = tempfile.mkdtemp()
-    zip_filename = f"backup_completo_{professor.username}.zip"
-    zip_path = os.path.join(temp_dir, zip_filename)
 
-    with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zip_file:
-        json_str = json.dumps(dados_exportacao, indent=4, ensure_ascii=False)
-        zip_file.writestr("dados_banco.json", json_str)
+def _descartar(request):
+    caminho = _arquivo_da_sessao(request)
+    if caminho:
+        try:
+            caminho.unlink()
+        except OSError:
+            pass
+    request.session.pop(CHAVE_SESSAO, None)
 
-        media_root = Path(settings.MEDIA_ROOT)
-        if media_root.exists():
-            for file_path in media_root.glob('**/*'):
-                if file_path.is_file():
-                    arcname = file_path.relative_to(media_root)
-                    zip_file.write(file_path, f"media/{arcname}")
-
-    if os.path.exists(zip_path):
-        with open(zip_path, 'rb') as fh:
-            response = HttpResponse(fh.read(), content_type="application/zip")
-            response['Content-Disposition'] = f'attachment; filename="{zip_filename}"'
-            return response
-
-    raise Http404("Erro ao gerar o arquivo de backup.")
 
 @login_required
 @user_passes_test(eh_professor_ou_staff)
 def meu_importar_backup_zip(request):
-    """
-    Processa o upload do arquivo .zip enviado pelo professor, restaurando dados e mídias.
-    """
-    if request.method == 'POST' and request.FILES.get('arquivo_zip'):
-        arquivo_zip = request.FILES['arquivo_zip']
-        
-        try:
-            with tempfile.TemporaryDirectory() as temp_dir:
-                zip_path = os.path.join(temp_dir, 'upload.zip')
-                with open(zip_path, 'wb+') as destination:
-                    for chunk in arquivo_zip.chunks():
-                        destination.write(chunk)
-                
-                with zipfile.ZipFile(zip_path, 'r') as zip_ref:
-                    zip_ref.extractall(temp_dir)
-                
-                # 1. PROCESSAR E RESTAURAR OS DADOS DO JSON COM VÍNCULO AO USUÁRIO
-                json_path = Path(temp_dir) / 'dados_banco.json'
-                if json_path.exists():
-                    with open(json_path, 'r', encoding='utf-8') as f:
-                        dados_backup = json.load(f)
-                    
-                    from academico.models import Instituicao, Disciplina, Turma
-                    
-                    # Restaura Instituições e garante que pertençam ao professor logado
-                    for item in dados_backup.get("instituicoes", []):
-                        fields = item.get("fields", {})
-                        # Remove IDs antigos para o banco gerar novos ou mapear corretamente
-                        Instituicao.objects.get_or_create(nome=fields.get('nome'), professor=request.user)
+    """Recebe o .zip e mostra a prévia do que será restaurado (nada é gravado aqui)."""
+    if request.method != 'POST':
+        return redirect('meu_painel_backup')
+    enviado = request.FILES.get('arquivo_zip')
+    if not enviado:
+        messages.error(request, "Escolha o arquivo .zip do backup.")
+        return redirect('meu_painel_backup')
+    if enviado.size > TAMANHO_MAXIMO:
+        messages.error(request, "O arquivo é grande demais (máximo de 2 GB).")
+        return redirect('meu_painel_backup')
 
-                    # Restaura Disciplinas vinculando ao professor logado
-                    for item in dados_backup.get("disciplinas", []):
-                        fields = item.get("fields", {})
-                        Disc, created = Disciplina.objects.update_or_create(
-                            codigo=fields.get('codigo'),
-                            defaults={
-                                'nome': fields.get('nome'),
-                                'descricao': fields.get('descricao', ''),
-                                'professor': request.user
-                            }
-                        )
+    _descartar(request)              # um envio por vez
+    _limpar_envios_antigos()
+    PASTA_ENVIOS.mkdir(parents=True, exist_ok=True)
+    nome = f"{secrets.token_hex(16)}.zip"
+    caminho = PASTA_ENVIOS / nome
+    with open(caminho, 'wb') as destino:
+        for parte in enviado.chunks():
+            destino.write(parte)
 
-                    # Restaura Turmas (pertencem ao professor; a instituição é opcional)
-                    insts_backup = {i.get("pk"): i.get("fields", {}).get("nome") for i in dados_backup.get("instituicoes", [])}
-                    for item in dados_backup.get("turmas", []):
-                        fields = item.get("fields", {})
-                        nome_inst = insts_backup.get(fields.get('instituicao'))
-                        inst = Instituicao.objects.filter(professor=request.user, nome=nome_inst).first() if nome_inst else None
-                        Turma.objects.update_or_create(
-                            nome=fields.get('nome'),
-                            professor=request.user,
-                            defaults={
-                                'ano': fields.get('ano'),
-                                'instituicao': inst,
-                                'codigo_convite': fields.get('codigo_convite')
-                            }
-                        )
+    try:
+        previa = nucleo.restaurar(request.user, caminho, simular=True)
+    except nucleo.BackupInvalido as erro:
+        caminho.unlink(missing_ok=True)
+        messages.error(request, str(erro))
+        return redirect('meu_painel_backup')
 
-                # 2. PROCESSAR OS ARQUIVOS DE MÍDIA
-                extracted_media = Path(temp_dir) / 'media'
-                if extracted_media.exists():
-                    import shutil
-                    media_root = Path(settings.MEDIA_ROOT)
-                    media_root.mkdir(parents=True, exist_ok=True)
-                    for item in extracted_media.iterdir():
-                        destino_item = media_root / item.name
-                        if item.is_dir():
-                            if destino_item.exists():
-                                shutil.rmtree(destino_item)
-                            shutil.copytree(item, destino_item)
-                        else:
-                            shutil.copy2(item, destino_item)
+    request.session[CHAVE_SESSAO] = {'arquivo': nome, 'usuario': request.user.pk, 'nome_original': enviado.name[:200]}
+    return render(request, 'academico/professor/restauracao_backup.html', {
+        'resultado': previa, 'previa': True, 'nome_arquivo': enviado.name,
+    })
 
-            messages.success(request, "Backup e estrutura completos restaurados com sucesso na sua conta!")
-            return redirect('meu_painel_backup')
-            
-        except Exception as e:
-            messages.error(request, f"Erro ao processar o arquivo de backup: {str(e)}")
-            return redirect('meu_importar_backup_zip')
 
-    return render(request, 'academico/professor/importar_meu_backup.html')
+@login_required
+@user_passes_test(eh_professor_ou_staff)
+@require_POST
+def confirmar_restauracao_backup(request):
+    caminho = _arquivo_da_sessao(request)
+    if not caminho:
+        messages.error(request, "O arquivo enviado não está mais disponível. Envie o backup de novo.")
+        return redirect('meu_painel_backup')
+    nome_original = (request.session.get(CHAVE_SESSAO) or {}).get('nome_original', '')
+    try:
+        resultado = nucleo.restaurar(request.user, caminho, simular=False)
+    except nucleo.BackupInvalido as erro:
+        messages.error(request, str(erro))
+        return redirect('meu_painel_backup')
+    finally:
+        _descartar(request)
+    return render(request, 'academico/professor/restauracao_backup.html', {
+        'resultado': resultado, 'previa': False, 'nome_arquivo': nome_original,
+    })
+
+
+@login_required
+@user_passes_test(eh_professor_ou_staff)
+@require_POST
+def cancelar_restauracao_backup(request):
+    _descartar(request)
+    messages.info(request, "Restauração cancelada. Nada foi alterado.")
+    return redirect('meu_painel_backup')

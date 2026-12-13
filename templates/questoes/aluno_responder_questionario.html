@@ -141,7 +141,7 @@
     </style>
 </head>
 <body class="tema-bs">
-    {% include 'partials/navbar.html' %}
+    {% if modo_visitante %}{% include 'partials/cabecalho_visitante.html' %}{% else %}{% include 'partials/navbar.html' %}{% endif %}
     <div class="main-container">
         
         <div class="mb-3">
@@ -178,6 +178,9 @@
                  Este campo só avisa de uma saída ainda em curso quando o envio é automático. -->
             <input type="hidden" name="infracao_pendente" id="inputInfracaoPendente" value="">
             <input type="hidden" name="tempo_esgotado" id="inputTempoEsgotado" value="0">
+            <!-- Tempo ativo por questão (estatística do professor; não entra na nota) e questão da saída pendente -->
+            <input type="hidden" name="tempos" id="inputTempos" value="">
+            <input type="hidden" name="infracao_questao" id="inputInfracaoQuestao" value="">
             
             <div class="row">
                 <!-- Coluna Esquerda: Painel de Progresso -->
@@ -316,6 +319,44 @@
         const questoes = document.querySelectorAll('.card-questao');
         const totalQuestao = questoes.length;
 
+        // --- TEMPO ATIVO POR QUESTÃO ---
+        // Conta só enquanto a questão está na tela com a aba visível e a janela em foco
+        // (tempo fora da aba não entra). Guardado no navegador a cada 5 s para sobreviver a um
+        // recarregamento; enviado junto com as respostas e conferido no servidor.
+        const CHAVE_TEMPOS = 'dw-tempos-{{ tentativa.pk }}-{{ tentativa.semente }}';
+        let tempos = {};
+        try { tempos = JSON.parse(localStorage.getItem(CHAVE_TEMPOS)) || {}; } catch (e) { tempos = {}; }
+        let questaoNaTela = null;   // id da questão visível (null na revisão final)
+        let marcoTempo = null;      // início do trecho que está sendo contado
+        let tempoEncerrado = false;
+        function fecharTrecho() {
+            if (questaoNaTela && marcoTempo !== null) {
+                tempos[questaoNaTela] = (tempos[questaoNaTela] || 0) + (Date.now() - marcoTempo) / 1000;
+            }
+            marcoTempo = null;
+        }
+        function abrirTrecho() {
+            if (questaoNaTela && !tempoEncerrado && marcoTempo === null && !document.hidden && document.hasFocus()) marcoTempo = Date.now();
+        }
+        function salvarTempos() { try { localStorage.setItem(CHAVE_TEMPOS, JSON.stringify(tempos)); } catch (e) {} }
+        function trocarQuestaoNaTela(id) { fecharTrecho(); questaoNaTela = id; abrirTrecho(); salvarTempos(); }
+        document.addEventListener('visibilitychange', () => { if (document.hidden) fecharTrecho(); else abrirTrecho(); });
+        window.addEventListener('blur', () => setTimeout(() => {
+            // clicar num conteúdo incorporado (iframe) tira o foco da janela, mas o aluno continua na prova
+            if (!(document.activeElement && document.activeElement.tagName === 'IFRAME')) fecharTrecho();
+        }, 0));
+        window.addEventListener('focus', abrirTrecho);
+        setInterval(() => { if (marcoTempo !== null) { fecharTrecho(); abrirTrecho(); } salvarTempos(); }, 5000);
+        function encerrarTempos() {
+            fecharTrecho();
+            tempoEncerrado = true;
+            const inteiros = {};
+            Object.keys(tempos).forEach(id => { inteiros[id] = Math.round(tempos[id]); });
+            document.getElementById('inputTempos').value = JSON.stringify(inteiros);
+            try { localStorage.removeItem(CHAVE_TEMPOS); } catch (e) {}
+        }
+        // --- FIM DO TEMPO POR QUESTÃO ---
+
         // --- TRAVAS DE SEGURANÇA E PENALIZAÇÃO (ANTI-COLA) ---
         // Atenção: são barreiras de navegador. Dificultam cópia rápida e inspeção casual, mas
         // um usuário avançado consegue contorná-las; a segurança real está no servidor
@@ -324,7 +365,7 @@
         //  - sair da página/aba ou a janela perder o foco por 1 s ou mais;
         //  - tentar imprimir (Ctrl/Cmd+P ou menu do navegador);
         //  - tentar abrir as ferramentas de desenvolvedor (atalhos ou painel detectado aberto).
-        const URL_INFRACAO = "{% url 'registrar_infracao_questionario' questionario.uuid %}";
+        const URL_INFRACAO = "{% if modo_visitante %}{% url 'questionario_link_infracao' token_link %}{% else %}{% url 'registrar_infracao_questionario' questionario.uuid %}{% endif %}";
         const CSRF = document.querySelector('[name=csrfmiddlewaretoken]').value;
         const NOMES_INFRACAO = {
             SAIU_DA_PAGINA: 'Você saiu da página da avaliação.',
@@ -357,6 +398,7 @@
             ultimoEnvio[tipo] = agora;
             const dados = new FormData();
             dados.append('tipo', tipo);
+            if (questaoNaTela) dados.append('questao', questaoNaTela);   // questão em que aconteceu
             fetch(URL_INFRACAO, { method: 'POST', body: dados, headers: { 'X-CSRFToken': CSRF }, credentials: 'same-origin', keepalive: true })
                 .then(r => r.ok ? r.json() : null)
                 .then(j => mostrarInfracao(tipo, j && j.total))
@@ -389,9 +431,11 @@
             // Envio automático com o aluno ainda fora da página: o servidor registra essa saída
             if (saiuEm !== null && Date.now() - saiuEm >= TEMPO_MIN_FORA) {
                 document.getElementById('inputInfracaoPendente').value = 'SAIU_DA_PAGINA';
+                document.getElementById('inputInfracaoQuestao').value = questaoNaTela || '';
             }
             saiuEm = null;
             envioIniciado = true;
+            encerrarTempos();
         }
         document.getElementById('form-questionario').addEventListener('submit', marcarEnvio);
 
@@ -501,6 +545,7 @@
             document.getElementById('painel-revisao').style.display = 'none';
 
             currentIndex = index;
+            trocarQuestaoNaTela(questoes[index] ? questoes[index].getAttribute('data-id') : null);
             questoes.forEach((q, i) => {
                 q.classList.toggle('ativa', i === index);
             });
@@ -534,6 +579,7 @@
         }
 
         function mostrarRevisao() {
+            trocarQuestaoNaTela(null);   // tempo na revisão final não é de nenhuma questão
             document.getElementById('container-questoes').style.display = 'none';
             const painelRevisao = document.getElementById('painel-revisao');
             painelRevisao.style.display = 'block';

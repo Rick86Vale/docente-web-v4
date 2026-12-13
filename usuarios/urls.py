@@ -9,8 +9,6 @@ from .views import (
     dashboard_aluno, 
     dashboard_professor, 
     CustomLoginView,
-    exportar_backup_professor,
-    importar_backup_professor,
 )
 
 urlpatterns = [
@@ -27,11 +25,10 @@ urlpatterns = [
     path('painel/', views.dashboard_aluno, name='dashboard'), # Rota aluno
     path('painel-professor/', views.dashboard_professor, name='dashboard_professor'), # Rota professor
 
-    # Backup do Professor
-    path('backup/exportar/', exportar_backup_professor, name='exportar_backup_professor'),
-    path('backup/importar/', importar_backup_professor, name='importar_backup_professor'),
-
     #Usuários
     path('', include('django.contrib.auth.urls')), 
     path('perfil/', views.perfil_usuario, name='perfil'),
+
+    # Administrador: cadastro de usuários (qualquer perfil)
+    path('usuarios/novo/', views.cadastrar_usuario_admin, name='cadastrar_usuario_admin'),
 ]

@@ -1,58 +1,75 @@
 {% extends 'base.html' %}
+{% load static %}
+{% block title %}Minhas turmas · Docente Web{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/turmas.css' %}">
+{% endblock %}
 
 {% block content %}
-<div style="max-width: 1000px; margin: 0 auto; padding: 20px;">
-    
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
-        <h1>🎓 Minhas Turmas</h1>
-        <a href="{% url 'criar_turma' %}" class="btn btn-primary">
-            + Nova Turma
-        </a>
-    </div>
-
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;">
-        {% for t in turmas %}
-        <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
-            
-            <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 15px;">
-                <div>
-                    <h3 style="margin: 0; color: #0f172a;">{{ t.nome }}</h3>
-                    <div style="font-size: 0.85em; color: #64748b;">{% if t.instituicao %}{{ t.instituicao.nome }} • {% endif %}{{ t.ano }}</div>
-                </div>
-                <div style="background: #f8f9fa; padding: 5px 10px; border: 1px dashed #cbd5e1; border-radius: 6px; font-weight: bold; color: #334155; font-family: monospace;">
-                    {{ t.codigo_convite }}
-                </div>
-            </div>
-
-            <div style="margin-bottom: 20px;">
-                <h4 style="margin: 0 0 8px 0; font-size: 0.8em; color: #94a3b8; text-transform: uppercase;">Disciplinas</h4>
-                <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-                    {% for disc in t.disciplinas.all %}
-                        <span style="background: #eef2f7; color: #1e293b; padding: 4px 10px; border-radius: 15px; font-size: 0.75em; font-weight: 500;">
-                            {{ disc.nome }}
-                        </span>
-                    {% empty %}
-                        <span style="font-size: 0.8em; color: #bdc3c7; font-style: italic;">Sem disciplinas vinculadas</span>
-                    {% endfor %}
-                </div>
-            </div>
-
-            <div style="border-top: 1px solid #e2e8f0; padding-top: 15px; display: flex; gap: 15px; justify-content: flex-end; align-items: center; flex-wrap: wrap;">
-                
-                <a href="{% url 'listar_avisos' t.uuid %}" style="text-decoration: none; color: #8e44ad; font-size: 0.85em; font-weight: 600; margin-right: auto; display: flex; align-items: center; gap: 5px;">
-                    <i class="fas fa-bullhorn"></i> Avisos
-                </a>
-
-                <a href="{% url 'editar_turma' t.uuid %}" style="text-decoration: none; color: #d97706; font-size: 0.85em; font-weight: 600;">Editar</a>
-                <a href="{% url 'detalhes_turma' t.uuid %}" style="text-decoration: none; color: #4338ca; font-size: 0.85em; font-weight: 600;">Detalhes</a>
-                <a href="{% url 'listar_alunos_turma' t.uuid %}" style="text-decoration: none; color: #16a34a; font-size: 0.85em; font-weight: 600;">Alunos</a>
-            </div>
+<div class="dt largo">
+    <header class="dt-topo">
+        <div>
+            <h1><span class="dt-icone" aria-hidden="true"><i class="fas fa-graduation-cap"></i></span> MINHAS TURMAS</h1>
+            <p class="dt-sub">{{ turmas|length }} turma{{ turmas|length|pluralize }} · passe o código ou o link para os alunos entrarem</p>
         </div>
+        <div class="dt-acoes">
+            <a href="{% url 'criar_turma' %}" class="btn btn-primary"><i class="fas fa-plus" aria-hidden="true"></i> Nova turma</a>
+        </div>
+    </header>
+
+    <div class="tl-grade">
+        {% for t in turmas %}
+        <article class="dt-cartao tl-cartao">
+            <div class="tl-cab">
+                <div>
+                    <h2><a href="{% url 'detalhes_turma' t.uuid %}">{{ t.nome }}</a></h2>
+                    <div class="tl-meta">{% if t.instituicao %}{{ t.instituicao.nome }} · {% endif %}{{ t.ano }}</div>
+                </div>
+            </div>
+
+            <div>
+                <p class="tl-rotulo">Código da turma</p>
+                <div class="tl-codigo">
+                    <span class="dt-valor codigo" id="codigo-{{ t.pk }}">{{ t.codigo_convite }}</span>
+                    <button type="button" class="btn btn-primary btn-sm" data-copiar="codigo-{{ t.pk }}" aria-label="Copiar o código da turma {{ t.nome }}">
+                        <i class="fas fa-copy" aria-hidden="true"></i> <span>Copiar</span>
+                    </button>
+                    <span hidden id="link-{{ t.pk }}">{{ request.scheme }}://{{ request.get_host }}{% url 'matricular_aluno' t.uuid %}</span>
+                    <button type="button" class="btn btn-secondary btn-sm" data-copiar="link-{{ t.pk }}" aria-label="Copiar o link de matrícula da turma {{ t.nome }}" title="Copiar o link de matrícula">
+                        <i class="fas fa-link" aria-hidden="true"></i> <span>Link</span>
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <p class="tl-rotulo">Disciplinas</p>
+                <ul class="tl-disc">
+                    {% for disc in t.disciplinas.all %}
+                        <li>{{ disc.nome }}</li>
+                    {% empty %}
+                        <li class="dt-vazio" style="background:none;border:0;padding:0;font-weight:400">Sem disciplinas vinculadas</li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <nav class="tl-acoes" aria-label="Ações da turma {{ t.nome }}">
+                <a href="{% url 'listar_avisos' t.uuid %}" class="btn btn-secondary btn-sm"><i class="fas fa-bullhorn" aria-hidden="true"></i> Avisos</a>
+                <a href="{% url 'listar_alunos_turma' t.uuid %}" class="btn btn-secondary btn-sm"><i class="fas fa-user-graduate" aria-hidden="true"></i> Alunos</a>
+                <a href="{% url 'editar_turma' t.uuid %}" class="btn btn-secondary btn-sm"><i class="fas fa-pen" aria-hidden="true"></i> Editar</a>
+                <a href="{% url 'detalhes_turma' t.uuid %}" class="btn btn-secondary btn-sm"><i class="fas fa-circle-info" aria-hidden="true"></i> Detalhes</a>
+            </nav>
+        </article>
         {% empty %}
-        <div style="grid-column: 1 / -1; padding: 40px; text-align: center; background: #f8f9fa; border-radius: 12px; border: 1px solid #e2e8f0;">
-            <p style="color: #64748b;">Nenhuma turma encontrada. Clique no botão acima para criar a primeira!</p>
+        <div class="dt-cartao tl-vazio">
+            <i class="fas fa-users" aria-hidden="true"></i>
+            <p>Você ainda não tem turmas. Clique em <strong>Nova turma</strong> para criar a primeira.</p>
         </div>
         {% endfor %}
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/copiar.js' %}" defer></script>
 {% endblock %}

@@ -30,7 +30,8 @@ TEMPOS_OPCOES = [10, 15, 20, 30, 45, 60, 90, 120]
 
 
 def eh_professor(user):
-    return user.is_authenticated and (user.is_staff or getattr(user, 'tipo_usuario', None) == 'PROFESSOR')
+    # Quiz ao vivo é do professor (a administração não acessa)
+    return user.is_authenticated and getattr(user, 'tipo_usuario', None) == 'PROFESSOR'
 
 
 def eh_aluno(user):

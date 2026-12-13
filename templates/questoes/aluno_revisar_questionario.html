@@ -38,13 +38,13 @@
     </style>
 </head>
 <body class="tema-bs">
-    {% include 'partials/navbar.html' %}
+    {% if modo_visitante %}{% include 'partials/cabecalho_visitante.html' %}{% else %}{% include 'partials/navbar.html' %}{% endif %}
     <div class="main-container">
         
         <!-- Cabeçalho de Resumo -->
         <div class="cabecalho-resumo d-flex justify-content-between align-items-center">
             <div>
-                <h2 class="text-primary mb-1 d-flex align-items-center">{% include 'partials/icone_assincrono.html' %}<span>{% if visualizacao_professor %}Prova de {{ tentativa.aluno.get_full_name|default:tentativa.aluno.username }}{% else %}Revisão{% endif %}: {{ questionario.titulo }}</span></h2>
+                <h2 class="text-primary mb-1 d-flex align-items-center">{% include 'partials/icone_assincrono.html' %}<span>{% if visualizacao_professor %}Prova de {{ tentativa.nome_respondente }}{% if tentativa.e_visitante %} (pelo link){% endif %}{% else %}Revisão{% endif %}: {{ questionario.titulo }}</span></h2>
                 <p class="text-muted mb-0">Disciplina: <strong>{{ questionario.disciplina.nome|default:"Várias disciplinas" }}</strong></p>
                 {% if tentativa.nota_base is not None %}
                     <p class="text-muted small mb-0 mt-1">Nota base {{ tentativa.nota_base|floatformat:2 }}{% if tentativa.desconto_infracoes %} − desconto por infrações {{ tentativa.desconto_infracoes|floatformat:2 }}{% endif %}</p>
@@ -62,7 +62,7 @@
                     {% if visualizacao_professor %}
                         <a href="{% url 'notas_questionario' questionario.uuid %}" class="btn btn-sm btn-secondary">Voltar para as notas</a>
                     {% else %}
-                        <a href="{% url 'listar_questionarios_aluno' %}" class="btn btn-sm btn-secondary">Voltar para Lista</a>
+                        {% if modo_visitante %}<a href="{% url 'questionario_link_resultado' token_link %}" class="btn btn-sm btn-secondary">Voltar ao resultado</a>{% else %}<a href="{% url 'listar_questionarios_aluno' %}" class="btn btn-sm btn-secondary">Voltar para Lista</a>{% endif %}
                     {% endif %}
                 </div>
             </div>
@@ -127,7 +127,7 @@
                                         <span>Nota nesta questão:</span>
                                         <span class="nota-q">{{ resp.nota_atribuida|floatformat:2 }} / {{ item.valor|floatformat:2 }}</span>
                                         {% if visualizacao_professor %}
-                                            <a href="{% url 'corrigir_dissertativa' questionario.uuid tentativa.aluno.uuid q.uuid %}" class="btn btn-sm btn-outline-success btn-corrigir ms-auto">✏️ Editar correção</a>
+                                            <a href="{% if tentativa.e_visitante %}{% url 'corrigir_dissertativa_visitante' questionario.uuid tentativa.uuid q.uuid %}{% else %}{% url 'corrigir_dissertativa' questionario.uuid tentativa.aluno.uuid q.uuid %}{% endif %}" class="btn btn-sm btn-outline-success btn-corrigir ms-auto">✏️ Editar correção</a>
                                         {% endif %}
                                     </div>
                                     {% if resp.comentario_professor %}
@@ -138,7 +138,7 @@
                                 <div class="correcao-box pendente d-flex flex-wrap align-items-center gap-2">
                                     <span>⏳ {% if visualizacao_professor %}Esta resposta ainda não foi corrigida. Até lá ela vale 0 na nota.{% else %}Aguardando a correção do professor.{% endif %}</span>
                                     {% if visualizacao_professor %}
-                                        <a href="{% url 'corrigir_dissertativa' questionario.uuid tentativa.aluno.uuid q.uuid %}" class="btn btn-sm btn-warning btn-corrigir ms-auto">✏️ Corrigir questão</a>
+                                        <a href="{% if tentativa.e_visitante %}{% url 'corrigir_dissertativa_visitante' questionario.uuid tentativa.uuid q.uuid %}{% else %}{% url 'corrigir_dissertativa' questionario.uuid tentativa.aluno.uuid q.uuid %}{% endif %}" class="btn btn-sm btn-warning btn-corrigir ms-auto">✏️ Corrigir questão</a>
                                     {% endif %}
                                 </div>
                             {% endif %}
@@ -191,5 +191,6 @@
         {% endfor %}
     </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% include 'partials/rodape.html' %}
 </body>
 </html>

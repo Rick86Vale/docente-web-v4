@@ -12,10 +12,10 @@
     <h1>Olá, {{ user.first_name|default:user.username }}!</h1>
     <p>Organize seus conteúdos por disciplina, libere-os para as turmas e avalie seus alunos com Questionários Assíncronos e provas impressas.</p>
     <div class="atalhos">
-      <a class="botao principal" href="{% url 'selecionar_disciplina_para_aula' %}"><i class="fas fa-plus"></i> Nova aula</a>
-      <a class="botao" href="{% url 'criar_questionario' %}"><i class="fas fa-list-check"></i> Novo questionário assíncrono</a>
-      <a class="botao" href="{% url 'criar_questao' %}"><i class="fas fa-circle-question"></i> Nova questão</a>
-      <a class="botao" href="{% url 'provas_em_construcao' %}"><i class="fas fa-print"></i> Nova prova</a>
+      <a class="btn btn-primary" href="{% url 'selecionar_disciplina_para_aula' %}"><i class="fas fa-plus"></i> Nova aula</a>
+      <a class="btn btn-secondary" href="{% url 'criar_questionario' %}"><i class="fas fa-list-check"></i> Novo questionário assíncrono</a>
+      <a class="btn btn-secondary" href="{% url 'criar_questao' %}"><i class="fas fa-circle-question"></i> Nova questão</a>
+      <a class="btn btn-secondary" href="{% url 'provas_em_construcao' %}"><i class="fas fa-print"></i> Nova prova</a>
     </div>
   </section>
 

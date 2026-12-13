@@ -1,0 +1,75 @@
+/* Telas de turma do professor: Minhas turmas, Nova/Editar turma e Detalhes da turma. */
+.dt, .dt * { box-sizing: border-box; }
+.dt { max-width: 980px; margin: 30px auto 40px; padding: 0 20px; }
+.dt-topo { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.dt-topo h1 { margin: 0; display: flex; align-items: center; gap: 12px; font-size: 1.75rem; font-weight: 800; color: var(--dw-tinta); }
+.dt-icone { width: 46px; height: 46px; border-radius: 13px; display: inline-grid; place-items: center; flex: 0 0 auto;
+    background: var(--dw-grad); color: #fff; font-size: 1.15rem; box-shadow: 0 6px 16px rgba(67, 56, 202, .28); }
+.dt-topo h1 { letter-spacing: .04em; }
+.dt-sub { margin: 8px 0 0; color: var(--dw-suave); font-size: 1.05rem; }
+.dt-sub strong { color: var(--dw-tinta); }
+.dt-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.dt-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 760px) { .dt-grade { grid-template-columns: 1fr; } }
+.dt-cartao { background: var(--dw-cartao); border: 1px solid var(--dw-linha); border-radius: var(--dw-raio); box-shadow: var(--dw-sombra); padding: 20px 22px; }
+.dt-cartao.largo { grid-column: 1 / -1; }
+.dt-cartao h2 { margin: 0 0 12px; font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--dw-suave);
+    display: flex; align-items: center; gap: 8px; }
+.dt-cartao p { margin: 0 0 10px; color: var(--dw-texto); }
+.dt-dados { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; }
+.dt-dados dt { font-weight: 700; color: var(--dw-suave); }
+.dt-dados dd { margin: 0; color: var(--dw-tinta); font-weight: 600; }
+.dt-disc { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.dt-disc li { background: var(--dw-indigo-claro); border: 1px solid var(--dw-indigo-borda); color: var(--dw-indigo-esc); border-radius: 999px; padding: 5px 12px; font-weight: 600; font-size: .88rem; }
+.dt-vazio { color: var(--dw-suave); font-style: italic; }
+
+/* Campo + botão Copiar */
+.dt-copiar { display: flex; gap: 8px; align-items: stretch; }
+.dt-valor { flex: 1; min-width: 0; display: flex; align-items: center; background: #f8fafc; border: 1px dashed var(--dw-indigo-borda); border-radius: 10px;
+    padding: 10px 14px; color: var(--dw-tinta); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9rem; overflow-wrap: anywhere; }
+.dt-valor.codigo { justify-content: center; font-size: 2rem; font-weight: 800; letter-spacing: .35em; padding-left: calc(14px + .35em); color: var(--dw-indigo-esc); }
+.dt-dica { font-size: .8rem; color: var(--dw-suave); margin: 8px 0 0; }
+@media (max-width: 520px) { .dt-copiar { flex-direction: column; } }
+
+/* ---------- Minhas turmas (lista) ---------- */
+.tl-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 16px; }
+.tl-cartao { display: flex; flex-direction: column; gap: 14px; }
+.tl-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.tl-cab h2 { margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--dw-tinta); text-transform: none; letter-spacing: 0; }
+.tl-cab h2 a { color: inherit; text-decoration: none; }
+.tl-cab h2 a:hover { color: var(--dw-indigo); }
+.tl-meta { font-size: .85rem; color: var(--dw-suave); margin-top: 3px; }
+.tl-rotulo { margin: 0 0 6px; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--dw-suave); }
+.tl-codigo { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.tl-codigo .dt-valor { flex: 1 1 110px; white-space: nowrap; }
+.tl-codigo .dt-valor.codigo { font-size: 1.35rem; letter-spacing: .3em; padding: 6px 10px 6px calc(10px + .3em); }
+.tl-disc { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.tl-disc li { background: var(--dw-indigo-claro); border: 1px solid var(--dw-indigo-borda); color: var(--dw-indigo-esc); border-radius: 999px; padding: 3px 10px; font-weight: 600; font-size: .78rem; }
+.tl-acoes { margin-top: auto; border-top: 1px solid var(--dw-linha); padding-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; }
+.tl-vazio { grid-column: 1 / -1; text-align: center; padding: 40px 20px; color: var(--dw-suave); }
+.tl-vazio i { font-size: 2rem; color: var(--dw-indigo-borda); display: block; margin-bottom: 10px; }
+
+/* ---------- Nova / editar turma (formulário) ---------- */
+.tf-grade { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.tf-grade.sozinho { grid-template-columns: minmax(0, 720px); justify-content: center; }
+@media (max-width: 860px) { .tf-grade { grid-template-columns: 1fr; } }
+.tf-campo { margin-bottom: 18px; }
+.tf-campo > label, .tf-legenda { display: block; margin-bottom: 6px; font-weight: 700; color: var(--dw-tinta); font-size: .92rem; }
+.tf-campo input[type=text], .tf-campo input[type=number], .tf-campo select {
+    box-sizing: border-box; width: 100%; padding: 11px 13px; border: 1px solid var(--dw-linha); border-radius: 10px; font: inherit; font-size: 1rem; background: #fff; color: var(--dw-tinta); }
+.tf-campo input:focus { outline: none; border-color: var(--dw-indigo); box-shadow: var(--dw-foco); }
+.tf-ajuda { display: block; margin-top: 6px; color: var(--dw-suave); font-size: .82rem; }
+.tf-erro { display: block; margin-top: 6px; color: var(--dw-vermelho); font-size: .85rem; font-weight: 600; }
+.tf-disc { background: #f8fafc; border: 1px solid var(--dw-linha); border-radius: 12px; padding: 14px; }
+.tf-disc > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; max-height: 260px; overflow-y: auto; }
+.tf-disc label { display: flex; align-items: center; gap: 9px; margin: 0; padding: 8px 10px; border-radius: 9px; background: #fff; border: 1px solid var(--dw-linha);
+    font-weight: 600; font-size: .9rem; color: var(--dw-texto); cursor: pointer; }
+.tf-disc label:has(input:checked) { border-color: var(--dw-indigo-borda); background: var(--dw-indigo-claro); color: var(--dw-indigo-esc); }
+.tf-disc input { width: 17px; height: 17px; accent-color: var(--dw-indigo); margin: 0; }
+.tf-disc-vazio { color: var(--dw-suave); font-style: italic; margin: 0; }
+.tf-botoes { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--dw-linha); }
+.tf-lateral .dt-cartao + .dt-cartao { margin-top: 16px; }
+.tf-lateral .dt-copiar { flex-direction: column; }
+.tf-lateral .dt-valor.codigo { font-size: 1.7rem; }
+.dt.largo { max-width: 1240px; }

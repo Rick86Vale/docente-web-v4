@@ -114,7 +114,7 @@
     {% endif %}
 
     <div class="acoes">
-        <a href="{% url 'listar_questionarios_aluno' %}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar aos Questionários Assíncronos</a>
+        {% if not modo_visitante %}<a href="{% url 'listar_questionarios_aluno' %}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar aos Questionários Assíncronos</a>{% endif %}
     </div>
 </section>
 {% endblock %}

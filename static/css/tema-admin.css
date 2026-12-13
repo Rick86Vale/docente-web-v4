@@ -1,0 +1,76 @@
+/* ==========================================================================
+   static/css/tema-admin.css — Tema do ADMINISTRADOR (preto, grafite e cinza)
+   Carregado por base.html SOMENTE quando o usuário logado é administrador,
+   junto com a classe "tema-admin" no <body>. Professor e aluno nunca recebem
+   este arquivo, então as cores deles não mudam.
+   Funciona trocando as variáveis --dw-* do tema; os componentes (botões,
+   cartões, tabelas) já usam essas variáveis.
+   ========================================================================== */
+
+body.tema-admin {
+    --dw-azul: #27272a;
+    --dw-indigo: #18181b;          /* ação principal: grafite quase preto */
+    --dw-indigo-500: #27272a;
+    --dw-indigo-esc: #09090b;
+    --dw-indigo-noite: #000000;
+    --dw-roxo: #3f3f46;
+    --dw-grad: linear-gradient(110deg, #09090b, #27272a 58%, #52525b);
+    --dw-indigo-claro: #f4f4f5;
+    --dw-indigo-borda: #d4d4d8;
+
+    --dw-tinta: #09090b;
+    --dw-texto: #27272a;
+    --dw-suave: #52525b;
+    --dw-apagado: #a1a1aa;
+    --dw-linha: #e4e4e7;
+    --dw-campo: #d4d4d8;
+    --dw-fundo: #f4f4f5;
+    --dw-cartao: #ffffff;
+
+    --dw-sombra: 0 1px 2px rgba(9, 9, 11, .06), 0 4px 14px rgba(9, 9, 11, .07);
+    --dw-sombra-alta: 0 12px 32px rgba(9, 9, 11, .16);
+    --dw-foco: 0 0 0 3px rgba(24, 24, 27, .28);
+
+    --primary: #18181b;
+    --light-bg: #f4f4f5;
+    --neutral: #e4e4e7;
+
+    background: var(--dw-fundo);
+    color: var(--dw-texto);
+}
+
+/* Botão principal: preto sólido, sombra neutra */
+body.tema-admin .btn-primary { box-shadow: 0 2px 8px rgba(9, 9, 11, .22); }
+body.tema-admin .btn-primary:hover, body.tema-admin a.btn-primary:hover { background: #3f3f46; border-color: #3f3f46; }
+body.tema-admin .btn-secondary:hover, body.tema-admin a.btn-secondary:hover { background: #f4f4f5; border-color: #a1a1aa; color: #09090b; }
+body.tema-admin .btn-outline-primary { border-color: #d4d4d8; color: #18181b; }
+body.tema-admin .btn-outline-primary:hover { background: #18181b; border-color: #18181b; color: #fff; }
+
+/* ---------------- Menu superior ---------------- */
+body.tema-admin .navbar { background: linear-gradient(110deg, #000000, #18181b 55%, #3f3f46); }
+body.tema-admin .navbar .logo-mark,
+body.tema-admin .navbar .avatar,
+body.tema-admin .navbar .entrar { color: #18181b; }
+body.tema-admin .navbar .usuario-topo .avatar { background: #f4f4f5; }
+body.tema-admin .navbar .dropdown-menu a:hover,
+body.tema-admin .navbar .dropdown-menu a:focus-visible { background: #f4f4f5; color: #09090b; }
+body.tema-admin .navbar .dropdown-menu a:hover > i,
+body.tema-admin .navbar .dropdown-menu a:focus-visible > i,
+body.tema-admin .navbar .dropdown-menu a.atual > i { color: #18181b; }
+body.tema-admin .navbar .dropdown-menu a.atual { color: #09090b; background: #f4f4f5; }
+body.tema-admin .navbar a:focus-visible, body.tema-admin .navbar button:focus-visible { outline-color: #a1a1aa; }
+@media (max-width: 1279px) {
+    body.tema-admin .navbar .nav-links { background: linear-gradient(160deg, #000000, #18181b 60%, #27272a); }
+    body.tema-admin .navbar .dropdown-menu a:hover,
+    body.tema-admin .navbar .dropdown-menu a:focus-visible { background: rgba(255, 255, 255, .1); color: #fff; }
+    body.tema-admin .navbar .dropdown-menu a:hover > i { color: #fff; }
+}
+
+/* Alertas informativos e seleção de texto */
+body.tema-admin .alert-info { background: #f4f4f5; border-color: #d4d4d8; color: #18181b; }
+body.tema-admin ::selection { background: #27272a; color: #fff; }
+
+/* Contador de liberações vencendo (menu do administrador) */
+body.tema-admin .navbar .nav-contador { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 4px;
+    border-radius: 999px; background: #a1a1aa; color: #000; font-size: .72rem; font-weight: 800; line-height: 1; }
+body.tema-admin .navbar .nav-contador.urgente { background: #fff; color: #000; box-shadow: 0 0 0 2px rgba(255, 255, 255, .35); }

@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Cadastrar usuário · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/admin.css' %}">{% endblock %}
+
+{% block content %}
+<div class="ad medio">
+    <header class="ad-topo">
+        <div>
+            <h1><span class="ad-icone" aria-hidden="true"><i class="fas fa-user-plus"></i></span> CADASTRAR USUÁRIO</h1>
+            <p class="ad-sub">Crie contas de administrador, professor ou aluno. A pessoa entra com o login e a senha definidos aqui.</p>
+        </div>
+        <a href="{% url 'dashboard_indicadores' %}" class="btn btn-secondary"><i class="fas fa-arrow-left" aria-hidden="true"></i> Indicadores</a>
+    </header>
+
+    <div class="ad-form-grade">
+        <section class="ad-cartao">
+            {% if form.errors %}
+            <div class="ad-alerta" role="alert"><i class="fas fa-circle-exclamation" aria-hidden="true" style="margin-top: 3px;"></i>
+                <div>{% if form.non_field_errors %}{% for e in form.non_field_errors %}{{ e }}{% if not forloop.last %}<br>{% endif %}{% endfor %}{% else %}Confira os campos marcados abaixo.{% endif %}</div></div>
+            {% endif %}
+
+            <form method="post" novalidate>
+                {% csrf_token %}
+                <h3><i class="fas fa-id-badge" aria-hidden="true"></i> Perfil</h3>
+                <div class="ad-perfis" role="radiogroup" aria-label="Perfil do usuário">
+                    {% for valor, rotulo in form.fields.tipo_usuario.choices %}
+                    <label class="ad-perfil">
+                        <input type="radio" name="tipo_usuario" value="{{ valor }}" {% if form.tipo_usuario.value == valor %}checked{% endif %}>
+                        <i class="fas {% if valor == 'ADMIN' %}fa-user-shield{% elif valor == 'PROFESSOR' %}fa-chalkboard-user{% else %}fa-user-graduate{% endif %}" aria-hidden="true"></i>
+                        <strong>{{ rotulo }}</strong>
+                        <span>{% if valor == 'ADMIN' %}Gestão, indicadores e cadastros.{% elif valor == 'PROFESSOR' %}Disciplinas, turmas, aulas e avaliações.{% else %}Estuda e responde atividades das turmas.{% endif %}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+
+                <h3><i class="fas fa-address-card" aria-hidden="true"></i> Dados básicos</h3>
+                <div class="ad-campos">
+                    {% for campo in form %}{% if campo.name in 'first_name last_name email username' %}
+                    <div class="ad-campo {% if campo.name == 'email' or campo.name == 'username' %}largo{% endif %}{% if campo.errors %} com-erro{% endif %}">
+                        <label for="{{ campo.id_for_label }}">{{ campo.label }}<span data-obrigatorio="{{ campo.name }}"></span></label>
+                        <input type="{% if campo.name == 'email' %}email{% else %}text{% endif %}" name="{{ campo.html_name }}" id="{{ campo.id_for_label }}"
+                               value="{{ campo.value|default_if_none:'' }}" autocomplete="off" {% if campo.errors %}aria-invalid="true"{% endif %}>
+                        {% if campo.name == 'username' %}<div class="ajuda">{{ campo.help_text }}</div>{% endif %}
+                        {% if campo.errors %}<ul class="ad-erro">{% for e in campo.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+                    {% endif %}{% endfor %}
+                </div>
+
+                <h3 style="margin-top: 20px;"><i class="fas fa-key" aria-hidden="true"></i> Senha de acesso</h3>
+                <div class="ad-campos">
+                    {% for campo in form %}{% if campo.name == 'password1' or campo.name == 'password2' %}
+                    <div class="ad-campo{% if campo.errors %} com-erro{% endif %}">
+                        <label for="{{ campo.id_for_label }}">{% if campo.name == 'password1' %}Senha{% else %}Confirmação da senha{% endif %}</label>
+                        <input type="password" name="{{ campo.html_name }}" id="{{ campo.id_for_label }}" autocomplete="new-password" {% if campo.errors %}aria-invalid="true"{% endif %}>
+                        {% if campo.errors %}<ul class="ad-erro">{% for e in campo.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+                    {% endif %}{% endfor %}
+                </div>
+                <p class="ad-nota">A senha precisa ter pelo menos 8 caracteres, não pode ser parecida com o nome/login, nem muito comum, nem só números.</p>
+
+                <div class="ad-dica" id="bloco-professor" style="margin-top: 18px;">
+                    <h3><i class="fas fa-key" aria-hidden="true"></i> Liberação de acesso</h3>
+                    <div class="ad-campo">
+                        <label for="id_liberacao">{{ form.liberacao.label }}</label>
+                        <select name="liberacao" id="id_liberacao" class="lb-select-largo">
+                            {% for valor, rotulo in form.fields.liberacao.choices %}<option value="{{ valor }}"{% if form.liberacao.value|default_if_none:'' == valor %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+                        </select>
+                        <div class="ajuda">No teste, os 15 dias só começam quando o professor entrar pela primeira vez. Dá para mudar depois em <em>Liberações</em>.</div>
+                    </div>
+                </div>
+
+                <div class="ad-dica" id="bloco-admin" style="margin-top: 16px;">
+                    <label class="ad-check">
+                        <input type="checkbox" name="acesso_painel_django" {% if form.acesso_painel_django.value %}checked{% endif %}>
+                        <div><strong>{{ form.acesso_painel_django.label }}</strong><span>{{ form.acesso_painel_django.help_text }}</span></div>
+                    </label>
+                </div>
+
+                <div class="ad-rodape-form">
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-check" aria-hidden="true"></i> Cadastrar</button>
+                    <button type="submit" name="continuar" value="1" class="btn btn-secondary">Cadastrar e criar outro</button>
+                    <a href="{% url 'dashboard_indicadores' %}" class="btn btn-secondary" style="margin-left: auto;">Cancelar</a>
+                </div>
+            </form>
+        </section>
+
+        <aside style="display: grid; gap: 16px;">
+            <section class="ad-cartao">
+                <h3><i class="fas fa-circle-info" aria-hidden="true"></i> Como funciona</h3>
+                <ul class="ad-lista">
+                    <li><span><strong>Professor</strong> e <strong>administrador</strong> precisam de login e e-mail.</span></li>
+                    <li><span><strong>Aluno</strong>: deixe o login vazio e o sistema gera a matrícula (ex.: NJT2026162). Ele entra nas turmas pelo código da turma.</span></li>
+                    <li><span>Informe a senha à pessoa por um canal seguro; ela pode trocá-la em <em>Meu perfil</em>.</span></li>
+                </ul>
+            </section>
+            <section class="ad-cartao">
+                <h3><i class="fas fa-clock-rotate-left" aria-hidden="true"></i> Cadastrados recentemente</h3>
+                <ul class="ad-lista">
+                    {% for u in recentes %}
+                    <li><span><strong>{{ u.get_full_name|default:u.username }}</strong><br><span class="ad-nota" style="margin: 0;">{{ u.username }} · {{ u.date_joined|date:"d/m/Y" }}</span></span>
+                        <span class="ad-selo {% if u.tipo_usuario == 'ADMIN' %}escuro{% endif %}">{{ u.get_tipo_usuario_display }}</span></li>
+                    {% endfor %}
+                </ul>
+            </section>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Mostra a opção do Painel Django só para administrador e marca os campos obrigatórios conforme o perfil
+(function () {
+    const radios = document.querySelectorAll('input[name=tipo_usuario]');
+    const blocoAdmin = document.getElementById('bloco-admin');
+    function atualizar() {
+        const perfil = (document.querySelector('input[name=tipo_usuario]:checked') || {}).value;
+        blocoAdmin.classList.toggle('visivel', perfil === 'ADMIN');
+        document.getElementById('bloco-professor').classList.toggle('visivel', perfil === 'PROFESSOR');
+        const obrig = perfil === 'ALUNO' ? ['first_name', 'last_name'] : ['first_name', 'last_name', 'email', 'username'];
+        document.querySelectorAll('[data-obrigatorio]').forEach(s => { s.textContent = obrig.includes(s.dataset.obrigatorio) ? ' *' : ' (opcional)'; });
+    }
+    radios.forEach(r => r.addEventListener('change', atualizar));
+    atualizar();
+})();
+</script>
+{% endblock %}

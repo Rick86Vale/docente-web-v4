@@ -180,44 +180,13 @@
     }
 
     /* Botão principal */
-    .btn-login {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 100%;
-        min-height: 50px;
-        margin-top: 28px;
-        padding: 13px 18px;
-        border: none;
-        border-radius: 10px;
-        background: linear-gradient(135deg, #2563eb, #4338ca);
-        color: #ffffff;
-        font-family: inherit;
-        font-size: 1rem;
-        font-weight: 650;
-        cursor: pointer;
-        box-shadow: 0 6px 14px rgba(37, 99, 235, 0.18);
-        transition:
-            transform 0.2s ease,
-            box-shadow 0.2s ease,
-            filter 0.2s ease;
-    }
 
-    .btn-login:hover {
-        filter: brightness(1.08);
-        transform: translateY(-1px);
-        box-shadow: 0 9px 20px rgba(37, 99, 235, 0.25);
-    }
 
-    .btn-login:active {
-        transform: translateY(0);
-    }
 
-    .btn-login:focus-visible,
-    .register-links a:focus-visible {
-        outline: 3px solid #93c5fd;
-        outline-offset: 3px;
-    }
+
+
+
+
 
     /* Cadastro */
     .register-links {
@@ -239,27 +208,9 @@
         gap: 12px;
     }
 
-    .register-links a {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 105px;
-        padding: 10px 16px;
-        border: 1px solid #dbeafe;
-        border-radius: 9px;
-        background: #eff6ff;
-        color: #1d4ed8;
-        font-size: 0.9rem;
-        font-weight: 600;
-        text-decoration: none;
-        transition: all 0.2s ease;
-    }
 
-    .register-links a:hover {
-        border-color: #93c5fd;
-        background: #dbeafe;
-        transform: translateY(-1px);
-    }
+
+
 
     /* Animação discreta */
     @keyframes login-appear {
@@ -293,10 +244,7 @@
             flex-direction: column;
         }
 
-        .register-links a {
-            width: 100%;
-            box-sizing: border-box;
-        }
+
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -304,12 +252,12 @@
             animation: none;
         }
 
-        .btn-login,
-        .register-links a,
         .form-group input {
             transition: none;
         }
     }
+    .btn-login { margin-top: 20px; grid-column: 1 / -1; }
+    @media (max-width: 480px) { .register-options .btn { width: 100%; } }
 </style>
 {% endblock %}
 
@@ -343,7 +291,7 @@
                 </div>
             {% endfor %}
 
-            <button type="submit" class="btn-login">
+            <button type="submit" class="btn btn-primary btn-lg btn-bloco btn-login">
                 Entrar na plataforma
             </button>
         </form>
@@ -352,8 +300,8 @@
             <p>Ainda não tem uma conta?</p>
 
             <div class="register-options">
-                <a href="{% url 'registro' %}">Sou aluno</a>
-                <a href="{% url 'registro_professor' %}">Sou professor</a>
+                <a href="{% url 'registro' %}" class="btn btn-secondary">Sou aluno</a>
+                <a href="{% url 'registro_professor' %}" class="btn btn-secondary">Sou professor</a>
             </div>
         </div>
 

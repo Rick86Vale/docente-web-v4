@@ -27,9 +27,10 @@ def index(request):
     """Página inicial: cada perfil tem a sua (Admin mantém o painel original)."""
     from ..home import contexto_home_aluno, contexto_home_professor
 
+    from usuarios.papeis import eh_administrador
     user = request.user
-    if user.is_staff:
-        return render(request, 'home.html', {'tipo_view': 'ADMIN'})
+    if eh_administrador(user):
+        return redirect('dashboard_indicadores')   # o administrador começa pela Gestão de Indicadores
     if user.tipo_usuario == 'PROFESSOR':
         return render(request, 'home/professor.html', contexto_home_professor(user))
     return render(request, 'home/aluno.html', contexto_home_aluno(user))

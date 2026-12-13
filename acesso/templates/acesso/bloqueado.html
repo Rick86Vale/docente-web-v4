@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Acesso bloqueado · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/bloqueio.css' %}">{% endblock %}
+
+{% block content %}
+<div class="bq">
+    <section class="bq-cartao" role="alert" aria-labelledby="bq-titulo">
+        <header class="bq-cabecalho">
+            <span class="bq-icone" aria-hidden="true"><i class="fas fa-lock"></i></span>
+            <div>
+                <span class="bq-rotulo">{% if situacao == 'expirado' %}Prazo encerrado{% elif situacao == 'bloqueado' %}Acesso suspenso{% else %}Aguardando liberação{% endif %}</span>
+                <h1 id="bq-titulo">{% if situacao == 'expirado' %}Seu acesso expirou{% elif situacao == 'bloqueado' %}Seu acesso está bloqueado{% else %}Seu acesso ainda não foi liberado{% endif %}</h1>
+            </div>
+        </header>
+
+        <div class="bq-corpo">
+            {% if situacao == 'expirado' %}
+                <p>O período <strong>{{ lib.nome_modalidade|lower }}</strong> terminou em <strong>{{ lib.expira_em|date:"d/m/Y" }} às 23:59</strong>.
+                   Para voltar a usar o Docente Web, peça a renovação à administração.</p>
+            {% elif situacao == 'bloqueado' %}
+                <p>A administração suspendeu o seu acesso ao Docente Web. Entre em contato para saber como reativá-lo.</p>
+            {% else %}
+                <p>Seu cadastro de professor foi recebido. Assim que a administração liberar o acesso (teste, mensal ou trimestral), você já poderá usar todas as ferramentas.</p>
+            {% endif %}
+
+            <div class="bq-contato">
+                <i class="fas fa-headset" aria-hidden="true"></i>
+                <div><strong>Fale com a administração do Docente Web</strong>
+                    <span>Informe o seu login: <code>{{ request.user.username }}</code></span></div>
+            </div>
+
+            {% if tem_alunos %}
+            <p class="bq-alunos"><i class="fas fa-user-graduate" aria-hidden="true"></i><span>
+            {% if alunos_bloqueados %}
+                Como o acesso está parado há mais de {{ carencia }} dias, <strong>seus alunos também estão sem acesso às suas aulas</strong>.
+            {% elif alunos_bloqueados_em %}
+                Seus alunos continuam com acesso às aulas até <strong>{{ alunos_bloqueados_em|date:"d/m/Y" }}</strong>. Depois disso (mais de {{ carencia }} dias sem liberação), o conteúdo fica suspenso para eles.
+            {% else %}
+                Seus alunos continuam com acesso às aulas normalmente.
+            {% endif %}</span></p>
+            {% endif %}
+        </div>
+
+        <footer class="bq-rodape">
+            <a href="{% url 'perfil' %}" class="btn btn-secondary">Meu perfil</a>
+            <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="btn bq-btn-sair"><i class="fas fa-right-from-bracket" aria-hidden="true"></i> Sair</button></form>
+        </footer>
+    </section>
+</div>
+{% endblock %}

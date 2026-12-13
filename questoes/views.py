@@ -37,7 +37,8 @@ from django.db.models import Count, Q
 from urllib.parse import urlencode #Para voltar ao último filtro
 
 def eh_professor(user):
-    return user.is_authenticated and (user.is_staff or getattr(user, 'tipo_usuario', None) == 'PROFESSOR')
+    # Banco de questões, questionários e correções são do professor (a administração não acessa)
+    return user.is_authenticated and getattr(user, 'tipo_usuario', None) == 'PROFESSOR'
 
 
 # ==========================================
@@ -713,6 +714,9 @@ def detalhe_questionario(request, pk):
         questionario.data_fim = data_fim
         questionario.duracao_minutos = duracao
         questionario.liberar_revisao = request.POST.get('liberar_revisao') == 'on'
+        questionario.acesso_link = request.POST.get('acesso_link') == 'on'
+        if questionario.acesso_link and not questionario.token_link:
+            questionario.gerar_token_link()
         questionario.save()
 
         # Só turmas que a página ofereceu (as do professor ligadas às disciplinas)
@@ -834,6 +838,7 @@ def notas_questionario(request, pk):
     dados_turmas, resumo = _dados_notas(questionario, ordem)
     return render(request, 'questoes/notas_questionario.html', {
         'questionario': questionario,
+        'visitantes': _dados_visitantes(questionario, ordem),
         'dados_turmas': dados_turmas,
         'resumo': resumo,
         'ordem': ordem,
@@ -866,10 +871,40 @@ def exportar_notas_csv(request, pk):
             w.writerow([grupo['turma'].nome, item['nome'], item['aluno'].user.username, item['status'],
                         entregue, item['tentativas_iniciadas'], item['infracoes'],
                         dec(t.nota_base) if fin else '', dec(t.desconto_infracoes) if fin else '', nota, nota_max])
+    for item in _dados_visitantes(questionario, ordem):
+        t = item['tentativa']
+        fin = t.finalizado
+        entregue = timezone.localtime(t.data_resposta).strftime('%d/%m/%Y %H:%M') if fin else ''
+        nome = item['nome'] + (f" ({item['identificacao']})" if item['identificacao'] else '')
+        w.writerow(['Pelo link (sem cadastro)', nome, '', item['status'], entregue, item['tentativas_iniciadas'],
+                    item['infracoes'], dec(t.nota_base) if fin else '', dec(t.desconto_infracoes) if fin else '',
+                    dec(item['nota']), nota_max])
     w.writerow([])
     w.writerow(['Responderam', resumo['responderam']])
     w.writerow(['Não responderam', resumo['nao_responderam']])
     w.writerow(['Total de alunos', resumo['total']])
+    return response
+
+
+# 2.7b Estatísticas do questionário (painel do professor) e exportação em PDF
+@login_required
+@user_passes_test(eh_professor)
+def estatisticas_questionario(request, pk):
+    from .estatisticas import calcular
+    questionario = get_object_or_404(Questionario, pk=pk, criador=request.user)
+    return render(request, 'questoes/estatisticas_questionario.html', calcular(questionario))
+
+
+@login_required
+@user_passes_test(eh_professor)
+def exportar_estatisticas_pdf(request, pk):
+    from .estatisticas import calcular
+    from .estatisticas_pdf import gerar_pdf
+    questionario = get_object_or_404(Questionario, pk=pk, criador=request.user)
+    conteudo = gerar_pdf(calcular(questionario))
+    response = HttpResponse(conteudo, content_type='application/pdf')
+    nome = slugify(questionario.titulo)[:60] or 'questionario'
+    response['Content-Disposition'] = f'attachment; filename="estatisticas-{nome}.pdf"'
     return response
 
 
@@ -886,7 +921,7 @@ def _ordem_notas(valor):
 def _dados_notas(questionario, ordem):
     """Alunos por turma com status e nota. Se o questionário foi liberado só para alguns alunos
     (público-alvo específico), lista apenas esses. Retorna (dados_turmas, resumo)."""
-    tentativas_por_aluno = {t.aluno_id: t for t in TentativaQuestionario.objects.filter(questionario=questionario)
+    tentativas_por_aluno = {t.aluno_id: t for t in TentativaQuestionario.objects.filter(questionario=questionario, aluno__isnull=False)
                             .annotate(qtd_infracoes=Count('infracoes', distinct=True),
                                       dissertativas_pendentes=Count('respostas', distinct=True, filter=Q(
                                           respostas__questao__tipo='DISSERTATIVA', respostas__corrigida=False)))}
@@ -937,6 +972,30 @@ def _dados_notas(questionario, ordem):
         'publico_restrito': publico_restrito,
     }
     return dados_turmas, resumo
+
+
+def _dados_visitantes(questionario, ordem):
+    """Tentativas de quem respondeu pelo link (sem cadastro), no mesmo formato da lista de alunos."""
+    tentativas = (TentativaQuestionario.objects.filter(questionario=questionario, aluno__isnull=True)
+                  .annotate(qtd_infracoes=Count('infracoes', distinct=True),
+                            dissertativas_pendentes=Count('respostas', distinct=True, filter=Q(
+                                respostas__questao__tipo='DISSERTATIVA', respostas__corrigida=False))))
+    itens = []
+    for t in tentativas:
+        if t.finalizado:
+            status = "Respondido"
+        elif t.tentativas_iniciadas > 2:
+            status = "Bloqueado"
+        else:
+            status = "Em andamento"
+        itens.append({
+            'tentativa': t, 'nome': t.nome_respondente, 'identificacao': t.identificacao_visitante,
+            'status': status, 'tentativas_iniciadas': t.tentativas_iniciadas,
+            'nota': t.nota_obtida if t.finalizado else None, 'infracoes': t.qtd_infracoes,
+            'a_corrigir': t.dissertativas_pendentes if t.finalizado else 0,
+        })
+    _ordenar_itens(itens, ordem)
+    return itens
 
 
 def _ordenar_itens(itens, ordem):
@@ -1029,6 +1088,8 @@ def liberar_tentativa_aluno(request, questionario_pk, aluno_user_id):
         tentativa.inicio_tentativa = None   # e o cronômetro recomeça quando o aluno abrir
         tentativa.nota_base = None
         tentativa.desconto_infracoes = 0
+        tentativa.finalizado_em = None
+        tentativa.tempo_ativo_segundos = None
         tentativa.save()
         tentativa.infracoes.all().delete()  # infrações da tentativa anterior não pesam na nova
         messages.success(request, f"Tentativa liberada com sucesso para o aluno!")
@@ -1072,6 +1133,18 @@ def visualizar_resposta_aluno(request, questionario_pk, aluno_user_id):
     return render(request, 'questoes/aluno_revisar_questionario.html', contexto)
 
 
+@login_required
+@user_passes_test(eh_professor)
+def visualizar_resposta_visitante(request, questionario_pk, tentativa_uuid):
+    """Prova de quem respondeu pelo link (sem cadastro), na mesma tela das provas dos alunos."""
+    questionario = get_object_or_404(Questionario, pk=questionario_pk, criador=request.user)
+    tentativa = get_object_or_404(TentativaQuestionario, questionario=questionario, uuid=tentativa_uuid,
+                                  aluno__isnull=True, finalizado=True)
+    contexto = _contexto_revisao(questionario, tentativa)
+    contexto['visualizacao_professor'] = True
+    return render(request, 'questoes/aluno_revisar_questionario.html', contexto)
+
+
 def _contexto_revisao(questionario, tentativa):
     """Questões com a resposta do aluno, o gabarito, o valor e a correção (dissertativas)."""
     respostas = {r.questao_id: r for r in tentativa.respostas.all()}
@@ -1102,6 +1175,28 @@ def corrigir_dissertativa(request, questionario_pk, aluno_user_id, questao_pk):
     # Só o professor que criou o questionário corrige
     questionario = get_object_or_404(Questionario, pk=questionario_pk, criador=request.user)
     tentativa = get_object_or_404(TentativaQuestionario, questionario=questionario, aluno_id=aluno_user_id, finalizado=True)
+    return _tela_correcao(request, questionario, tentativa, questao_pk)
+
+
+@login_required
+@user_passes_test(eh_professor)
+def corrigir_dissertativa_visitante(request, questionario_pk, tentativa_uuid, questao_pk):
+    questionario = get_object_or_404(Questionario, pk=questionario_pk, criador=request.user)
+    tentativa = get_object_or_404(TentativaQuestionario, questionario=questionario, uuid=tentativa_uuid,
+                                  aluno__isnull=True, finalizado=True)
+    return _tela_correcao(request, questionario, tentativa, questao_pk)
+
+
+def _urls_tentativa(questionario, tentativa):
+    """(url da prova, função questao_uuid -> url de correção), para aluno ou respondente pelo link."""
+    if tentativa.aluno_id is None:
+        return (reverse('visualizar_resposta_visitante', args=[questionario.uuid, tentativa.uuid]),
+                lambda q: reverse('corrigir_dissertativa_visitante', args=[questionario.uuid, tentativa.uuid, q]))
+    return (reverse('visualizar_resposta_aluno', args=[questionario.uuid, tentativa.aluno.uuid]),
+            lambda q: reverse('corrigir_dissertativa', args=[questionario.uuid, tentativa.aluno.uuid, q]))
+
+
+def _tela_correcao(request, questionario, tentativa, questao_pk):
     item = get_object_or_404(QuestaoQuestionario.objects.select_related('questao'),
                              questionario=questionario, questao_id=questao_pk, questao__tipo='DISSERTATIVA')
     questao, valor = item.questao, Decimal(item.nota)
@@ -1110,7 +1205,7 @@ def corrigir_dissertativa(request, questionario_pk, aluno_user_id, questao_pk):
     # Ordem das dissertativas (a mesma de "Ver prova") para navegar entre elas
     dissertativas = [q.pk for q in questionario.questoes.all() if q.tipo == 'DISSERTATIVA']
     corrigidas = set(tentativa.respostas.filter(questao_id__in=dissertativas, corrigida=True).values_list('questao_id', flat=True))
-    url_prova = reverse('visualizar_resposta_aluno', args=[questionario.pk, tentativa.aluno.uuid])
+    url_prova, url_corrigir = _urls_tentativa(questionario, tentativa)
 
     if request.method == 'POST':
         form = CorrecaoDissertativaForm(request.POST, valor_maximo=valor)
@@ -1128,8 +1223,7 @@ def corrigir_dissertativa(request, questionario_pk, aluno_user_id, questao_pk):
                 corrigidas.add(questao.pk)
                 proxima = next((qid for qid in dissertativas if qid not in corrigidas), None)
                 if proxima:
-                    return redirect('corrigir_dissertativa', questionario_pk=questionario.uuid,
-                                    aluno_user_id=tentativa.aluno.uuid, questao_pk=Questao.objects.get(pk=proxima).uuid)
+                    return redirect(url_corrigir(Questao.objects.get(pk=proxima).uuid))
                 messages.info(request, "Todas as dissertativas desta prova estão corrigidas.")
             return redirect(f"{url_prova}#questao-{questao.uuid}")
     else:
@@ -1140,6 +1234,7 @@ def corrigir_dissertativa(request, questionario_pk, aluno_user_id, questao_pk):
         'questionario': questionario,
         'tentativa': tentativa,
         'aluno': tentativa.aluno,
+        'nome_respondente': tentativa.nome_respondente,
         'questao': questao,
         'valor': valor,
         'resposta': resposta,
@@ -1149,6 +1244,18 @@ def corrigir_dissertativa(request, questionario_pk, aluno_user_id, questao_pk):
         'total_dissertativas': len(dissertativas),
         'corrigidas': len(corrigidas),
     })
+
+# 2.11c Gerar um novo link público (o anterior deixa de funcionar)
+@login_required
+@user_passes_test(eh_professor)
+@require_POST
+def gerar_novo_link_questionario(request, pk):
+    questionario = get_object_or_404(Questionario, pk=pk, criador=request.user)
+    questionario.gerar_token_link()
+    questionario.save(update_fields=['token_link'])
+    messages.success(request, "Novo link gerado. O link anterior deixou de funcionar; quem já respondeu continua nas notas.")
+    return redirect(reverse('detalhe_questionario', args=[questionario.pk]) + '#acesso-link')
+
 
 # 2.12 Configurar público-alvo / exceções do questionário
 @login_required
@@ -1207,63 +1314,81 @@ def responder_questionario(request, pk):
         messages.warning(request, "Você já finalizou este questionário.")
         return redirect('listar_questionarios_aluno')
 
-    agora = timezone.now()
     aberta = TentativaQuestionario.objects.filter(questionario=questionario, aluno=request.user, finalizado=False).first()
+
+    def obter_tentativa(agora):
+        tentativa, _ = TentativaQuestionario.objects.get_or_create(
+            questionario=questionario, aluno=request.user, finalizado=False,
+            defaults={'tentativas_iniciadas': 0, 'inicio_tentativa': agora, 'semente': _nova_semente()},
+        )
+        return tentativa
+
+    return _fluxo_prova(request, questionario, aberta, obter_tentativa,
+                        url_resultado=reverse('resultado_questionario', args=[questionario.pk]),
+                        url_saida=reverse('listar_questionarios_aluno'))
+
+
+def _fluxo_prova(request, questionario, aberta, obter_tentativa, url_resultado, url_saida, extra=None):
+    """Regras da prova, iguais para o aluno logado e para o respondente pelo link:
+    bloqueio antes/depois do período, cronômetro (início + duração ou fechamento), tolerância
+    no envio, correção no servidor, limite de 2 acessos e ordem aleatória fixa por tentativa.
+    aberta: tentativa em andamento (ou None); obter_tentativa(agora): a que será aberta no GET."""
+    extra = extra or {}
+    agora = timezone.now()
 
     # Telas de bloqueio: antes de abrir e depois de fechar (sem tentativa em andamento)
     situacao = questionario.situacao(agora)
     if situacao == 'antes':
-        return _tela_bloqueio(request, questionario, 'antes')
+        return _tela_bloqueio(request, questionario, 'antes', extra=extra)
     if situacao == 'encerrado' and not aberta:
-        return _tela_bloqueio(request, questionario, 'depois')
+        return _tela_bloqueio(request, questionario, 'depois', extra=extra)
 
     questoes_list = list(questionario.questoes.prefetch_related('alternativas'))
 
-    if aberta and aberta.inicio_tentativa is None:   # tentativas anteriores a este recurso
+    if aberta and aberta.inicio_tentativa is None:   # tentativas anteriores a este recurso / pelo link ainda não abertas
         aberta.inicio_tentativa = agora
         aberta.save(update_fields=['inicio_tentativa'])
     if aberta and aberta.semente is None:
         aberta.semente = _nova_semente()
         aberta.save(update_fields=['semente'])
 
-    # Tempo esgotado com a prova ainda aberta (ex.: o aluno fechou a página): encerra sem respostas
+    # Tempo esgotado com a prova ainda aberta (ex.: fechou a página): encerra sem respostas
     if aberta and request.method == 'GET' and aberta.prazo_final and agora > aberta.prazo_final:
         _corrigir_e_finalizar(aberta, questionario, questoes_list, None)
-        return _tela_bloqueio(request, questionario, 'depois', tentativa=aberta)
+        return _tela_bloqueio(request, questionario, 'depois', tentativa=aberta, extra=extra)
 
     if request.method == 'POST':
         if not aberta:
-            return redirect('responder_questionario', pk=questionario.pk)
+            return redirect(request.path)
         prazo = aberta.prazo_final
         if prazo and agora > prazo + TOLERANCIA_ENVIO:
             _corrigir_e_finalizar(aberta, questionario, questoes_list, None)
             messages.error(request, "Suas respostas chegaram depois do fim do tempo e não puderam ser consideradas.")
-            return redirect('listar_questionarios_aluno')
+            return redirect(url_saida)
 
-        # Saída da página ainda em curso no envio automático (o aluno estava fora quando o tempo acabou)
+        # Saída da página ainda em curso no envio automático (estava fora quando o tempo acabou)
         if request.POST.get('infracao_pendente') == InfracaoQuestionario.SAIU_DA_PAGINA:
-            _registrar_infracao(aberta, InfracaoQuestionario.SAIU_DA_PAGINA)
+            _registrar_infracao(aberta, InfracaoQuestionario.SAIU_DA_PAGINA, request.POST.get('infracao_questao'))
         _corrigir_e_finalizar(aberta, questionario, questoes_list, request.POST)
 
         if request.POST.get('tempo_esgotado') == '1':
             messages.warning(request, "O tempo acabou e suas respostas foram enviadas automaticamente.")
         else:
             messages.success(request, "Questionário enviado com sucesso!")
-        return redirect('resultado_questionario', pk=questionario.pk)
+        return redirect(url_resultado)
 
     # GET: abre (ou retoma) a tentativa; o início fica gravado para o cronômetro
-    tentativa, criado = TentativaQuestionario.objects.get_or_create(
-        questionario=questionario, aluno=request.user, finalizado=False,
-        defaults={'tentativas_iniciadas': 1, 'inicio_tentativa': agora, 'semente': _nova_semente()},
-    )
-    if not criado:
-        tentativa.tentativas_iniciadas += 1
-        tentativa.save(update_fields=['tentativas_iniciadas'])
+    tentativa = obter_tentativa(agora)
+    tentativa.tentativas_iniciadas += 1
+    tentativa.save(update_fields=['tentativas_iniciadas'])
 
     if tentativa.tentativas_iniciadas > 2:
         messages.error(request, "Você excedeu o limite de 2 acessos sem finalizar este questionário e foi bloqueado.")
-        return redirect('listar_questionarios_aluno')
+        return redirect(url_saida)
 
+    if tentativa.inicio_tentativa is None:
+        tentativa.inicio_tentativa = agora
+        tentativa.save(update_fields=['inicio_tentativa'])
     if tentativa.semente is None:
         tentativa.semente = _nova_semente()
         tentativa.save(update_fields=['semente'])
@@ -1279,6 +1404,8 @@ def responder_questionario(request, pk):
         'prazo_final': tentativa.prazo_final,
         'prazo_pela_duracao': bool(questionario.duracao_minutos) and (
             not questionario.data_fim or tentativa.prazo_final < questionario.data_fim),
+        'tentativa': tentativa,
+        **extra,
     })
 
 
@@ -1308,21 +1435,68 @@ TOLERANCIA_ENVIO = datetime.timedelta(minutes=2)
 
 def _corrigir_e_finalizar(tentativa, questionario, questoes, dados):
     """Grava as respostas (dados=None: tudo em branco), corrige as objetivas e finaliza a tentativa.
-    A nota é calculada por _recalcular_nota. Retorna (nota_base, desconto, nota_final)."""
+    A nota é calculada por _recalcular_nota. Retorna (nota_base, desconto, nota_final).
+    Também grava o horário da entrega e o tempo ativo (total e por questão) medido na página."""
+    agora = timezone.now()
+    tempos = _tempos_enviados(dados, tentativa, questoes, agora)
     with transaction.atomic():
         tentativa.respostas.all().delete()
         for q in questoes:
+            tempo = tempos.get(q.id) if tempos is not None else None
             if q.tipo == 'DISSERTATIVA':
                 texto = dados.get(f'dissertativa_{q.id}') if dados else None
-                RespostaQuestao.objects.create(tentativa=tentativa, questao=q, resposta_dissertativa=texto, correta=False)
+                RespostaQuestao.objects.create(tentativa=tentativa, questao=q, resposta_dissertativa=texto, correta=False,
+                                               tempo_segundos=tempo)
                 continue
             alt_id = (dados.get(f'questao_{q.id}') or '') if dados else ''
             # a alternativa precisa ser desta questão
             alternativa = next((a for a in q.alternativas.all() if str(a.pk) == str(alt_id)), None)
             correta = bool(alternativa and alternativa.correta)
-            RespostaQuestao.objects.create(tentativa=tentativa, questao=q, alternativa_escolhida=alternativa, correta=correta)
+            RespostaQuestao.objects.create(tentativa=tentativa, questao=q, alternativa_escolhida=alternativa, correta=correta,
+                                           tempo_segundos=tempo)
         tentativa.finalizado = True
+        tentativa.finalizado_em = agora
+        tentativa.tempo_ativo_segundos = sum(tempos.values()) if tempos else None
         return _recalcular_nota(tentativa)
+
+
+def _tempos_enviados(dados, tentativa, questoes, agora):
+    """Lê o campo 'tempos' do envio: {"<id da questão>": segundos ativos}. É medido no navegador,
+    então só serve como estatística (não entra na nota) e é conferido aqui: ids precisam ser
+    desta prova, valores inteiros ≥ 0, e nenhuma questão (nem a soma) passa do tempo real
+    decorrido desde o início da tentativa. Retorna {id: segundos}, ou None sem dados válidos."""
+    import json
+    bruto = dados.get('tempos') if dados else None
+    if not bruto:
+        return None
+    try:
+        recebido = json.loads(bruto)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(recebido, dict):
+        return None
+    limite = None
+    if tentativa.inicio_tentativa:
+        limite = max(0, int((agora - tentativa.inicio_tentativa).total_seconds()))
+    ids = {q.id for q in questoes}
+    tempos = {}
+    for chave, valor in list(recebido.items())[:500]:
+        try:
+            qid, seg = int(chave), int(float(valor))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        if qid in ids and seg >= 0:
+            tempos[qid] = min(seg, limite) if limite is not None else seg
+    if not tempos:
+        return None
+    total = sum(tempos.values())
+    if limite is not None and total > limite and total:
+        # soma maior que o tempo real (relógio adiantado, abas duplicadas): reduz na mesma proporção
+        fator = limite / total
+        tempos = {k: int(v * fator) for k, v in tempos.items()}
+    for q in questoes:   # questão nunca aberta: 0 s (o envio só manda as que apareceram)
+        tempos.setdefault(q.id, 0)
+    return tempos
 
 
 def _recalcular_nota(tentativa):
@@ -1358,12 +1532,16 @@ def _recalcular_nota(tentativa):
 INTERVALO_MIN_INFRACAO = datetime.timedelta(seconds=10)
 
 
-def _registrar_infracao(tentativa, tipo):
-    """Grava a infração, a menos que a mesma já tenha sido gravada há menos de 10 s. Retorna True se gravou."""
+def _registrar_infracao(tentativa, tipo, questao_id=None):
+    """Grava a infração, a menos que a mesma já tenha sido gravada há menos de 10 s. Retorna True se gravou.
+    questao_id: questão que estava na tela (só é aceita se for desta prova)."""
     recente = tentativa.infracoes.filter(tipo=tipo, momento__gte=timezone.now() - INTERVALO_MIN_INFRACAO).exists()
     if recente:
         return False
-    InfracaoQuestionario.objects.create(tentativa=tentativa, tipo=tipo)
+    questao = None
+    if questao_id and str(questao_id).isdigit():
+        questao = tentativa.questionario.questoes.filter(pk=int(questao_id)).first()
+    InfracaoQuestionario.objects.create(tentativa=tentativa, tipo=tipo, questao=questao)
     return True
 
 
@@ -1378,9 +1556,13 @@ def registrar_infracao_questionario(request, pk):
         return JsonResponse({'erro': 'tipo inválido'}, status=400)
     tentativa = TentativaQuestionario.objects.filter(
         questionario=questionario, aluno=request.user, finalizado=False).first()
+    return _responder_infracao(tentativa, tipo, request.POST.get('questao'))
+
+
+def _responder_infracao(tentativa, tipo, questao_id=None):
     if not tentativa:
         return JsonResponse({'erro': 'nenhuma tentativa em andamento'}, status=409)
-    gravou = _registrar_infracao(tentativa, tipo)
+    gravou = _registrar_infracao(tentativa, tipo, questao_id)
     return JsonResponse({
         'registrada': gravou,
         'total': tentativa.infracoes.count(),
@@ -1394,7 +1576,11 @@ def registrar_infracao_questionario(request, pk):
 def resultado_questionario(request, pk):
     questionario = get_object_or_404(Questionario, pk=pk)
     tentativa = get_object_or_404(TentativaQuestionario, questionario=questionario, aluno=request.user, finalizado=True)
+    return render(request, 'questoes/aluno_resultado_questionario.html', _contexto_resultado(questionario, tentativa))
 
+
+def _contexto_resultado(questionario, tentativa):
+    """Acertos/erros/em branco, infrações e nota da tentativa (tela de resultado, sem gabarito)."""
     questoes = list(questionario.questoes.prefetch_related('alternativas'))
     if tentativa.semente is not None:   # mesma numeração que o aluno viu na prova
         questoes = _embaralhar_para_tentativa(questoes, tentativa.semente)
@@ -1421,7 +1607,7 @@ def resultado_questionario(request, pk):
         por_tipo[i.get_tipo_display()] = por_tipo.get(i.get_tipo_display(), 0) + 1
 
     nota_base = tentativa.nota_base if tentativa.nota_base is not None else tentativa.nota_obtida
-    return render(request, 'questoes/aluno_resultado_questionario.html', {
+    return {
         'questionario': questionario,
         'tentativa': tentativa,
         'itens': itens,
@@ -1432,12 +1618,12 @@ def resultado_questionario(request, pk):
         'infracoes_por_tipo': sorted(por_tipo.items()),
         'nota_base': nota_base,
         'desconto_por_infracao': DESCONTO_POR_INFRACAO,
-    })
+    }
 
 
-def _tela_bloqueio(request, questionario, tipo, tentativa=None):
+def _tela_bloqueio(request, questionario, tipo, tentativa=None, extra=None):
     """Tela dedicada quando o questionário ainda não abriu ('antes') ou já fechou ('depois')."""
-    contexto = {'questionario': questionario, 'tipo': tipo, 'tentativa': tentativa}
+    contexto = {'questionario': questionario, 'tipo': tipo, 'tentativa': tentativa, **(extra or {})}
     if tipo == 'antes':
         contexto['segundos_para_abrir'] = max(0, int((questionario.data_inicio - timezone.now()).total_seconds()))
     return render(request, 'questoes/aluno_questionario_bloqueado.html', contexto)

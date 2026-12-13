@@ -23,7 +23,11 @@ urlpatterns = [
     # Conta do usuário: login, cadastro, painéis, perfil, senha
     path('conta/', include('usuarios.urls')),
     path('indicadores/', include('indicadores.urls')),
+    # Liberação de acesso dos professores (admin) e tela de acesso bloqueado
+    path('acesso/', include('acesso.urls')),
     path('questoes/', include('questoes.urls')),
+    # Questionário por link para respondentes sem cadastro (público; só estas rotas, nada mais do sistema)
+    path('q/', include('questoes.urls_publico')),
     # Quiz ao vivo (partidas gamificadas com as questões do banco)
     path('quiz/', include('quiz.urls')),
     # Módulo de provas em reconstrução: qualquer endereço /provas/... mostra o aviso

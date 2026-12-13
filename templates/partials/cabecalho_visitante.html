@@ -1,0 +1,13 @@
+{# Cabeçalho de quem responde um questionário pelo link (sem cadastro): sem o menu e sem links para o resto do sistema. #}
+<header class="cab-visitante" role="banner">
+    <style>
+        .cab-visitante { display: flex; align-items: center; gap: 12px; padding: 12px clamp(16px, 4vw, 48px); background: var(--dw-grad, linear-gradient(90deg, #1d4ed8, #6d28d9)); color: #fff; }
+        .cab-visitante .marca { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: .04em; }
+        .cab-visitante .marca .logo { width: 38px; height: 38px; border-radius: 10px; background: #fff; color: #4338ca; display: grid; place-items: center; font-size: .95rem; }
+        .cab-visitante .marca small { display: block; font-weight: 600; letter-spacing: .02em; opacity: .85; font-size: .72rem; }
+        .cab-visitante .a11y-botao { margin-left: auto; }
+        @media print { .cab-visitante { display: none !important; } }
+    </style>
+    <div class="marca"><span class="logo" aria-hidden="true">DW</span><span>DOCENTE WEB<small>Questionário por link</small></span></div>
+    {% include 'partials/acessibilidade.html' %}
+</header>

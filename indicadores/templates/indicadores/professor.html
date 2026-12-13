@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ professor.get_full_name|default:professor.username }} · Indicadores · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/admin.css' %}">{% endblock %}
+
+{% block content %}
+<div class="ad">
+    <a href="{% url 'dashboard_indicadores' %}#professores" class="ad-voltar"><i class="fas fa-arrow-left" aria-hidden="true"></i> Gestão de Indicadores</a>
+    <header class="ad-topo">
+        <div class="ad-pessoa">
+            <span class="ad-icone" aria-hidden="true" style="font-size: 1rem; font-weight: 800;">{% if professor.first_name %}{{ professor.first_name|first|upper }}{{ professor.last_name|first|upper }}{% else %}{{ professor.username|first|upper }}{% endif %}</span>
+            <div>
+                <h1 style="letter-spacing: 0;">{{ professor.get_full_name|default:professor.username }}</h1>
+                <p class="ad-sub" style="margin-top: 4px;">
+                    <span class="ad-selo escuro">Professor</span>
+                    {{ professor.username }}{% if professor.email %} · {{ professor.email }}{% endif %}
+                    · desde {{ professor.date_joined|date:"d/m/Y" }}
+                    · último acesso {% if professor.last_login %}{{ professor.last_login|date:"d/m/Y H:i" }}{% else %}nunca{% endif %}
+                    {% if online %} · <span class="ad-online">on-line agora</span>{% endif %}
+                </p>
+            </div>
+        </div>
+    </header>
+
+    {% include 'acesso/_alertas.html' %}
+
+    <section class="ad-cartao" style="margin-bottom: 16px;">
+        <h3><i class="fas fa-key" aria-hidden="true"></i> Liberação de acesso</h3>
+        <div class="lb-cartao-lib">
+            <div>{% include 'acesso/_situacao.html' with lib=lib situacao=lib_situacao alerta=lib_alerta dias_restantes=lib_dias_restantes dias_impedido=lib_dias_impedido %}
+                <div class="peq" style="margin-top: 6px; color: var(--dw-suave); font-size: .82rem;">
+                    {% if lib.liberado_em %}Última liberação {{ lib.liberado_em|date:"d/m/Y H:i" }}{% endif %}
+                    {% if lib.primeiro_acesso_em %} · 1º uso do teste {{ lib.primeiro_acesso_em|date:"d/m/Y H:i" }}{% endif %}
+                    {% if lib.expira_em %} · {% if lib_situacao == 'ativo' or lib_situacao == 'aguardando' %}válido até{% else %}venceu em{% endif %} {{ lib.expira_em|date:"d/m/Y" }} às 23:59{% endif %}
+                    {% if lib_alunos_bloqueados %} · <strong>aulas bloqueadas para os alunos</strong>{% elif lib_alunos_bloqueados_em %} · alunos mantêm as aulas até {{ lib_alunos_bloqueados_em|date:"d/m/Y" }}{% endif %}
+                </div>
+            </div>
+            {% include 'acesso/_acoes.html' with professor=professor lib=lib %}
+        </div>
+        {% if historico %}
+        <details class="lb-historico"><summary>Histórico ({{ historico|length }})</summary>
+            <ul class="ad-lista">{% for h in historico %}<li><span>{{ h.criado_em|date:"d/m/Y H:i" }} · {{ h.get_acao_display }} · {{ h.get_modalidade_display }}{% if h.expira_em %} · até {{ h.expira_em|date:"d/m/Y" }}{% endif %}</span><span class="peq">{{ h.feito_por.username|default:h.get_origem_display }}</span></li>{% endfor %}</ul>
+        </details>
+        {% endif %}
+    </section>
+
+    <div class="ad-destaque">
+        <div><div class="rot">Alunos alcançados</div><div class="val">{{ numeros.alunos }}</div>
+            <div class="det"><span class="ponto" aria-hidden="true"></span>{{ numeros.alunos_online }} on-line agora</div></div>
+        <div><div class="rot">Turmas</div><div class="val">{{ numeros.turmas }}</div><div class="det">{{ numeros.disciplinas }} disciplina{{ numeros.disciplinas|pluralize }}</div></div>
+        <div><div class="rot">Aulas</div><div class="val">{{ numeros.aulas }}</div><div class="det">{{ numeros.aulas_publicadas }} publicada{{ numeros.aulas_publicadas|pluralize }} · {{ numeros.leituras }} leitura{{ numeros.leituras|pluralize }}</div></div>
+        <div><div class="rot">Atividades</div><div class="val">{{ numeros.questionarios|add:numeros.partidas }}</div><div class="det">{{ numeros.entregas }} entrega{{ numeros.entregas|pluralize }} · {{ numeros.participacoes_quiz }} no quiz</div></div>
+    </div>
+
+    <div class="ad-grade" style="margin-top: 16px;">
+        <section class="ad-cartao">
+            <h3><i class="fas fa-user-check" aria-hidden="true"></i> Participação dos alunos</h3>
+            {% if numeros.alunos %}
+            <div class="ad-part">
+                {% for item in participacao %}
+                <div class="linha"><span>{{ item.rotulo }}</span><div class="ad-barra"><span style="width: {{ item.pct|default:0 }}%"></span></div><strong>{{ item.qtd }} · {{ item.pct }}%</strong></div>
+                {% endfor %}
+            </div>
+            <p class="ad-nota">Percentual sobre os {{ numeros.alunos }} aluno{{ numeros.alunos|pluralize }} das turmas deste professor.</p>
+            {% else %}
+            <p class="ad-vazio" style="padding: 10px;">Nenhum aluno nas turmas deste professor ainda.</p>
+            {% endif %}
+        </section>
+        <section class="ad-cartao">
+            <h3><i class="fas fa-circle-question" aria-hidden="true"></i> Banco de questões e materiais</h3>
+            <ul class="ad-lista">
+                <li>Questões cadastradas <strong>{{ numeros.questoes }}</strong></li>
+                {% for rotulo, qtd in questoes_por_tipo %}<li style="padding-left: 14px;">{{ rotulo }} <strong>{{ qtd }}</strong></li>{% endfor %}
+                <li>Questionários assíncronos <strong>{{ numeros.questionarios }}</strong></li>
+                <li>Partidas de quiz ao vivo <strong>{{ numeros.partidas }}</strong></li>
+                <li>Tutoriais <strong>{{ numeros.tutoriais }}</strong></li>
+            </ul>
+        </section>
+    </div>
+
+    <section class="ad-secao">
+        <h2><i class="fas fa-book" aria-hidden="true"></i> Disciplinas ({{ disciplinas|length }})</h2>
+        <div class="ad-cartao sem-borda"><div class="ad-envolve">
+            {% if disciplinas %}
+            <table class="ad-tabela">
+                <thead><tr><th>Disciplina</th><th>Turmas</th><th class="n">Aulas</th><th class="n">Publicadas</th><th class="n">Questões</th><th class="n">Alunos</th><th>Leitura das aulas</th></tr></thead>
+                <tbody>
+                {% for d in disciplinas %}
+                <tr>
+                    <td><span class="nome">{{ d.disciplina.nome }}</span><br><span class="peq">{{ d.disciplina.codigo }}</span></td>
+                    <td class="peq">{{ d.turmas|join:", "|default:"—" }}</td>
+                    <td class="n">{{ d.aulas }}</td><td class="n">{{ d.publicadas }}</td><td class="n">{{ d.questoes }}</td><td class="n">{{ d.alunos }}</td>
+                    <td>{% if d.progresso is not None %}<div style="display: flex; align-items: center; gap: 8px;"><div class="ad-barra" style="flex: 1;"><span style="width: {{ d.progresso }}%"></span></div><strong class="peq" style="color: var(--dw-tinta);">{{ d.progresso }}%</strong></div>{% else %}<span class="peq">—</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}<p class="ad-vazio">Nenhuma disciplina cadastrada.</p>{% endif %}
+        </div></div>
+        <p class="ad-nota">Leitura das aulas = aulas publicadas marcadas como lidas ÷ (aulas publicadas × alunos da disciplina).</p>
+    </section>
+
+    <section class="ad-secao">
+        <h2><i class="fas fa-users" aria-hidden="true"></i> Turmas ({{ turmas|length }})</h2>
+        <div class="ad-cartao sem-borda"><div class="ad-envolve">
+            {% if turmas %}
+            <table class="ad-tabela">
+                <thead><tr><th>Turma</th><th>Instituição</th><th class="n">Ano</th><th class="n">Alunos</th><th class="n">Disciplinas</th><th>Código</th></tr></thead>
+                <tbody>
+                {% for t in turmas %}
+                <tr><td class="nome">{{ t.nome }}</td><td class="peq">{{ t.instituicao.nome|default:"—" }}</td><td class="n">{{ t.ano }}</td>
+                    <td class="n">{{ t.n_alunos }}</td><td class="n">{{ t.n_disciplinas }}</td><td><span class="ad-selo">{{ t.codigo_convite }}</span></td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}<p class="ad-vazio">Nenhuma turma cadastrada.</p>{% endif %}
+        </div></div>
+    </section>
+
+    <section class="ad-secao">
+        <h2><i class="fas fa-clock" aria-hidden="true"></i> Questionários assíncronos ({{ questionarios|length }})</h2>
+        <div class="ad-cartao sem-borda"><div class="ad-envolve">
+            {% if questionarios %}
+            <table class="ad-tabela">
+                <thead><tr><th>Questionário</th><th>Situação</th><th class="n">Público</th><th class="n">Entregas</th><th>Participação</th><th class="n">Média final</th></tr></thead>
+                <tbody>
+                {% for q in questionarios %}
+                <tr>
+                    <td><span class="nome">{{ q.questionario.titulo }}</span><br><span class="peq">{% if q.questionario.data_inicio %}{{ q.questionario.data_inicio|date:"d/m/Y H:i" }}{% else %}sem data{% endif %}{% if q.questionario.data_fim %} – {{ q.questionario.data_fim|date:"d/m/Y H:i" }}{% endif %}</span></td>
+                    <td><span class="ad-selo {% if q.situacao == 'Aberto' %}verde{% endif %}">{{ q.situacao }}</span></td>
+                    <td class="n">{{ q.publico|default:"—" }}</td>
+                    <td class="n">{{ q.entregas }}</td>
+                    <td>{% if q.participacao is not None %}<div style="display: flex; align-items: center; gap: 8px;"><div class="ad-barra" style="flex: 1;"><span style="width: {{ q.participacao }}%"></span></div><strong class="peq" style="color: var(--dw-tinta);">{{ q.participacao }}%</strong></div>{% else %}<span class="peq">—</span>{% endif %}</td>
+                    <td class="n">{% if q.media is not None %}{{ q.media|floatformat:2 }} <span class="peq">/ {{ q.nota_maxima|floatformat:1 }}</span>{% else %}—{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}<p class="ad-vazio">Nenhum questionário criado.</p>{% endif %}
+        </div></div>
+    </section>
+
+    <section class="ad-secao">
+        <h2><i class="fas fa-bolt" aria-hidden="true"></i> Quiz ao vivo ({{ partidas|length }})</h2>
+        <div class="ad-cartao sem-borda"><div class="ad-envolve">
+            {% if partidas %}
+            <table class="ad-tabela">
+                <thead><tr><th>Partida</th><th>Situação</th><th class="n">Questões</th><th class="n">Participantes</th><th>Criada em</th></tr></thead>
+                <tbody>
+                {% for p in partidas %}
+                <tr><td class="nome">{{ p.titulo }}</td><td><span class="ad-selo {% if p.estado == 'EM_ANDAMENTO' %}verde{% endif %}">{{ p.get_estado_display }}</span></td>
+                    <td class="n">{{ p.n_questoes }}</td><td class="n">{{ p.n_participantes }}</td><td class="peq">{{ p.criada_em|date:"d/m/Y H:i" }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            {% else %}<p class="ad-vazio">Nenhuma partida criada.</p>{% endif %}
+        </div></div>
+    </section>
+</div>
+{% endblock %}

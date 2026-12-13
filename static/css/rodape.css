@@ -1,0 +1,72 @@
+/* ==========================================================================
+   static/css/rodape.css — Rodapé discreto (partials/rodape.html)
+   Tudo fica dentro de .dw-rodape: não altera nada do restante da página.
+   Os valores de reserva fazem o rodapé funcionar também nas páginas sem tema.css.
+   ========================================================================== */
+.dw-rodape, .dw-rodape * { box-sizing: border-box; }
+.dw-rodape {
+    margin-top: auto;
+    width: 100%;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    border-top: 1px solid var(--dw-linha, #e2e8f0);
+    background: var(--dw-cartao, #fff);
+    color: var(--dw-suave, #64748b);
+    font-family: var(--dw-fonte, "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif);
+    font-size: .84rem;
+    line-height: 1.5;
+}
+.dw-rodape-dentro, .dw-rodape-base {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding-left: max(20px, env(safe-area-inset-left));
+    padding-right: max(20px, env(safe-area-inset-right));
+}
+.dw-rodape-dentro {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px 28px; flex-wrap: wrap;
+    padding-top: 18px; padding-bottom: 14px;
+}
+.dw-rodape-marca { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.dw-rodape-logo {
+    flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 9px;
+    line-height: 1; text-align: center;
+    background: var(--dw-grad, linear-gradient(110deg, #1d4ed8, #4338ca 58%, #6d28d9));
+    color: #fff; font-size: .72rem; font-weight: 900; letter-spacing: -.3px;
+}
+.dw-rodape-marca strong { display: block; color: var(--dw-tinta, #0f172a); font-size: .9rem; font-weight: 800; letter-spacing: .02em; }
+.dw-rodape-marca > div > span { display: block; }
+.dw-rodape-links { display: flex; flex-wrap: wrap; gap: 2px 4px; margin: 0 -8px; }
+.dw-rodape-links a, .dw-rodape-topo {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 8px; border-radius: 8px;
+    color: var(--dw-texto, #334155); font-weight: 600; text-decoration: none;
+}
+.dw-rodape-links a:hover, .dw-rodape-topo:hover { color: var(--dw-indigo, #4338ca); background: var(--dw-indigo-claro, #eef2ff); }
+.dw-rodape a:focus-visible { outline: 2px solid var(--dw-indigo, #4338ca); outline-offset: 2px; }
+.dw-rodape-base {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap;
+    padding-top: 10px; padding-bottom: max(14px, env(safe-area-inset-bottom));
+    border-top: 1px dashed var(--dw-linha, #e2e8f0);
+    font-size: .78rem; color: var(--dw-apagado, #94a3b8);
+}
+.dw-rodape-topo { min-height: 32px; font-size: .78rem; color: var(--dw-suave, #64748b); }
+.dw-rodape-topo[hidden] { display: none; }
+
+/* Administrador: grafite, cinza e preto */
+.dw-rodape.dw-rodape-admin { background: #18181b; border-top-color: #27272a; color: #a1a1aa; }
+.dw-rodape-admin .dw-rodape-logo { background: #fff; color: #18181b; }
+.dw-rodape-admin .dw-rodape-marca strong { color: #fafafa; }
+.dw-rodape-admin .dw-rodape-links a, .dw-rodape-admin .dw-rodape-topo { color: #d4d4d8; }
+.dw-rodape-admin .dw-rodape-links a:hover, .dw-rodape-admin .dw-rodape-topo:hover { color: #fff; background: #27272a; }
+.dw-rodape-admin .dw-rodape-base { border-top-color: #3f3f46; color: #71717a; }
+.dw-rodape-admin a:focus-visible { outline-color: #e4e4e7; }
+
+/* Celular: tudo empilhado, links com área de toque confortável */
+@media (max-width: 640px) {
+    .dw-rodape-dentro { flex-direction: column; align-items: flex-start; padding-top: 16px; }
+    .dw-rodape-links { margin: 0 -10px; }
+    .dw-rodape-links a { min-height: 44px; padding: 0 10px; }
+    .dw-rodape-base { flex-direction: column; align-items: flex-start; }
+    .dw-rodape-topo { min-height: 44px; margin-left: -8px; }
+}
+
+@media print { .dw-rodape { display: none !important; } }

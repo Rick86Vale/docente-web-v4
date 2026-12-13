@@ -1,0 +1,51 @@
+/* =====================================================================
+   ACESSIBILIDADE — um botão, dois modos (ver static/js/acessibilidade.js)
+   - Tela pequena (até 768px) ou toque: o JS dobra o tamanho do texto em Markdown
+     (html.a11y-ampliado marca o estado e liga as proteções de largura abaixo).
+   - PC com mouse e janela larga: lupa que acompanha o ponteiro (#dw-lupa).
+   ===================================================================== */
+
+/* ---------- Botão ---------- */
+.a11y-botao {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex-shrink: 0;
+    height: 40px; min-width: 40px; padding: 0 11px; margin-left: auto;
+    border: 1px solid rgba(255, 255, 255, .32); border-radius: 11px;
+    background: rgba(255, 255, 255, .12); color: #fff;
+    font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+    transition: background .15s ease, box-shadow .15s ease;
+}
+.a11y-botao i { font-size: 1.05rem; }
+.a11y-botao:hover { background: rgba(255, 255, 255, .22); }
+.a11y-botao:focus-visible { outline: 3px solid #bfdbfe; outline-offset: 2px; }
+.a11y-botao[aria-pressed="true"] { background: #fff; color: #4338ca; border-color: #fff; box-shadow: 0 0 0 3px rgba(250, 204, 21, .85); }
+/* No PC a barra é cheia: só o ícone (o rótulo fica no aria-label e no title) */
+@media (hover: hover) and (pointer: fine) and (min-width: 1280px) { .a11y-botao .a11y-rotulo { display: none; } .a11y-botao { padding: 0; width: 40px; } }
+
+/* ---------- Texto ampliado (tela pequena) ----------
+   O tamanho (dobro) é aplicado pelo JS em cada elemento. Aqui só garantimos que nada
+   passe da largura da tela: textos quebram, mídia encolhe, código e tabelas rolam por dentro */
+html.a11y-ampliado body { overflow-wrap: anywhere; }
+html.a11y-ampliado p, html.a11y-ampliado li { line-height: 1.6; }
+html.a11y-ampliado :is(img, video, svg, canvas) { max-width: 100%; }
+html.a11y-ampliado :is(img, video) { height: auto; }
+html.a11y-ampliado iframe { max-width: 100%; }
+html.a11y-ampliado pre { max-width: 100%; overflow-x: auto; white-space: pre; overflow-wrap: normal; }
+html.a11y-ampliado table { display: block; max-width: 100%; overflow-x: auto; }
+
+/* ---------- Lupa (PC) ---------- */
+#dw-lupa {
+    position: fixed; left: 0; top: 0; z-index: 2147483000;
+    width: min(840px, calc(100vw - 40px)); height: 250px; border-radius: 18px; overflow: hidden;
+    border: 3px solid #4338ca; background: #fff;
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, .85), 0 18px 40px rgba(15, 23, 42, .35);
+    pointer-events: none;            /* cliques passam para a página */
+    display: none;
+}
+#dw-lupa.visivel { display: block; }
+/* O ponteiro continua o normal: o desenho da lupa fica só no selo do canto da lente */
+
+/* ---------- Impressão: nada disso aparece nem altera o papel ---------- */
+@media print {
+    .a11y-botao, #dw-lupa { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) { .a11y-botao { transition: none; } }

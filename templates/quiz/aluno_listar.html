@@ -27,7 +27,7 @@
                         </div>
                     </div>
                     <div class="acoes">
-                        <a href="{% url 'quiz:jogar' p.uuid %}" class="qv-btn primario grande">
+                        <a href="{% url 'quiz:jogar' p.uuid %}" class="btn btn-primary btn-lg">
                             <i class="fas fa-play" aria-hidden="true"></i> {% if p.minha %}Voltar à partida{% else %}Entrar{% endif %}
                         </a>
                     </div>
@@ -52,7 +52,7 @@
                                 <span><i class="fas fa-calendar" aria-hidden="true"></i> {{ p.encerrada_em|date:"d/m/Y H:i" }}</span>
                             </div>
                         </div>
-                        <div class="acoes"><a href="{% url 'quiz:ranking' p.uuid %}" class="qv-btn neutro"><i class="fas fa-trophy" aria-hidden="true"></i> Ranking</a></div>
+                        <div class="acoes"><a href="{% url 'quiz:ranking' p.uuid %}" class="btn btn-secondary"><i class="fas fa-trophy" aria-hidden="true"></i> Ranking</a></div>
                     </div>
                 {% endfor %}
             </div>

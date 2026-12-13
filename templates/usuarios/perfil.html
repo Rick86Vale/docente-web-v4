@@ -1,356 +1,110 @@
 {% extends 'base.html' %}
-
-{% block extra_css %}
-<style>
-    /* Definição de Variáveis dos Perfis */
-    .profile-wrapper {
-        display: flex;
-        align-items: flex-start;
-        justify-content: center;
-        min-height: 82vh;
-        padding: 40px 20px;
-        box-sizing: border-box;
-    }
-
-    /* Padrão Professor (Azul) */
-    .perfil-professor {
-        --perfil-cor: #2563EB;
-        --perfil-cor-secundaria: #4F46E5;
-        --perfil-fundo: #EFF6FF;
-        --perfil-borda: #BFDBFE;
-        --perfil-sombra: rgba(37, 99, 235, 0.18);
-        --perfil-sombra-hover: rgba(37, 99, 235, 0.25);
-    }
-
-    /* Padrão Administrador (Verde-petróleo) */
-    .perfil-administrador {
-        --perfil-cor: #0F766E;
-        --perfil-cor-secundaria: #0D9488;
-        --perfil-fundo: #F0FDFA;
-        --perfil-borda: #99F6E4;
-        --perfil-sombra: rgba(15, 118, 110, 0.18);
-        --perfil-sombra-hover: rgba(15, 118, 110, 0.25);
-    }
-
-    /* Padrão Aluno (Roxo) */
-    .perfil-aluno {
-        --perfil-cor: #7C3AED;
-        --perfil-cor-secundaria: #8B5CF6;
-        --perfil-fundo: #F5F3FF;
-        --perfil-borda: #DDD6FE;
-        --perfil-sombra: rgba(124, 58, 237, 0.18);
-        --perfil-sombra-hover: rgba(124, 58, 237, 0.25);
-    }
-
-    /* Fundo suave dinâmico */
-    .profile-wrapper.perfil-professor {
-        background: radial-gradient(circle at top left, rgba(37, 99, 235, 0.08), transparent 35%), radial-gradient(circle at bottom right, rgba(79, 70, 229, 0.08), transparent 35%);
-    }
-    .profile-wrapper.perfil-administrador {
-        background: radial-gradient(circle at top left, rgba(15, 118, 110, 0.08), transparent 35%), radial-gradient(circle at bottom right, rgba(13, 148, 136, 0.08), transparent 35%);
-    }
-    .profile-wrapper.perfil-aluno {
-        background: radial-gradient(circle at top left, rgba(124, 58, 237, 0.08), transparent 35%), radial-gradient(circle at bottom right, rgba(139, 92, 246, 0.08), transparent 35%);
-    }
-
-    /* Cartão do perfil */
-    .profile-card {
-        width: 100%;
-        max-width: 600px;
-        overflow: hidden;
-        border: 1px solid #e5eaf5;
-        border-radius: 20px;
-        background: #ffffff;
-        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.03);
-    }
-
-    /* Cabeçalho Dinâmico */
-    .profile-header {
-        padding: 32px;
-        background: linear-gradient(135deg, var(--perfil-cor), var(--perfil-cor-secundaria));
-        color: #ffffff;
-    }
-
-    .profile-avatar {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 66px;
-        height: 66px;
-        margin-bottom: 18px;
-        border: 1px solid rgba(255, 255, 255, 0.35);
-        border-radius: 20px;
-        background: rgba(255, 255, 255, 0.16);
-        color: #ffffff;
-        font-size: 1.8rem;
-        font-weight: 800;
-        text-transform: uppercase;
-    }
-
-    .profile-header h2 {
-        margin: 0 0 8px;
-        font-size: 1.7rem;
-        font-weight: 750;
-        letter-spacing: -0.5px;
-    }
-
-    .profile-header p {
-        margin: 0;
-        color: rgba(255, 255, 255, 0.85);
-        font-size: 0.95rem;
-        line-height: 1.6;
-    }
-
-    /* Dados do perfil */
-    .profile-body {
-        padding: 30px 32px;
-    }
-
-    .profile-section-title {
-        margin: 0 0 20px;
-        color: #172033;
-        font-size: 1.05rem;
-        font-weight: 750;
-    }
-
-    .profile-info-list {
-        display: grid;
-        gap: 14px;
-    }
-
-    .profile-info {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 20px;
-        padding: 16px 18px;
-        border: 1px solid #edf0f5;
-        border-radius: 12px;
-        background: #f9fafc;
-    }
-
-    .profile-info-label {
-        flex: 0 0 42%;
-        color: #64748b;
-        font-size: 0.9rem;
-        font-weight: 600;
-        line-height: 1.6;
-    }
-
-    .profile-info-value {
-        flex: 1;
-        color: #1e293b;
-        font-size: 0.95rem;
-        font-weight: 650;
-        line-height: 1.6;
-        text-align: right;
-        overflow-wrap: anywhere;
-    }
-
-    /* Etiqueta de tipo de usuário com cores dinâmicas */
-    .profile-type {
-        display: inline-block;
-        padding: 5px 10px;
-        border: 1px solid var(--perfil-borda);
-        border-radius: 20px;
-        background: var(--perfil-fundo);
-        color: var(--perfil-cor);
-        font-size: 0.8rem;
-        font-weight: 700;
-    }
-
-    /* Ações */
-    .profile-actions {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        margin-top: 28px;
-        padding-top: 24px;
-        border-top: 1px solid #edf0f5;
-    }
-
-    /* Botão Dinâmico */
-    .btn-change-password {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        width: 100%;
-        min-height: 50px;
-        padding: 13px 18px;
-        box-sizing: border-box;
-        border: none;
-        border-radius: 10px;
-        background: linear-gradient(135deg, var(--perfil-cor), var(--perfil-cor-secundaria));
-        color: #ffffff;
-        font-family: inherit;
-        font-size: 0.95rem;
-        font-weight: 700;
-        text-align: center;
-        text-decoration: none;
-        box-shadow: 0 6px 14px var(--perfil-sombra);
-        transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
-    }
-
-    .btn-change-password:hover {
-        color: #ffffff;
-        filter: brightness(1.08);
-        transform: translateY(-1px);
-        box-shadow: 0 9px 20px var(--perfil-sombra-hover);
-    }
-
-    .btn-change-password svg {
-        width: 19px;
-        height: 19px;
-        flex-shrink: 0;
-    }
-
-    .btn-change-password:focus-visible {
-        outline: 3px solid var(--perfil-borda);
-        outline-offset: 3px;
-    }
-
-    .profile-security-note {
-        margin: 0;
-        color: #718096;
-        font-size: 0.85rem;
-        line-height: 1.6;
-        text-align: center;
-    }
-
-    /* Responsividade */
-    @media (max-width: 520px) {
-        .profile-wrapper {
-            min-height: auto;
-            padding: 28px 14px;
-        }
-        .profile-header {
-            padding: 26px 22px;
-        }
-        .profile-header h2 {
-            font-size: 1.45rem;
-        }
-        .profile-body {
-            padding: 24px 20px;
-        }
-        .profile-info {
-            flex-direction: column;
-            gap: 5px;
-            padding: 14px;
-        }
-        .profile-info-label,
-        .profile-info-value {
-            flex: auto;
-            width: 100%;
-            text-align: left;
-        }
-        .profile-avatar {
-            width: 58px;
-            height: 58px;
-            border-radius: 17px;
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-        .btn-change-password {
-            transition: none;
-        }
-        .btn-change-password:hover {
-            transform: none;
-        }
-    }
-</style>
-{% endblock %}
+{% load static %}
+{% block title %}Meu perfil · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/conta.css' %}">{% endblock %}
 
 {% block content %}
-<!-- Atribuição dinâmica da classe de perfil baseada no tipo de usuário do Django -->
-<div class="profile-wrapper {% if user.tipo_usuario == 'PROFESSOR' %}perfil-professor{% elif user.tipo_usuario == 'ADMIN' or user.is_superuser %}perfil-administrador{% else %}perfil-aluno{% endif %}">
-    <main class="profile-card">
+<div class="ct">
+    <header class="ct-topo">
+        <div>
+            <h1><span class="ct-icone" aria-hidden="true"><i class="fas fa-user"></i></span> MEU PERFIL</h1>
+            <p class="ct-sub">Seus dados de acesso ao Docente Web e a segurança da sua conta.</p>
+        </div>
+    </header>
 
-        <!-- Cabeçalho do perfil -->
-        <header class="profile-header">
-            <div class="profile-avatar" aria-hidden="true">
-                {% if user.first_name %}
-                    {{ user.first_name|first }}
-                {% else %}
-                    {{ user.username|first }}
-                {% endif %}
+    <section class="ct-cartao ct-perfil" aria-label="Identificação">
+        <div class="ct-faixa"></div>
+        <div class="ct-identidade">
+            <div class="ct-avatar" aria-hidden="true">{{ iniciais }}</div>
+            <div class="ct-nome">
+                <h2>{{ user.get_full_name|default:user.username }}</h2>
+                <div class="usuario">@{{ user.username }}</div>
             </div>
+            <span class="ct-selo {% if user.tipo_usuario == 'ALUNO' %}aluno{% elif user.tipo_usuario == 'ADMIN' %}admin{% endif %}">
+                <i class="fas {% if user.tipo_usuario == 'ALUNO' %}fa-graduation-cap{% elif user.tipo_usuario == 'ADMIN' %}fa-screwdriver-wrench{% else %}fa-chalkboard-user{% endif %}" aria-hidden="true"></i>
+                {{ user.get_tipo_usuario_display }}
+            </span>
+        </div>
+    </section>
 
-            <h2>Perfil de Usuário</h2>
-
-            <p>
-                Consulte suas informações cadastrais e gerencie a segurança
-                da sua conta no Docente Web.
-            </p>
-        </header>
-
-        <!-- Informações do usuário -->
-        <section class="profile-body">
-            <h3 class="profile-section-title">Informações da conta</h3>
-
-            <div class="profile-info-list">
-
-                <div class="profile-info">
-                    <span class="profile-info-label">Nome de usuário</span>
-                    <span class="profile-info-value">{{ user.username }}</span>
-                </div>
-
-                <div class="profile-info">
-                    <span class="profile-info-label">E-mail</span>
-                    <span class="profile-info-value">
-                        {% if user.email %}
-                            {{ user.email }}
-                        {% else %}
-                            Não informado
-                        {% endif %}
-                    </span>
-                </div>
-
-                <div class="profile-info">
-                    <span class="profile-info-label">Tipo de usuário</span>
-                    <span class="profile-info-value">
-                        <span class="profile-type">
-                            {{ user.get_tipo_usuario_display|default:user.tipo_usuario }}
-                        </span>
-                    </span>
-                </div>
-
-                {% if user.first_name %}
-                    <div class="profile-info">
-                        <span class="profile-info-label">Nome completo</span>
-                        <span class="profile-info-value">
-                            {{ user.first_name }} {{ user.last_name }}
-                        </span>
-                    </div>
-                {% endif %}
-
-            </div>
-
-            <!-- Ações da conta -->
-            <div class="profile-actions">
-                <a href="{% url 'password_change' %}" class="btn-change-password">
-                    <svg viewBox="0 0 24 24"
-                         fill="none"
-                         stroke="currentColor"
-                         stroke-width="1.8"
-                         stroke-linecap="round"
-                         stroke-linejoin="round"
-                         aria-hidden="true">
-                        <rect x="4" y="10" width="16" height="11" rx="2"/>
-                        <path d="M8 10V7a4 4 0 0 1 8 0v3"/>
-                        <path d="M12 14v3"/>
-                    </svg>
-
-                    Alterar senha
-                </a>
-
-                <p class="profile-security-note">
-                    Mantenha sua senha segura e evite compartilhá-la com outras pessoas.
-                </p>
-            </div>
+    <div class="ct-grade">
+        <section class="ct-cartao">
+            <h2><i class="fas fa-id-card" aria-hidden="true"></i> Informações da conta</h2>
+            <dl class="ct-dados">
+                <div><dt><i class="fas fa-user" aria-hidden="true"></i> Nome completo</dt>
+                    <dd{% if not user.get_full_name %} class="vazio"{% endif %}>{{ user.get_full_name|default:"Não informado" }}</dd></div>
+                <div><dt><i class="fas fa-at" aria-hidden="true"></i> {% if user.tipo_usuario == 'ALUNO' %}Matrícula / usuário{% else %}Nome de usuário{% endif %}</dt>
+                    <dd>{{ user.username }}</dd></div>
+                <div><dt><i class="fas fa-envelope" aria-hidden="true"></i> E-mail</dt>
+                    <dd{% if not user.email %} class="vazio"{% endif %}>{{ user.email|default:"Não informado" }}</dd></div>
+                <div><dt><i class="fas fa-calendar-plus" aria-hidden="true"></i> Conta criada em</dt>
+                    <dd>{{ user.date_joined|date:"d/m/Y" }}</dd></div>
+                <div><dt><i class="fas fa-clock-rotate-left" aria-hidden="true"></i> Último acesso</dt>
+                    <dd{% if not user.last_login %} class="vazio"{% endif %}>{% if user.last_login %}{{ user.last_login|date:"d/m/Y \à\s H:i" }}{% else %}Primeiro acesso{% endif %}</dd></div>
+            </dl>
         </section>
 
-    </main>
+        <div class="ct-coluna">
+            <section class="ct-cartao">
+                <h2><i class="fas fa-shield-halved" aria-hidden="true"></i> Segurança</h2>
+                <p>Use uma senha que só você conheça. Troque-a se achar que alguém pode tê-la visto.</p>
+                <div class="ct-acoes">
+                    <a href="{% url 'password_change' %}" class="btn btn-primary"><i class="fas fa-key" aria-hidden="true"></i> Alterar senha</a>
+                </div>
+            </section>
+
+            {% if minha_liberacao %}
+            {% with lib=minha_liberacao situacao=minha_liberacao.situacao dias=minha_liberacao.dias_restantes %}
+            <section class="ct-cartao ct-liberacao" aria-labelledby="titulo-liberacao">
+                <h2 id="titulo-liberacao"><i class="fas fa-key" aria-hidden="true"></i> Liberação de acesso</h2>
+                {% if situacao == 'ativo' %}
+                <div class="ct-lib-topo">
+                    <span class="ct-lib-selo ok"><i class="fas fa-circle-check" aria-hidden="true"></i> Liberado</span>
+                    <span class="ct-lib-modalidade">{{ lib.nome_modalidade }}</span>
+                </div>
+                <div class="ct-lib-dias{% if dias <= 5 %} perto{% endif %}">
+                    {% if dias == 0 %}<strong>Último dia</strong><span>vence hoje às 23:59</span>
+                    {% else %}<strong>{{ dias }}</strong><span>dia{{ dias|pluralize }} restante{{ dias|pluralize }}</span>{% endif %}
+                </div>
+                <dl class="ct-dados">
+                    <div><dt><i class="fas fa-calendar-check" aria-hidden="true"></i> Válido até</dt><dd>{{ lib.expira_em|date:"d/m/Y" }} às 23:59:59</dd></div>
+                    <div><dt><i class="fas fa-play" aria-hidden="true"></i> {% if lib.modalidade == 'teste' %}Primeiro acesso{% else %}Início do período{% endif %}</dt>
+                        <dd>{% if lib.modalidade == 'teste' %}{{ lib.primeiro_acesso_em|date:"d/m/Y" }}{% else %}{{ lib.inicio_em|date:"d/m/Y" }}{% endif %}</dd></div>
+                </dl>
+                {% elif situacao == 'aguardando' %}
+                <div class="ct-lib-topo"><span class="ct-lib-selo ok"><i class="fas fa-circle-check" aria-hidden="true"></i> Liberado</span><span class="ct-lib-modalidade">Teste · 15 dias</span></div>
+                <p>Os 15 dias começam a contar no seu primeiro acesso.</p>
+                {% else %}
+                <div class="ct-lib-topo"><span class="ct-lib-selo bloq"><i class="fas fa-ban" aria-hidden="true"></i> Bloqueado</span>
+                    <span class="ct-lib-modalidade">{% if situacao == 'expirado' %}{{ lib.nome_modalidade }} expirado em {{ lib.expira_em|date:"d/m/Y" }}{% elif situacao == 'bloqueado' %}Suspenso pela administração{% else %}Aguardando liberação{% endif %}</span></div>
+                {% endif %}
+                <p class="ct-nota"><i class="fas fa-circle-info" aria-hidden="true"></i> <span>O prazo conta em dias inteiros e termina às 23:59 do último dia. Para renovar ou mudar a modalidade, fale com a administração.</span></p>
+            </section>
+            {% endwith %}
+            {% endif %}
+
+            {% if numeros %}
+            <section class="ct-cartao">
+                <h2><i class="fas fa-chart-simple" aria-hidden="true"></i> No Docente Web</h2>
+                <div class="ct-numeros">
+                    {% for rotulo, valor in numeros %}<div><div class="rot">{{ rotulo }}</div><div class="val">{{ valor }}</div></div>{% endfor %}
+                </div>
+                <p class="ct-nota"><i class="fas fa-database" aria-hidden="true"></i> <span>Faça uma cópia de tudo em <a href="{% url 'meu_painel_backup' %}">Meus backups</a>.</span></p>
+            </section>
+            {% elif user.tipo_usuario == 'ALUNO' %}
+            <section class="ct-cartao">
+                <h2><i class="fas fa-users" aria-hidden="true"></i> Minhas turmas</h2>
+                {% if turmas_aluno %}
+                    <div class="ct-etiquetas">{% for t in turmas_aluno %}<span>{{ t.nome }}</span>{% endfor %}</div>
+                {% else %}
+                    <p>Você ainda não está em nenhuma turma.</p>
+                {% endif %}
+                <div class="ct-acoes" style="margin-top: 14px;">
+                    <a href="{% url 'ver_disciplinas_aluno' %}" class="btn btn-secondary btn-sm"><i class="fas fa-book-open" aria-hidden="true"></i> Minhas disciplinas</a>
+                </div>
+            </section>
+            {% endif %}
+        </div>
+    </div>
 </div>
 {% endblock %}

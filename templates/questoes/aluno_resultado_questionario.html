@@ -121,15 +121,19 @@
 
     <!-- Revisão detalhada: depende do professor -->
     {% if questionario.liberar_revisao %}
-        <a href="{% url 'revisar_questionario' questionario.uuid %}" class="btn btn-primary"><i class="fas fa-book-open me-1"></i> Ver revisão completa com gabarito</a>
+        <a href="{% if modo_visitante %}{% url 'questionario_link_revisao' token_link %}{% else %}{% url 'revisar_questionario' questionario.uuid %}{% endif %}" class="btn btn-primary"><i class="fas fa-book-open me-1"></i> Ver revisão completa com gabarito</a>
     {% else %}
         <div class="revisao-aviso">
             <i class="fas fa-lock fa-lg"></i>
             <div>A revisão detalhada, com as alternativas e o gabarito, será liberada pelo professor.</div>
         </div>
     {% endif %}
+    {% if modo_visitante %}
+        <p class="mt-3 text-muted small"><i class="fas fa-user me-1"></i> Respondido por <strong>{{ tentativa.nome_respondente }}</strong>{% if tentativa.identificacao_visitante %} ({{ tentativa.identificacao_visitante }}){% endif %}. Você já pode fechar esta página: seu resultado ficou registrado para o professor.</p>
+    {% else %}
     <div class="mt-3">
         <a href="{% url 'listar_questionarios_aluno' %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i> Voltar aos Questionários Assíncronos</a>
     </div>
+    {% endif %}
 </div>
 {% endblock %}

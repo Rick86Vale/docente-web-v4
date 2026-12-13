@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Liberação de professores · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/admin.css' %}">{% endblock %}
+
+{% block content %}
+<div class="ad">
+    <header class="ad-topo">
+        <div>
+            <h1><span class="ad-icone" aria-hidden="true"><i class="fas fa-key"></i></span> LIBERAÇÃO DE PROFESSORES</h1>
+            <p class="ad-sub">Teste (15 dias a partir do primeiro uso), mensal (30 dias) ou trimestral (90 dias), contados em dias inteiros: o acesso vale até as 23:59:59 do último dia. Professor bloqueado não entra no sistema;
+                depois de {{ carencia }} dias sem acesso, os alunos dele também perdem as aulas.</p>
+        </div>
+        <a href="{% url 'cadastrar_usuario_admin' %}?perfil=PROFESSOR" class="btn btn-secondary"><i class="fas fa-user-plus" aria-hidden="true"></i> Cadastrar professor</a>
+    </header>
+
+    {% include 'acesso/_alertas.html' %}
+
+    <nav class="lb-filtros" aria-label="Filtrar professores">
+        {% for cod, rot, qtd in filtros %}
+        <a href="?filtro={{ cod }}" class="lb-filtro{% if filtro == cod %} ativo{% endif %}"{% if filtro == cod %} aria-current="page"{% endif %}>{{ rot }} <span>{{ qtd }}</span></a>
+        {% endfor %}
+    </nav>
+
+    <div class="ad-cartao sem-borda">
+        <div class="ad-envolve">
+        {% if linhas %}
+        <table class="ad-tabela lb-tabela">
+            <thead><tr><th>Professor</th><th>Situação</th><th>Período</th><th>Alunos</th><th>Ações</th></tr></thead>
+            <tbody>
+            {% for l in linhas %}
+            <tr class="{% if l.alerta %}lb-alerta-{{ l.alerta }}{% endif %}">
+                <td>
+                    <a class="linha-link ad-pessoa" href="{% url 'indicadores_professor' l.professor.uuid %}">
+                        <span class="ad-avatar" aria-hidden="true">{% if l.professor.first_name %}{{ l.professor.first_name|first|upper }}{{ l.professor.last_name|first|upper }}{% else %}{{ l.professor.username|first|upper }}{% endif %}</span>
+                        <span><span class="nome">{{ l.professor.get_full_name|default:l.professor.username }}</span><br><span class="peq">{{ l.professor.username }}</span></span>
+                    </a>
+                </td>
+                <td>{% include 'acesso/_situacao.html' with lib=l.lib situacao=l.situacao alerta=l.alerta dias_restantes=l.dias_restantes dias_impedido=l.dias_impedido %}</td>
+                <td class="peq">
+                    {% if l.situacao == 'aguardando' %}
+                        Liberado em {{ l.lib.liberado_em|date:"d/m/Y" }}<br>os 15 dias começam no 1º acesso
+                    {% elif l.lib.expira_em %}
+                        {% if l.lib.primeiro_acesso_em and l.lib.modalidade == 'teste' %}1º uso {{ l.lib.primeiro_acesso_em|date:"d/m/Y H:i" }}{% else %}Início {{ l.lib.inicio_em|date:"d/m/Y" }}{% endif %}<br>
+                        {% if l.situacao == 'ativo' %}Válido até{% else %}Venceu em{% endif %} <strong style="color: var(--dw-tinta);">{{ l.lib.expira_em|date:"d/m/Y" }}</strong> às 23:59
+                    {% else %}—{% endif %}
+                </td>
+                <td class="peq">
+                    {% if l.alunos_bloqueados %}<span class="ad-selo escuro"><i class="fas fa-lock" aria-hidden="true"></i> Aulas bloqueadas</span>
+                    {% elif l.alunos_bloqueados_em %}Mantêm as aulas até<br><strong style="color: var(--dw-tinta);">{{ l.alunos_bloqueados_em|date:"d/m/Y" }}</strong>
+                    {% else %}Acesso normal{% endif %}
+                </td>
+                <td>{% include 'acesso/_acoes.html' with professor=l.professor lib=l.lib %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="ad-vazio">Nenhum professor neste filtro.</p>
+        {% endif %}
+        </div>
+    </div>
+    <p class="ad-nota">Renovar soma mais um ciclo a partir do vencimento atual (sem perder dias) ou de agora, se já venceu. "Liberar" com outra modalidade começa um período novo agora.</p>
+</div>
+{% endblock %}

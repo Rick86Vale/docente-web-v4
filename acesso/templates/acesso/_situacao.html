@@ -1,0 +1,15 @@
+{# Selo principal sempre "Liberado" (verde) ou "Bloqueado" (carmesim); o detalhe explica o motivo #}
+{% if situacao == 'ativo' or situacao == 'aguardando' %}
+    <span class="st-selo liberado"><i class="fas fa-circle-check" aria-hidden="true"></i> Liberado</span>
+    <div class="st-detalhe">{{ lib.nome_modalidade }}{% if situacao == 'aguardando' %} · aguardando 1º acesso{% endif %}</div>
+    {% if situacao == 'ativo' %}
+        {% if alerta == '1dia' %}<div class="lb-aviso um"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> {% if dias_restantes == 0 %}Vence hoje às 23:59{% else %}Vence amanhã às 23:59{% endif %}</div>
+        {% elif alerta == '5dias' %}<div class="lb-aviso cinco"><i class="fas fa-bell" aria-hidden="true"></i> Faltam {{ dias_restantes }} dias</div>
+        {% else %}<div class="st-detalhe">{{ dias_restantes }} dia{{ dias_restantes|pluralize }} restante{{ dias_restantes|pluralize }}</div>{% endif %}
+    {% endif %}
+{% else %}
+    <span class="st-selo bloqueado"><i class="fas fa-ban" aria-hidden="true"></i> Bloqueado</span>
+    <div class="st-detalhe">
+        {% if situacao == 'expirado' %}{{ lib.nome_modalidade }} expirado{% elif situacao == 'bloqueado' %}Bloqueado pelo administrador{% else %}Ainda não liberado{% endif %}{% if dias_impedido %} · há {{ dias_impedido }} dia{{ dias_impedido|pluralize }}{% endif %}
+    </div>
+{% endif %}

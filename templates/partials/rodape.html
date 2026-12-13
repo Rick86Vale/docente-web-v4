@@ -1,0 +1,60 @@
+{% load static %}
+{# Rodapé discreto do Docente Web. Não aparece no link público (modo_visitante); as telas de responder #}
+{# avaliação e os editores com barra fixa simplesmente não o incluem. CSS isolado em .dw-rodape. #}
+{% if not modo_visitante %}
+<link rel="stylesheet" href="{% static 'css/rodape.css' %}">
+{% with nome_rota=request.resolver_match.url_name %}
+<footer class="dw-rodape{% if is_admin %} dw-rodape-admin{% endif %}" role="contentinfo">
+    <div class="dw-rodape-dentro">
+        <div class="dw-rodape-marca">
+            <span class="dw-rodape-logo" aria-hidden="true">DW</span>
+            <div>
+                <strong>Docente Web</strong>
+                <span>Aulas, turmas e avaliações para ensinar e aprender em um só lugar.</span>
+            </div>
+        </div>
+
+        {% if user.is_authenticated and nome_rota != 'acesso_bloqueado' %}
+        <nav class="dw-rodape-links" aria-label="Atalhos do rodapé">
+            {% if is_admin %}
+                <a href="{% url 'dashboard_indicadores' %}">Indicadores</a>
+                <a href="{% url 'painel_liberacoes' %}">Liberações</a>
+                <a href="{% url 'cadastrar_usuario_admin' %}">Cadastrar usuário</a>
+            {% elif user.tipo_usuario == 'PROFESSOR' %}
+                <a href="{% url 'listar_turmas' %}">Turmas</a>
+                <a href="{% url 'listar_disciplinas' %}">Disciplinas</a>
+                <a href="{% url 'listar_questoes' %}">Questões</a>
+                <a href="{% url 'meu_painel_backup' %}">Backups</a>
+            {% elif user.tipo_usuario == 'ALUNO' %}
+                <a href="{% url 'ver_disciplinas_aluno' %}">Minhas disciplinas</a>
+                <a href="{% url 'listar_questionarios_aluno' %}">Questionários</a>
+                <a href="{% url 'quiz:aluno' %}">Quiz ao vivo</a>
+            {% endif %}
+            <a href="{% url 'perfil' %}">Meu perfil</a>
+        </nav>
+        {% elif not user.is_authenticated and nome_rota != 'login' %}
+        <nav class="dw-rodape-links" aria-label="Atalhos do rodapé"><a href="{% url 'login' %}">Entrar</a></nav>
+        {% endif %}
+    </div>
+
+    <div class="dw-rodape-base">
+        <span>Projeto e desenvolvimento: Ricardo Oliveira · 2026</span>
+        <a href="#top" class="dw-rodape-topo" data-dw-rodape-topo hidden><i class="fas fa-arrow-up" aria-hidden="true"></i> Voltar ao topo</a>
+    </div>
+</footer>
+<script>
+(function () {
+    // "Voltar ao topo" só aparece quando a página é comprida o bastante para precisar dele
+    var link = document.querySelector('[data-dw-rodape-topo]');
+    if (!link) return;
+    function avaliar() { link.hidden = document.documentElement.scrollHeight < window.innerHeight * 1.6; }
+    avaliar(); window.addEventListener('load', avaliar);
+    link.addEventListener('click', function (e) {
+        e.preventDefault();
+        var suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        window.scrollTo({ top: 0, behavior: suave ? 'smooth' : 'auto' });
+    });
+})();
+</script>
+{% endwith %}
+{% endif %}

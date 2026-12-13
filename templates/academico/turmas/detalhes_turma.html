@@ -1,37 +1,70 @@
 {% extends 'base.html' %}
+{% load static %}
+{% block title %}Detalhes da turma · {{ turma.nome }} · Docente Web{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/turmas.css' %}">
+{% endblock %}
+
 {% block content %}
-<div class="header">
-    <h1>Turma: {{ turma.nome }}</h1>
-    
-</div>
+<div class="dt">
+    <header class="dt-topo">
+        <div>
+            <h1><span class="dt-icone" aria-hidden="true"><i class="fas fa-users"></i></span> DETALHES DA TURMA</h1>
+            <p class="dt-sub"><strong>{{ turma.nome }}</strong> · {{ turma.ano }}{% if turma.instituicao %} · {{ turma.instituicao.nome }}{% endif %}</p>
+        </div>
+        <div class="dt-acoes">
+            <a href="{% url 'listar_turmas' %}" class="btn btn-secondary"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar para turmas</a>
+        </div>
+    </header>
 
-<div class="turma-info" style="margin-top: 20px;">
-    <p><strong>Ano:</strong> {{ turma.ano }}</p>
-    <p><strong>Instituição:</strong> {{ turma.instituicao.nome|default:"Não informada" }}</p>
-    
-    <h3>Disciplinas</h3>
-    <ul>
-        {% for disc in turma.disciplinas.all %}
-            <li>{{ disc.nome }}</li>
-        {% endfor %}
-    </ul>
-</div>
+    <div class="dt-grade">
+        <section class="dt-cartao">
+            <h2><i class="fas fa-circle-info" aria-hidden="true"></i> Informações</h2>
+            <dl class="dt-dados">
+                <dt>Turma</dt><dd>{{ turma.nome }}</dd>
+                <dt>Ano</dt><dd>{{ turma.ano }}</dd>
+                <dt>Instituição</dt><dd>{{ turma.instituicao.nome|default:"Não informada" }}</dd>
+            </dl>
+        </section>
 
-<div style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 20px 0; border: 1px dashed #4338ca;">
-    <h3>Link de Matrícula</h3>
-    <p>Envie este link para seus alunos:</p>
-    <code style="background: #e2e8f0; padding: 5px; display: block; word-break: break-all;">
-        {{ request.scheme }}://{{ request.get_host }}{% url 'matricular_aluno' turma.uuid %}
-    </code>
-</div>
-<div style="background: #f8f9fa; padding: 15px; border-radius: 5px; margin: 20px 0; border: 1px dashed #4338ca;">
-    <h3>Código da Turma</h3>
-    <p>Passe este código para seus alunos:</p>
-    
-    <code style="background: #e2e8f0; padding: 10px; font-size: 1.5em; display: block; letter-spacing: 2px;">
-        {{ turma.codigo_convite }}
-    </code>
-</div>
+        <section class="dt-cartao">
+            <h2><i class="fas fa-book" aria-hidden="true"></i> Disciplinas</h2>
+            <ul class="dt-disc">
+                {% for disc in turma.disciplinas.all %}
+                    <li>{{ disc.nome }}</li>
+                {% empty %}
+                    <li class="dt-vazio" style="background:none;border:0;padding:0">Nenhuma disciplina vinculada.</li>
+                {% endfor %}
+            </ul>
+        </section>
 
-<a href="{% url 'listar_turmas' %}">Voltar para Turmas</a>
+        <section class="dt-cartao largo">
+            <h2><i class="fas fa-link" aria-hidden="true"></i> Link de matrícula</h2>
+            <p>Envie este link para seus alunos: ao abrir, eles entram direto na turma.</p>
+            <div class="dt-copiar">
+                <span class="dt-valor" id="link-turma">{{ request.scheme }}://{{ request.get_host }}{% url 'matricular_aluno' turma.uuid %}</span>
+                <button type="button" class="btn btn-primary" data-copiar="link-turma" aria-label="Copiar o link de matrícula">
+                    <i class="fas fa-copy" aria-hidden="true"></i> <span>Copiar</span>
+                </button>
+            </div>
+        </section>
+
+        <section class="dt-cartao largo">
+            <h2><i class="fas fa-key" aria-hidden="true"></i> Código da turma</h2>
+            <p>Ou passe este código: o aluno digita na página inicial dele ou em <strong>Minhas disciplinas</strong>.</p>
+            <div class="dt-copiar">
+                <span class="dt-valor codigo" id="codigo-turma">{{ turma.codigo_convite }}</span>
+                <button type="button" class="btn btn-primary" data-copiar="codigo-turma" aria-label="Copiar o código da turma">
+                    <i class="fas fa-copy" aria-hidden="true"></i> <span>Copiar</span>
+                </button>
+            </div>
+            <p class="dt-dica">5 caracteres, letras e números. Para evitar confusão ao ditar, o código não usa 0, O, 1, I nem L.</p>
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/copiar.js' %}" defer></script>
 {% endblock %}

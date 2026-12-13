@@ -1,39 +1,61 @@
-<!-- Path: templates/academico/professor/gerenciar_meu_backup.html -->
 {% extends 'base.html' %}
+{% load static %}
+{% block title %}Meus backups · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/backup.css' %}">{% endblock %}
 
 {% block content %}
-<div class="container mt-4" style="max-width: 800px;">
-    <div class="card shadow-sm border-0 rounded-4 p-4">
-        <h2 class="fw-bold text-dark mb-2">
-            <i class="fas fa-database me-2" style="color: #0F766E;"></i> Meus Backups e Estrutura de Dados
-        </h2>
-        <p class="text-muted small mb-4">
-            Gerencie o salvamento automático das suas instituições, disciplinas, turmas e arquivos de mídia. Você pode baixar uma cópia completa ou restaurar seus dados a qualquer momento.
-        </p>
-
-        <!-- Formulário de Periodicidade -->
-        <form method="POST" class="mb-4 p-3 bg-light rounded-3">
-            {% csrf_token %}
-            <label class="fw-bold mb-2">Periodicidade de Salvamento Automático:</label>
-            <div class="d-flex align-items-center" style="gap: 15px;">
-                <select name="frequencia" class="form-select" style="max-width: 300px;">
-                    <option value="diario" {% if config.frequencia == 'diario' %}selected{% endif %}>A cada 24 horas</option>
-                    <option value="semanal" {% if config.frequencia == 'semanal' %}selected{% endif %}>1 vez por semana</option>
-                    <option value="nunca" {% if config.frequencia == 'nunca' %}selected{% endif %}>Manual (Apenas sob demanda)</option>
-                </select>
-                <button type="submit" class="btn btn-dark">Salvar Preferência</button>
-            </div>
-        </form>
-
-        <!-- Ações de Download e Upload -->
-        <div class="d-flex gap-3 mt-4">
-            <a href="{% url 'meu_exportar_backup_zip' %}" class="btn btn-success fw-bold flex-fill py-2 text-decoration-none text-center">
-                <i class="fas fa-download me-2"></i> Baixar Meu Backup Completo (.zip)
-            </a>
-            <a href="{% url 'meu_importar_backup_zip' %}" class="btn btn-outline-primary fw-bold flex-fill py-2 text-decoration-none text-center">
-                <i class="fas fa-upload me-2"></i> Restaurar / Importar Backup
-            </a>
+<div class="bk">
+    <header class="bk-topo">
+        <div>
+            <h1><span class="bk-icone" aria-hidden="true"><i class="fas fa-database"></i></span> MEUS BACKUPS</h1>
+            <p class="bk-sub">Cópia de segurança de tudo o que é seu no Docente Web, em um único arquivo .zip.</p>
         </div>
+    </header>
+
+    <div class="bk-grade">
+        <section class="bk-cartao">
+            <h2><i class="fas fa-download" aria-hidden="true"></i> Baixar backup</h2>
+            <p>Gera agora um arquivo com toda a sua estrutura e as imagens usadas nela. Guarde-o em um local seguro (ex.: Google Drive, pendrive).</p>
+            <a href="{% url 'meu_exportar_backup_zip' %}" class="btn btn-success" id="baixar-backup"><i class="fas fa-file-zipper" aria-hidden="true"></i> <span>Baixar meu backup completo (.zip)</span></a>
+            <p class="bk-nota"><i class="fas fa-user-shield" aria-hidden="true"></i> O arquivo tem nomes e e-mails dos seus alunos, mas <strong>não</strong> guarda senhas.</p>
+        </section>
+
+        <section class="bk-cartao" id="restaurar">
+            <h2><i class="fas fa-rotate-left" aria-hidden="true"></i> Restaurar backup</h2>
+            <p>Envie um backup baixado aqui. Antes de gravar, você vê uma <strong>prévia</strong> do que será restaurado.</p>
+            <form method="post" action="{% url 'meu_importar_backup_zip' %}" enctype="multipart/form-data" id="form-restaurar">
+                {% csrf_token %}
+                <label for="arquivo_zip" class="visually-hidden" style="position:absolute;left:-9999px">Arquivo do backup (.zip)</label>
+                <input type="file" name="arquivo_zip" id="arquivo_zip" accept=".zip,application/zip" required class="bk-campo-arquivo">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-magnifying-glass" aria-hidden="true"></i> <span>Ver prévia da restauração</span></button>
+            </form>
+            <p class="bk-nota"><i class="fas fa-shield-halved" aria-hidden="true"></i> A restauração <strong>recria o que estiver faltando</strong> e nunca altera nem apaga o que já existe.</p>
+        </section>
+
+        <section class="bk-cartao largo">
+            <h2><i class="fas fa-list-check" aria-hidden="true"></i> O que entra no backup</h2>
+            <ul class="bk-lista">
+                {% for rotulo, qtd in resumo %}
+                    <li class="{% if not qtd %}zero{% endif %}"><span>{{ rotulo }}</span><strong>{{ qtd }}</strong></li>
+                {% endfor %}
+                <li><span>Imagens e arquivos usados</span><strong><i class="fas fa-check" aria-hidden="true"></i></strong></li>
+            </ul>
+        </section>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Retorno visual enquanto o servidor monta o .zip / confere o arquivo enviado
+    document.getElementById('baixar-backup').addEventListener('click', e => {
+        const b = e.currentTarget, rotulo = b.querySelector('span');
+        rotulo.textContent = 'Gerando o arquivo… o download começa em instantes';
+        setTimeout(() => { rotulo.textContent = 'Baixar meu backup completo (.zip)'; }, 8000);
+    });
+    document.getElementById('form-restaurar').addEventListener('submit', e => {
+        const b = e.currentTarget.querySelector('button');
+        b.setAttribute('aria-busy', 'true'); b.querySelector('span').textContent = 'Conferindo o arquivo…';
+    });
+</script>
 {% endblock %}

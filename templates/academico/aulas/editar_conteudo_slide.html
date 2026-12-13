@@ -1,95 +1,232 @@
 {% extends 'base.html' %}
+{% block title %}Customizar slides · {{ aula.titulo }} · Docente Web{% endblock %}
 
 {% block extra_css %}
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/codigo.css' %}">
 <style>
-    /* Layout de Livro (Side-by-side) */
-    .book-container { display: flex; height: 75vh; width: 100%; box-shadow: 0 0 20px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden; background: #fff; }
-    .page { flex: 1; padding: 30px; overflow-y: auto; display: flex; flex-direction: column; }
-    .page-left { background: #fdfdfd; border-right: 1px solid #eee; }
-    .page-right { background: #ffffff; }
+    /* Página larga: ocupa quase toda a tela (o .content do tema limita a largura das demais) */
+    .sl { width: min(1680px, 96vw); margin: 26px auto 40px; }
+    .sl-topo { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+    .sl-topo h1 { margin: 0; display: flex; align-items: center; gap: 12px; font-size: 1.7rem; font-weight: 800; color: var(--dw-tinta); }
+    .sl-icone { width: 46px; height: 46px; border-radius: 13px; display: inline-grid; place-items: center; flex: 0 0 auto;
+        background: linear-gradient(135deg, #f97316, #db2777); color: #fff; font-size: 1.2rem; box-shadow: 0 6px 16px rgba(219, 39, 119, .28); }
+    .sl-sub { margin: 6px 0 0; color: var(--dw-suave); }
+    .sl-sub strong { color: var(--dw-texto); }
+    .sl-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
 
-    /* Estilos do Preview */
-    .markdown-body { font-family: sans-serif; line-height: 1.6; }
-    .markdown-body img { max-width: 100%; height: auto; display: block; margin: 20px auto; border-radius: 4px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-    
-    textarea { flex: 1; width: 100%; border: 1px solid #ddd; border-radius: 4px; padding: 15px; font-family: monospace; resize: none; background: #fafafa; margin-top: 10px; }
+    .sl-cartao { background: var(--dw-cartao); border: 1px solid var(--dw-linha); border-radius: var(--dw-raio); box-shadow: var(--dw-sombra); padding: 18px 20px; }
+    .sl-cartao h2 { font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--dw-suave); margin: 0 0 12px;
+        display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 
-    /* Container que simula o Slide */
-    .slide-preview-container {
-        width: 100%;
-        aspect-ratio: 16 / 9; /* Formato padrão de slides */
-        background: #fff;
-        border: 2px solid #333;
-        border-radius: 8px;
-        padding: 40px;
-        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-        display: flex;
-        flex-direction: column;
-        justify-content: center; /* Centraliza conteúdo verticalmente */
-        overflow: hidden;
-    }
+    /* Modelos visuais */
+    .sl-modelos { margin-bottom: 16px; }
+    .sl-lista-modelos { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .sl-modelo { position: relative; display: block; cursor: pointer; border: 2px solid var(--dw-linha); border-radius: 12px; padding: 8px; background: #fff;
+        transition: border-color .15s, box-shadow .15s; }
+    .sl-modelo:hover { border-color: var(--dw-indigo-borda); }
+    .sl-modelo input { position: absolute; opacity: 0; pointer-events: none; }
+    .sl-modelo:has(input:checked) { border-color: var(--dw-indigo-500); box-shadow: var(--dw-foco); }
+    .sl-modelo:has(input:focus-visible) { box-shadow: var(--dw-foco); }
+    .sl-mini { aspect-ratio: 16 / 9; border-radius: 7px; padding: 9% 10%; display: flex; flex-direction: column; gap: 6%; overflow: hidden; border: 1px solid rgba(0,0,0,.08); }
+    .sl-mini .t { height: 13%; width: 62%; border-radius: 3px; }
+    .sl-mini .b { height: 5%; width: 22%; border-radius: 2px; }
+    .sl-mini .l { height: 6%; border-radius: 2px; opacity: .55; }
+    .sl-modelo .nome { display: flex; align-items: center; gap: 6px; font-weight: 800; color: var(--dw-tinta); margin: 8px 2px 2px; font-size: .92rem; }
+    .sl-modelo .nome .ok { margin-left: auto; color: var(--dw-indigo-500); display: none; }
+    .sl-modelo:has(input:checked) .nome .ok { display: inline; }
+    .sl-modelo .desc { font-size: .76rem; color: var(--dw-suave); margin: 0 2px; line-height: 1.35; }
+    .sl-status { font-size: .8rem; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--dw-verde); }
+    .sl-status.erro { color: var(--dw-vermelho); }
 
-    /* Ajuste fino da tipografia dentro do "slide" */
-    #markdown-preview {
-        width: 100%;
-        height: 100%;
-        overflow-y: auto;
-    }
-    
-    .markdown-body h1 { font-size: 2.5rem !important; color: #16ac75; }
-    .markdown-body h2 { font-size: 2rem !important; color: #333; }
-    .markdown-body p { font-size: 1.2rem !important; }
+    /* Editor + preview */
+    .sl-colunas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; height: calc(100vh - 150px); min-height: 560px; }
+    @media (max-width: 1000px) { .sl-colunas { grid-template-columns: 1fr; height: auto; } .sl-editor textarea { min-height: 420px; } .sl-previa .rolagem { max-height: 80vh; } }
+    .sl-colunas .sl-cartao { display: flex; flex-direction: column; min-height: 0; }
+    .sl-editor textarea { flex: 1; width: 100%; box-sizing: border-box; resize: none; border: 1px solid var(--dw-campo); border-radius: 10px; padding: 14px 16px;
+        font: .92rem/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--dw-tinta); background: #f8fafc; }
+    .sl-editor textarea:focus { outline: none; border-color: #6366f1; box-shadow: var(--dw-foco); background: #fff; }
+    .sl-dica { font-size: .8rem; color: var(--dw-suave); margin: 8px 0 0; }
+    .sl-dica code { font-size: .78rem; }
+    .sl-previa .rolagem { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 6px 4px 2px; display: grid; gap: 14px; align-content: start; }
+    .sl-num { font-size: .72rem; font-weight: 800; color: var(--dw-suave); margin: 0 0 4px; text-transform: uppercase; letter-spacing: .05em; }
 
+    /* Slide do preview (16:9): as cores vêm do modelo escolhido, via variáveis */
+    .slide { container-type: inline-size; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; box-shadow: 0 6px 18px rgba(15, 23, 42, .18);
+        background: var(--s-fundo); color: var(--s-texto); font-family: var(--s-fonte); padding: 3.4% 5.2%;   /* % = largura do slide (cqw aqui mediria a tela) */ display: flex; flex-direction: column; border: 1px solid rgba(0,0,0,.08); }
+    .slide h3 { margin: 0; font-size: 4.1cqw; font-weight: 700; color: var(--s-titulo); line-height: 1.15; font-family: inherit; }
+    .slide .barra { width: 12cqw; height: .55cqw; background: var(--s-destaque); border-radius: 2px; margin: 1.6cqw 0 2.2cqw; flex: 0 0 auto; }
+    .slide .corpo { font-size: 2.08cqw; line-height: 1.4; overflow: hidden; flex: 1; min-height: 0; display: flex; gap: 2.6cqw; }
+    .slide .fluxo { flex: 1; min-width: 0; }
+    .slide .lado-imagens { flex: 0 0 41%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 1.3cqw; min-height: 0; }
+    .slide .lado-imagens.sozinhas { flex: 1; }
+    .slide .lado-imagens img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; flex: 1 1 0; margin: 0; }
+    .slide .corpo li::marker { color: var(--s-destaque); }
+    .slide .corpo :is(h1, h2, h3, h4) { color: var(--s-titulo); font-size: 1.15em; margin: .3em 0; font-family: inherit; }
+    .slide .corpo p { margin: 0 0 .5em; }
+    .slide .corpo :is(ul, ol) { margin: 0 0 .5em; padding-left: 1.3em; }
+    .slide .corpo :not(pre) > code { font-family: Consolas, ui-monospace, monospace; font-size: .95em; background: none; border: 0; padding: 0; color: inherit; }
+    /* Código no estilo da impressão (static/css/impressao.css): fundo creme, barra verde, números em cinza */
+    .slide .corpo .codehilite { --code-bg: #f4f2ec; --code-borda: #e3dfd5; --code-num: #a39e93; --code-gutter: 2.6em;
+        margin: .5em 0 .7em; border: 0; border-left: .3cqw solid #1f7a35; border-radius: 0; background: #f4f2ec; }
+    .slide .corpo .codehilite pre { font-family: Consolas, ui-monospace, monospace; font-size: .75em; line-height: 1.35; padding: .7cqw 1cqw .7cqw 0;
+        white-space: pre-wrap; overflow: visible; overflow-wrap: anywhere; color: #1f2937; }
+    .slide .corpo .codehilite code { min-width: 0; }
+    .slide .corpo .codehilite .linenos { position: static; background: transparent; }
+    .slide .corpo a { color: var(--s-destaque); }
+    .slide.capa { background: var(--s-capa-fundo); justify-content: center; align-items: center; text-align: center; }
+    .slide.capa h3 { color: var(--s-capa-titulo); font-size: 5.6cqw; }
+    .slide.capa .barra { margin: 2cqw auto; }
+    .slide.capa .sub { color: var(--s-capa-sub); font-size: 2.8cqw; }
 </style>
-<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 {% endblock %}
 
 {% block content %}
-<div class="container" style="padding: 20px;">
-    <div style="margin-bottom: 20px;">
-        <h2>Customizar Slides: {{ aula.titulo }}</h2>
-        <p>Ajuste o conteúdo para os slides. Estas alterações são exclusivas para a apresentação.</p>
-    </div>
-
-    <form method="POST" class="book-container" id="slide-form">
-        {% csrf_token %}
-        
-        <div class="page page-left">
-            <label><strong>Markdown dos Slides:</strong></label>
-            <textarea name="conteudo_slide">{{ aula.conteudo }}</textarea>
-            
-            <div style="margin-top: 20px; display: flex; gap: 10px;">
-                <button type="submit" class="btn btn-success">
-                    <i class="fas fa-file-powerpoint"></i> Gerar e Baixar .pptx
-                </button>
-                <!-- Botão Voltar para a Aula -->
-                <a href="{% url 'visualizar_aula' aula.uuid %}" class="btn btn-secondary">
-                    <i class="fas fa-arrow-left"></i> Voltar à Aula
-                </a>
-            </div>
+<div class="sl">
+    <header class="sl-topo">
+        <div>
+            <h1><span class="sl-icone" aria-hidden="true"><i class="fas fa-file-powerpoint"></i></span> Customizar slides</h1>
+            <p class="sl-sub"><strong>{{ aula.titulo }}</strong> · {{ aula.disciplina.nome }}. As alterações no texto valem só para esta apresentação; o modelo visual vale para todas as aulas da disciplina.</p>
         </div>
+        <div class="sl-acoes">
+            <a href="{% url 'visualizar_aula' aula.uuid %}" class="btn btn-secondary"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar à aula</a>
+            <button type="submit" form="slide-form" class="btn btn-primary"><i class="fas fa-download" aria-hidden="true"></i> Gerar e baixar .pptx</button>
+        </div>
+    </header>
 
-        <div class="page page-right" style="background: #e0dcd3;"> <!-- Cor de fundo para destacar o "slide" -->
-            <h3 style="margin-top: 0;">Preview Visual</h3>
-            
-            <div class="slide-preview-container">
-                <div id="markdown-preview" class="markdown-body"></div>
+    <form method="post" id="slide-form">
+        {% csrf_token %}
+
+        <section class="sl-cartao sl-modelos" aria-labelledby="titulo-modelos">
+            <h2 id="titulo-modelos">
+                <span>Modelo visual · padrão da disciplina</span>
+                <span class="sl-status" id="status-modelo" role="status" aria-live="polite">Atual: {{ modelo_atual_nome }}</span>
+            </h2>
+            <div class="sl-lista-modelos" role="radiogroup" aria-label="Modelo visual dos slides">
+                {% for chave, m in modelos.items %}
+                    <label class="sl-modelo">
+                        <input type="radio" name="modelo" value="{{ chave }}"{% if chave == modelo_atual %} checked{% endif %}>
+                        <span class="sl-mini" style="background:#{{ m.fundo }}" aria-hidden="true">
+                            <span class="t" style="background:#{{ m.titulo }}"></span>
+                            <span class="b" style="background:#{{ m.destaque }}"></span>
+                            <span class="l" style="background:#{{ m.texto }};width:86%"></span>
+                            <span class="l" style="background:#{{ m.texto }};width:70%"></span>
+                            <span class="l" style="background:#{{ m.texto }};width:78%"></span>
+                        </span>
+                        <span class="nome">{{ m.nome }} <i class="fas fa-circle-check ok" aria-hidden="true"></i></span>
+                        <span class="desc">{{ m.descricao }}</span>
+                    </label>
+                {% endfor %}
             </div>
+        </section>
+
+        <div class="sl-colunas">
+            <section class="sl-cartao sl-editor" aria-labelledby="titulo-editor">
+                <h2 id="titulo-editor"><label for="conteudo-slide" style="margin:0">Markdown dos slides</label></h2>
+                <textarea name="conteudo_slide" id="conteudo-slide" spellcheck="true">{{ aula.conteudo }}</textarea>
+                <p class="sl-dica">Uma linha com <code>---</code> separa os slides. A primeira linha começando com <code>#</code> vira o título do slide.</p>
+            </section>
+
+            <section class="sl-cartao sl-previa" aria-labelledby="titulo-previa">
+                <h2 id="titulo-previa"><span>Prévia</span><span id="contagem" style="text-transform:none;letter-spacing:0"></span></h2>
+                <div class="rolagem" id="previa"></div>
+            </section>
         </div>
     </form>
 </div>
+{{ modelos|json_script:"dados-modelos" }}
+{{ aula.titulo|json_script:"titulo-aula" }}
+{{ aula.disciplina.nome|json_script:"nome-disciplina" }}
+{% endblock %}
 
+{% block extra_js %}
 <script>
-    const textarea = document.querySelector('textarea[name="conteudo_slide"]');
-    const previewDiv = document.getElementById('markdown-preview');
+(function () {
+    const MODELOS = JSON.parse(document.getElementById('dados-modelos').textContent);
+    const TITULO_AULA = JSON.parse(document.getElementById('titulo-aula').textContent);
+    const SUBTITULO = JSON.parse(document.getElementById('nome-disciplina').textContent);
+    const URL_MODELO = "{% url 'definir_modelo_slides' aula.uuid %}";
+    const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    const textarea = document.getElementById('conteudo-slide');
+    const previa = document.getElementById('previa');
+    const status = document.getElementById('status-modelo');
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-    function updatePreview() {
-        previewDiv.innerHTML = marked.parse(textarea.value, { sanitize: false });
+    const URL_PREVIA = "{% url 'previa_slides' aula.uuid %}";
+
+    function aplicarModelo(chave) {
+        const m = MODELOS[chave] || MODELOS.classico;
+        const v = { fundo: m.fundo, titulo: m.titulo, texto: m.texto, destaque: m.destaque,
+                    'capa-fundo': m.capa_fundo, 'capa-titulo': m.capa_titulo, 'capa-sub': m.capa_sub };
+        for (const [k, hex] of Object.entries(v)) previa.style.setProperty('--s-' + k, '#' + hex);
+        previa.style.setProperty('--s-fonte', m.fonte_css);
     }
 
-    textarea.addEventListener('input', updatePreview);
-    
-    // Inicia o preview ao carregar a página
-    updatePreview();
+    // Mesmo layout do .pptx: com texto/código, as imagens vão para uma coluna à direita;
+    // sozinhas, ocupam o slide. Se não couber, a fonte diminui (como no arquivo).
+    function montarCorpo(corpo, html) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = html;
+        const imagens = [...tmp.querySelectorAll('img')];
+        imagens.forEach(img => {
+            const pai = img.parentElement;
+            img.remove();
+            if (pai !== tmp && !pai.textContent.trim() && !pai.querySelector('img')) pai.remove();
+        });
+        const temFluxo = tmp.textContent.trim() !== '';
+        if (temFluxo) { tmp.className = 'fluxo markdown-body'; corpo.appendChild(tmp); }   // markdown-body: cores do código (codigo.css)
+        if (imagens.length) {
+            const lado = document.createElement('div');
+            lado.className = 'lado-imagens' + (temFluxo ? '' : ' sozinhas');
+            imagens.forEach(i => lado.appendChild(i));
+            corpo.appendChild(lado);
+        }
+        if (temFluxo) {
+            let fator = 1;
+            while (fator > 0.5 && tmp.scrollHeight > corpo.clientHeight + 1) { fator -= 0.05; tmp.style.fontSize = fator + 'em'; }
+        }
+    }
+
+    let espera = null, pedido = 0;
+    async function atualizar() {
+        const meu = ++pedido;
+        const corpoPost = new FormData(); corpoPost.append('conteudo', textarea.value); corpoPost.append('csrfmiddlewaretoken', csrf);
+        let slides = [];
+        try {
+            const r = await fetch(URL_PREVIA, { method: 'POST', body: corpoPost, credentials: 'same-origin' });
+            if (!r.ok) throw new Error();
+            slides = (await r.json()).slides;
+        } catch (e) { return; }
+        if (meu !== pedido) return;            // chegou uma resposta mais nova
+        let html = `<div><p class="sl-num">Capa</p><div class="slide capa"><h3>${esc(TITULO_AULA)}</h3><div class="barra"></div><div class="sub">${esc(SUBTITULO)}</div></div></div>`;
+        slides.forEach((s, i) => {
+            html += `<div><p class="sl-num">Slide ${i + 1}</p><div class="slide"><h3>${esc(s.titulo)}</h3><div class="barra"></div><div class="corpo" data-i="${i}"></div></div></div>`;
+        });
+        previa.innerHTML = html;
+        previa.querySelectorAll('.corpo').forEach(c => montarCorpo(c, slides[+c.dataset.i].html));
+        document.getElementById('contagem').textContent = `${slides.length + 1} slide(s) com a capa`;
+    }
+    textarea.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(atualizar, 400); });
+
+    // Escolher um modelo: muda a prévia na hora e grava como padrão da disciplina
+    document.querySelectorAll('input[name=modelo]').forEach(r => r.addEventListener('change', async () => {
+        aplicarModelo(r.value);
+        status.className = 'sl-status';
+        status.textContent = 'Salvando…';
+        try {
+            const corpo = new FormData(); corpo.append('modelo', r.value); corpo.append('csrfmiddlewaretoken', csrf);
+            const resp = await fetch(URL_MODELO, { method: 'POST', body: corpo, credentials: 'same-origin' });
+            if (!resp.ok) throw new Error();
+            const d = await resp.json();
+            status.textContent = `✓ "${d.nome}" agora é o padrão de ${d.disciplina}`;
+        } catch (e) {
+            status.className = 'sl-status erro';
+            status.textContent = 'Não foi possível salvar. Ele será salvo ao gerar o .pptx.';
+        }
+    }));
+
+    aplicarModelo(document.querySelector('input[name=modelo]:checked')?.value || 'classico');
+    atualizar();
+})();
 </script>
 {% endblock %}

@@ -77,6 +77,9 @@ def detalhes_disciplina(request, pk):
     
     if not e_autor and not e_aluno:
         raise PermissionDenied("Você não tem acesso a esta disciplina.")
+    if not e_autor:
+        from ..permissoes import exigir_conteudo_disponivel
+        exigir_conteudo_disponivel(disciplina)
 
     # Se for aluno, buscamos as aulas que ele marcou como lidas
     aulas_lidas_ids = []
@@ -86,11 +89,8 @@ def detalhes_disciplina(request, pk):
         aluno = Aluno.objects.get(user=request.user)
         aulas_lidas_ids = AulaLida.objects.filter(aluno=aluno, aula__disciplina=disciplina).values_list('aula_id', flat=True)
 
-    # Painel do professor: cada aula com Recursos, Slides, Quiz e Publicação
-    aulas_gestao = []
-    if e_autor:
-        from django.db.models import Count
-        aulas_gestao = disciplina.aulas.annotate(n_quizzes=Count('quizzes')).order_by('ordem')
+    # Painel do professor: cada aula com Recursos, Slides e Publicação
+    aulas_gestao = disciplina.aulas.order_by('ordem') if e_autor else []
 
     return render(request, 'academico/disciplinas/detalhes_disciplina.html', {
         'disciplina': disciplina,
