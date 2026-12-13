@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ prova.codigo }} · {{ prova.titulo }} · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/provas.css' %}">{% endblock %}
+
+{% block content %}
+<div class="pv">
+    <a href="{% url 'provas:listar' %}" class="pv-voltar"><i class="fas fa-arrow-left" aria-hidden="true"></i> Provas</a>
+    <header class="pv-topo">
+        <div>
+            <span class="pv-selo pv-codigo" style="font-size: .85rem;">{{ prova.codigo }}</span>
+            <h1 style="margin-top: 8px; letter-spacing: 0;">{{ prova.titulo }}</h1>
+            <p class="pv-sub">{% for d in disciplinas %}{{ d.nome }}{% if not forloop.last %} · {% endif %}{% endfor %} — criada em {{ prova.criada_em|date:"d/m/Y H:i" }}</p>
+        </div>
+        <div class="pv-acoes">
+            <label class="pv-layout-sel">Layout
+                <select data-layout-impressao aria-label="Layout de impressão">
+                    <option value="padrao">Padrão</option><option value="duas">Duas colunas</option><option value="grande">Letra grande</option><option value="extragrande">Letra extragrande</option>
+                </select></label>
+            <a href="{% url 'provas:imprimir_todas' prova.uuid %}" class="btn btn-primary" target="_blank" rel="noopener" data-link-impressao><i class="fas fa-print" aria-hidden="true"></i> Imprimir todas as versões</a>
+            <a href="{% url 'provas:gabarito' prova.uuid %}" class="btn btn-secondary" target="_blank" rel="noopener"><i class="fas fa-key" aria-hidden="true"></i> Gabarito de todas</a>
+            <form method="post" action="{% url 'provas:regerar' prova.uuid %}" onsubmit="return confirm('Gerar as versões de novo? As questões e ordens serão sorteadas outra vez (as trocas manuais serão perdidas).');">
+                {% csrf_token %}<button type="submit" class="btn btn-secondary"><i class="fas fa-shuffle" aria-hidden="true"></i> Gerar de novo</button></form>
+            <form method="post" action="{% url 'provas:excluir' prova.uuid %}" onsubmit="return confirm('Excluir a prova {{ prova.codigo }} e todas as versões? As questões continuam no banco.');">
+                {% csrf_token %}<button type="submit" class="btn btn-outline-danger"><i class="fas fa-trash" aria-hidden="true"></i> Excluir</button></form>
+        </div>
+    </header>
+
+    <div class="pv-config">
+        <div><div class="rot">Versões</div><div class="val">{{ prova.num_versoes }}</div></div>
+        <div><div class="rot">Questões por versão</div><div class="val">{{ prova.total_questoes }}</div></div>
+        <div><div class="rot">Variação</div><div class="val">{% if prova.modo_variacao == 'questoes' %}Questões diferentes{% else %}Mesmas questões{% endif %}</div></div>
+        <div><div class="rot">Composição</div><div class="val">{% if prova.diferentes_efetivo %}{{ prova.base_comum }} comuns + {{ prova.diferentes_efetivo }} exclusivas{% else %}{{ prova.total_questoes }} comuns{% endif %}</div></div>
+        <div><div class="rot">Embaralhar</div><div class="val">{% if prova.embaralhar_questoes and prova.embaralhar_alternativas %}Questões e alternativas{% elif prova.embaralhar_questoes %}Questões{% elif prova.embaralhar_alternativas %}Alternativas{% else %}Não{% endif %}</div></div>
+        <div><div class="rot">Banco da prova</div><div class="val">{{ prova.questoes.count }} <span style="font-size: .8rem; font-weight: 600; color: var(--dw-suave);">({{ livres }} livre{{ livres|pluralize }} para troca)</span></div></div>
+    </div>
+
+    <div class="pv-cartao" style="margin-top: 14px;">
+        <h2>Cabeçalho impresso</h2>
+        <dl class="pv-cabecalho-resumo">
+            <div><dt>Instituição</dt><dd>{{ prova.instituicao|default:"—" }}</dd></div>
+            <div><dt>Curso</dt><dd>{{ prova.curso|default:"—" }}</dd></div>
+            <div><dt>Disciplina</dt><dd>{{ prova.disciplina_cabecalho|default:"—" }}</dd></div>
+            <div><dt>Professor(a)</dt><dd>{{ prova.professor_nome|default:"—" }}</dd></div>
+        </dl>
+        {% if prova.instrucoes %}<p style="margin: 4px 0 0; white-space: pre-line;"><strong>Instruções:</strong> {{ prova.instrucoes }}</p>{% endif %}
+    </div>
+
+    <nav class="pv-abas" aria-label="Versões da prova">
+        {% for v in versoes %}<a href="?v={{ v.numero }}" class="pv-aba{% if v == atual %} ativa{% endif %}"{% if v == atual %} aria-current="page"{% endif %}><span class="pv-codigo">{{ v.codigo }}</span></a>{% endfor %}
+    </nav>
+
+    {% if atual %}
+    <section class="pv-cartao">
+        <div class="pv-versao-topo">
+            <div>
+                <h2 style="margin: 0; font-size: 1.1rem; color: var(--dw-tinta); text-transform: none; letter-spacing: 0;">Versão {{ atual.numero }} · <span class="pv-codigo">{{ atual.codigo }}</span></h2>
+                <div class="pv-meta" style="margin-top: 4px;">Semente {{ atual.semente }} — a mesma semente reproduz esta ordem.</div>
+            </div>
+            <div class="pv-acoes">
+                <a href="{% url 'provas:imprimir' atual.uuid %}" class="btn btn-primary btn-sm" target="_blank" rel="noopener" data-link-impressao><i class="fas fa-print" aria-hidden="true"></i> Imprimir versão</a>
+                <a href="{% url 'provas:imprimir' atual.uuid %}?gabarito=1" class="btn btn-secondary btn-sm" target="_blank" rel="noopener" data-link-impressao>Com gabarito</a>
+            </div>
+        </div>
+        <p class="pv-meta" style="margin: 0 0 10px;"><span><i class="fas fa-grip-vertical" aria-hidden="true"></i> Arraste as questões para mudar a ordem desta versão (ou use as setas). A ordem é salva na hora e o gabarito acompanha.</span>
+            <span class="pv-salvo" data-salvo role="status" aria-live="polite"></span></p>
+        {% if prova.diferentes_efetivo %}
+        <div class="pv-legenda"><span>Base comum (igual em todas as versões)</span><span class="exc">Exclusiva desta versão</span></div>
+        {% endif %}
+        <ol class="pv-itens" data-itens data-url="{% url 'provas:reordenar' atual.uuid %}">{% csrf_token %}
+            {% for item in itens %}
+            <li class="pv-it{% if not item.comum %} exclusiva{% endif %}" id="item-{{ item.pk }}" data-id="{{ item.pk }}" draggable="true">
+                <span><span class="num" data-num>{{ item.posicao }}</span><span class="alca" aria-hidden="true" title="Arraste para mudar a ordem"><i class="fas fa-grip-vertical"></i></span></span>
+                <div style="min-width: 0;">
+                    <div class="pv-meta">
+                        <span class="pv-selo pv-codigo">{{ item.identificador_questao }}</span>
+                        {% if item.questao %}<span class="pv-selo cinza">{{ item.questao.get_tipo_display }}</span>
+                        <span>{{ item.questao.disciplina.nome }}{% if item.capitulo %} · {{ item.capitulo|truncatechars:50 }}{% endif %}</span>{% endif %}
+                        {% if not item.comum %}<span class="pv-selo ambar">Exclusiva</span>{% endif %}
+                        {% if item.letra_correta %}<span class="pv-selo verde">Gabarito: {{ item.letra_correta }}</span>{% endif %}
+                    </div>
+                    {% if item.questao %}
+                    <p class="enunciado">{{ item.questao.enunciado|striptags }}</p>
+                    {% if item.alternativas_ordenadas %}
+                    <ul class="pv-alts">{% for alt in item.alternativas_ordenadas %}<li{% if alt.correta %} class="correta"{% endif %}>{{ alt.letra }}) {{ alt.texto|default:"(imagem)"|striptags|truncatechars:140 }}</li>{% endfor %}</ul>
+                    {% endif %}
+                    {% else %}
+                    <p class="enunciado" style="color: var(--dw-vermelho);">Esta questão foi apagada do banco. Use "Trocar" para colocar outra no lugar.</p>
+                    {% endif %}
+                </div>
+                <div class="pv-it-acoes">
+                    <form method="post" action="{% url 'provas:acao_item' prova.uuid item.pk %}">{% csrf_token %}
+                        <button type="submit" name="acao" value="trocar" class="btn btn-secondary btn-sm"{% if not livres %} disabled title="Não há questões livres no banco desta prova"{% endif %}
+                                {% if item.comum and prova.num_versoes > 1 %}onclick="return confirm('Esta questão é da base comum: a troca vale para todas as versões.');"{% endif %}>
+                            <i class="fas fa-right-left" aria-hidden="true"></i> Trocar</button></form>
+                    <form method="post" action="{% url 'provas:acao_item' prova.uuid item.pk %}">{% csrf_token %}
+                        <button type="submit" name="acao" value="subir" class="btn btn-secondary btn-sm btn-icone" aria-label="Subir a questão {{ item.posicao }}"{% if forloop.first %} disabled{% endif %}><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+                        <button type="submit" name="acao" value="descer" class="btn btn-secondary btn-sm btn-icone" aria-label="Descer a questão {{ item.posicao }}"{% if forloop.last %} disabled{% endif %}><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
+                    </form>
+                </div>
+            </li>
+            {% endfor %}
+        </ol>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/provas-detalhe.js' %}" defer></script>{% endblock %}

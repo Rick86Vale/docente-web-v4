@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ versao.codigo }} — {{ prova.titulo }}</title>
+    {% include 'provas/_estilo_impressao.html' %}
+</head>
+<body class="modo-{{ layout }}">
+    {% with resumo=versao.codigo|add:" · "|add:prova.titulo %}{% include 'provas/_barra_impressao.html' %}{% endwith %}
+
+    <main class="folha">
+        {% include 'provas/_folha_versao.html' %}
+    </main>
+    <script src="{% static 'js/provas-impressao.js' %}"></script>
+</body>
+</html>

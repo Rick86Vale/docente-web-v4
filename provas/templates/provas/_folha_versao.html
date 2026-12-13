@@ -1,0 +1,51 @@
+{# Uma versão da prova pronta para imprimir. Espera: prova, versao, itens, com_gabarito, gerada_em #}
+        <header class="cab">
+            <div class="cab-id">
+                {% if prova.instituicao %}<div class="cab-inst">{{ prova.instituicao }}</div>{% endif %}
+                <div class="cab-linha">{% if prova.curso %}<b>Curso:</b> {{ prova.curso }} · {% endif %}<b>Disciplina:</b> {{ prova.disciplina_cabecalho|default:"—" }}</div>
+                {% if prova.professor_nome %}<div class="cab-linha"><b>Professor(a):</b> {{ prova.professor_nome }}</div>{% endif %}
+                <h1 class="cab-titulo">{{ prova.titulo }}</h1>
+            </div>
+            <div class="cab-cod">
+                <small>Prova</small>
+                <span class="codigo">{{ versao.codigo }}</span>
+                <span class="ver">Versão {{ versao.numero|stringformat:"02d" }} de {{ prova.num_versoes|stringformat:"02d" }}</span>
+            </div>
+            <div class="cab-campos">
+                <span class="campo">Nome:</span>
+                <span class="campo">Matrícula:</span>
+                <span class="campo">Turma:</span>
+                <span class="campo">Data:</span>
+            </div>
+            <div class="cab-nota"><small>Nota</small><span class="caixa"></span></div>
+        </header>
+        {% if prova.instrucoes %}<p class="instrucoes">{{ prova.instrucoes }}</p>{% endif %}
+
+        <div class="corpo">
+        {% for item in itens %}{% if item.questao %}
+            <section class="questao">
+                <span class="q-num">{{ item.posicao }}.</span>
+                <div class="q-corpo">
+                    <div class="enun">{{ item.questao.enunciado|linebreaksbr }}</div>
+                    {% if item.questao.imagem %}<img class="q-img" src="{{ item.questao.imagem.url }}" alt="Imagem da questão {{ item.posicao }}">{% endif %}
+                    {% if item.alternativas_ordenadas %}
+                    <ul class="alts{% if item.alternativas_com_imagem %} em-grade{% endif %}">{% for alt in item.alternativas_ordenadas %}<li>{% if item.questao.tipo == 'CERTO_ERRADO' %}<span class="marca ce">(&nbsp;&nbsp;&nbsp;)</span>{% else %}<span class="marca">{{ alt.letra }})</span>{% endif %}
+                        <span>{{ alt.texto|default:""|linebreaksbr }}{% if alt.imagem %}<img src="{{ alt.imagem.url }}" alt="Alternativa {{ alt.letra }}">{% endif %}</span></li>{% endfor %}</ul>
+                    {% elif item.questao.tipo == 'DISSERTATIVA' %}
+                    <div class="linhas" aria-hidden="true"><div></div><div></div><div></div><div></div><div></div></div>
+                    {% endif %}
+                </div>
+            </section>
+        {% endif %}{% endfor %}
+        </div>
+
+        {% if com_gabarito %}
+        <section class="gab">
+            <h2>Gabarito — {{ versao.codigo }}</h2>
+            <table>
+                <thead><tr><th>Nº</th><th>Questão</th><th>Resposta</th></tr></thead>
+                <tbody>{% for item in itens %}<tr><td>{{ item.posicao }}</td><td>{{ item.identificador_questao }}</td><td>{{ item.letra_correta|default:"Dissertativa" }}</td></tr>{% endfor %}</tbody>
+            </table>
+        </section>
+        {% endif %}
+        <p class="rodape-impressao"><span>{{ prova.codigo }} · versão {{ versao.numero|stringformat:"02d" }} de {{ prova.num_versoes|stringformat:"02d" }}</span><span>Gerado em {{ gerada_em|date:"d/m/Y H:i" }}</span></p>
