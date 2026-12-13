@@ -25,8 +25,8 @@
       {% for erro in form.senha.errors %}<div style="color: #b91c1c; font-size: .88rem; margin-top: 6px;">{{ erro }}</div>{% endfor %}
 
       <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap;">
-        <a href="{% url 'listar_alunos_turma' turma.uuid %}" style="text-decoration: none; padding: 10px 16px; background: #e2e8f0; color: #334155; border-radius: 6px; font-weight: 600;">Cancelar</a>
-        <button type="submit" style="padding: 10px 16px; background: #b91c1c; color: #fff; border: 0; border-radius: 6px; cursor: pointer; font-weight: 600;">Remover da turma</button>
+        <a href="{% url 'listar_alunos_turma' turma.uuid %}" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-danger">Remover da turma</button>
       </div>
     </form>
   </div>

@@ -10,7 +10,7 @@
             <h1><span class="qv-icone"><i class="fas fa-bolt" aria-hidden="true"></i></span> Quiz ao vivo</h1>
             <p>Partidas gamificadas em sala: você libera, os alunos respondem no celular e quem acerta mais rápido ganha mais pontos.</p>
         </div>
-        <a href="{% url 'quiz:criar' %}" class="qv-btn primario"><i class="fas fa-plus" aria-hidden="true"></i> Nova partida</a>
+        <a href="{% url 'quiz:criar' %}" class="btn btn-primary"><i class="fas fa-plus" aria-hidden="true"></i> Nova partida</a>
     </div>
 
     <div class="qv-lista">
@@ -29,18 +29,18 @@
                 </div>
                 <div class="acoes">
                     {% if p.estado == 'ENCERRADA' %}
-                        <a href="{% url 'quiz:ranking' p.uuid %}" class="qv-btn primario pequeno"><i class="fas fa-trophy" aria-hidden="true"></i> Ranking</a>
+                        <a href="{% url 'quiz:ranking' p.uuid %}" class="btn btn-primary btn-sm"><i class="fas fa-trophy" aria-hidden="true"></i> Ranking</a>
                         <form method="post" action="{% url 'quiz:jogar_novamente' p.uuid %}">{% csrf_token %}
-                            <button type="submit" class="qv-btn neutro pequeno"><i class="fas fa-rotate-right" aria-hidden="true"></i> Jogar de novo</button>
+                            <button type="submit" class="btn btn-secondary btn-sm"><i class="fas fa-rotate-right" aria-hidden="true"></i> Jogar de novo</button>
                         </form>
                     {% else %}
-                        <a href="{% url 'quiz:painel' p.uuid %}" class="qv-btn sucesso pequeno"><i class="fas fa-tower-broadcast" aria-hidden="true"></i> Painel ao vivo</a>
+                        <a href="{% url 'quiz:painel' p.uuid %}" class="btn btn-success btn-sm"><i class="fas fa-tower-broadcast" aria-hidden="true"></i> Painel ao vivo</a>
                         {% if p.estado == 'AGUARDANDO' %}
-                            <a href="{% url 'quiz:editar' p.uuid %}" class="qv-btn neutro pequeno"><i class="fas fa-pen" aria-hidden="true"></i> Editar</a>
+                            <a href="{% url 'quiz:editar' p.uuid %}" class="btn btn-secondary btn-sm"><i class="fas fa-pen" aria-hidden="true"></i> Editar</a>
                         {% endif %}
                     {% endif %}
                     <form method="post" action="{% url 'quiz:excluir' p.uuid %}" onsubmit="return confirm('Excluir a partida “{{ p.titulo|escapejs }}” e todo o seu ranking?');">{% csrf_token %}
-                        <button type="submit" class="qv-btn perigo pequeno" aria-label="Excluir {{ p.titulo }}"><i class="fas fa-trash-can" aria-hidden="true"></i></button>
+                        <button type="submit" class="btn btn-outline-danger btn-sm" aria-label="Excluir {{ p.titulo }}"><i class="fas fa-trash-can" aria-hidden="true"></i></button>
                     </form>
                 </div>
             </div>

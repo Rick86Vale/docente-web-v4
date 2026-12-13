@@ -1,7 +1,7 @@
 # Path: core/views.py
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 
 # Textos da página "Estamos trabalhando nisto" por módulo
 MODULOS_EM_CONSTRUCAO = {
@@ -17,4 +17,7 @@ def em_construcao(request, modulo="provas"):
     """Aviso para módulos em reconstrução (provas, mural de avisos...)."""
     if modulo not in MODULOS_EM_CONSTRUCAO:
         raise Http404
+    from usuarios.papeis import eh_administrador
+    if eh_administrador(request.user):
+        return redirect('index')   # provas e mural não fazem parte da área do administrador
     return render(request, "em_construcao.html", {"modulo": modulo, "texto": MODULOS_EM_CONSTRUCAO[modulo]})

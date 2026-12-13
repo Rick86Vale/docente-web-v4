@@ -1,0 +1,15 @@
+{% if alertas_liberacao %}
+<section class="lb-faixa{% if tem_alerta_1dia %} urgente{% endif %}" role="status">
+    <div class="lb-faixa-icone" aria-hidden="true"><i class="fas fa-bell"></i></div>
+    <div class="lb-faixa-texto">
+        <strong>{{ total_alertas_liberacao }} liberaç{{ total_alertas_liberacao|pluralize:"ão vence,ões vencem" }} em até 5 dias</strong>
+        <ul>
+            {% for a in alertas_liberacao %}
+            <li><span class="lb-chip {% if a.alerta == '1dia' %}um{% endif %}">{% if a.dias_restantes == 0 %}hoje{% elif a.dias_restantes == 1 %}1 dia{% else %}{{ a.dias_restantes }} dias{% endif %}</span>
+                {{ a.professor.get_full_name|default:a.professor.username }} · {{ a.lib.nome_modalidade }} até {{ a.lib.expira_em|date:"d/m/Y" }} às 23:59</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% if request.resolver_match.url_name != 'painel_liberacoes' %}<a href="{% url 'painel_liberacoes' %}?filtro=alerta" class="btn btn-secondary btn-sm">Ver e renovar</a>{% endif %}
+</section>
+{% endif %}

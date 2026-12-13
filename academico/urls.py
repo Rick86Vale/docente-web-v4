@@ -89,6 +89,8 @@ urlpatterns = [
     # Criação de Slides
     path('aulas/<aula:aula_id>/baixar-slides/', aulas.baixar_slides, name='baixar_slides'),
     path('aulas/<aula:aula_id>/editar-slide/', aulas.editar_conteudo_slide, name='editar_conteudo_slide'),
+    path('aulas/<aula:aula_id>/modelo-slides/', aulas.definir_modelo_slides, name='definir_modelo_slides'),
+    path('aulas/<aula:aula_id>/previa-slides/', aulas.previa_slides, name='previa_slides'),
 
     # ==========================================
     # SEÇÃO 7: ALUNOS
@@ -136,16 +138,6 @@ urlpatterns = [
     path('backup/', backup.meu_painel_backup, name='meu_painel_backup'),
     path('backup/exportar/', backup.meu_exportar_backup_zip, name='meu_exportar_backup_zip'),
     path('backup/importar/', backup.meu_importar_backup_zip, name='meu_importar_backup_zip'),
-
-    # ==========================================
-    # SEÇÃO 11: GESTÃO DE IMAGENS (ADMIN)
-    # ==========================================
-    path('gestao/imagens/', admin.gerenciar_imagens, name='gerenciar_imagens'),
-    path('gestao/imagens/<str:nome_imagem>/detalhes/', admin.detalhes_imagem, name='detalhes_imagem'),
-    path('gestao/imagens/backup-zip/', admin.baixar_backup_imagens_zip, name='baixar_backup_imagens_zip'),
-    path('gestao/imagens/importar/', admin.importar_imagens, name='importar_imagens'),
-    path('gestao/imagens/pdf/', admin.gerar_pdf_detalhes_imagens, name='gerar_pdf_detalhes_imagens'),
-    path('gestao/imagens/excluir/<str:nome_imagem>/', admin.excluir_imagem, name='excluir_imagem'),
-    path('gestao/imagens/excluir-selecionadas/', admin.excluir_imagens_selecionadas, name='excluir_imagens_selecionadas'),
-    path('gestao/imagens/excluir-tudo/', admin.excluir_tudo_nao_usado, name='excluir_tudo_nao_usado'),
+    path('backup/importar/confirmar/', backup.confirmar_restauracao_backup, name='confirmar_restauracao_backup'),
+    path('backup/importar/cancelar/', backup.cancelar_restauracao_backup, name='cancelar_restauracao_backup'),
 ]

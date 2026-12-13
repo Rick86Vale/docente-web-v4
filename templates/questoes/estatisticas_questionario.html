@@ -1,0 +1,207 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Estatísticas · {{ questionario.titulo }} · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/estatisticas.css' %}">{% endblock %}
+
+{% block content %}
+<div class="es">
+    <header class="es-topo">
+        <div>
+            <h1><span class="es-icone" aria-hidden="true"><i class="fas fa-chart-column"></i></span> ESTATÍSTICAS</h1>
+            <p class="es-sub"><strong>{{ questionario.titulo }}</strong>{% if questionario.disciplina %} · {{ questionario.disciplina.nome }}{% endif %}
+                · {{ geral.questoes }} questõe{{ geral.questoes|pluralize:"s" }} · nota máxima {{ geral.nota_maxima|floatformat:2 }}</p>
+        </div>
+        <div class="es-acoes">
+            <a href="{% url 'notas_questionario' questionario.uuid %}" class="btn btn-secondary"><i class="fas fa-arrow-left" aria-hidden="true"></i> Notas</a>
+            <a href="{% url 'exportar_estatisticas_pdf' questionario.uuid %}" class="btn btn-primary"><i class="fas fa-file-pdf" aria-hidden="true"></i> Exportar PDF</a>
+        </div>
+    </header>
+
+    <nav class="es-menu" aria-label="Seções">
+        <a href="#geral">1. Visão geral</a>
+        <a href="#alunos">2. Por respondente</a>
+        <a href="#questoes">3. Questões</a>
+        <a href="#indicios">4. Indícios{% if geral.com_indicios %} ({{ geral.com_indicios }}){% endif %}</a>
+    </nav>
+
+    {# ============================================================ 1. VISÃO GERAL #}
+    <section class="es-secao" id="geral">
+        <h2><span class="num">1</span> Visão geral da atividade</h2>
+        <div class="es-numeros">
+            <div><div class="rot">Entregas</div><div class="val">{{ geral.finalizadas }}</div>
+                <div class="det">{% if geral.publico_total %}de {{ geral.publico_total }} aluno{{ geral.publico_total|pluralize }} · {{ geral.publico_pendentes }} pendente{{ geral.publico_pendentes|pluralize }}{% else %}{{ geral.tentativas }} tentativa{{ geral.tentativas|pluralize }}{% endif %}</div></div>
+            <div><div class="rot">Média final</div><div class="val">{{ geral.media_final|floatformat:2|default:"—" }}</div>
+                <div class="det">bruta {{ geral.media_bruta|floatformat:2|default:"—" }}</div></div>
+            <div><div class="rot">Mediana final</div><div class="val">{{ geral.mediana_final|floatformat:2|default:"—" }}</div>
+                <div class="det">menor {{ geral.menor|floatformat:2|default:"—" }} · maior {{ geral.maior|floatformat:2|default:"—" }}</div></div>
+            <div><div class="rot">Tempo mediano</div><div class="val">{{ geral.tempo_mediano_fmt }}</div>
+                <div class="det">médio {{ geral.tempo_medio_fmt }}</div></div>
+            <div class="{% if geral.infracoes %}alerta{% endif %}"><div class="rot">Infrações</div><div class="val">{{ geral.infracoes }}</div>
+                <div class="det">em {{ geral.tentativas_com_infracao }} tentativa{{ geral.tentativas_com_infracao|pluralize }} · −{{ geral.desconto_total|floatformat:1 }} pt</div></div>
+            <div class="{% if geral.com_indicios %}alerta{% endif %}"><div class="rot">Com indícios</div><div class="val">{{ geral.com_indicios }}</div>
+                <div class="det">nível Atenção ou Analisar</div></div>
+        </div>
+
+        <div class="es-grade">
+            <div class="es-cartao">
+                <h3><i class="fas fa-list-check" aria-hidden="true"></i> Conclusão</h3>
+                <ul class="es-lista">
+                    {% if geral.publico_total %}
+                    <li>Alunos no público-alvo <strong>{{ geral.publico_total }}</strong></li>
+                    <li>Responderam <strong>{{ geral.publico_responderam }}</strong></li>
+                    <li>Ainda não responderam <strong>{{ geral.publico_pendentes }}</strong></li>
+                    {% endif %}
+                    <li>Em andamento agora <strong>{{ geral.em_andamento }}</strong></li>
+                    <li>Bloqueadas (limite de acessos) <strong>{{ geral.bloqueadas }}</strong></li>
+                    {% if geral.visitantes %}<li>Respostas pelo link (sem cadastro) <strong>{{ geral.visitantes }}</strong></li>{% endif %}
+                    <li>Dissertativas a corrigir <strong>{{ geral.dissertativas_pendentes }}</strong></li>
+                </ul>
+            </div>
+            <div class="es-cartao">
+                <h3><i class="fas fa-stopwatch" aria-hidden="true"></i> Notas e tempo</h3>
+                <ul class="es-lista">
+                    <li>Média bruta / final <strong>{{ geral.media_bruta|floatformat:2|default:"—" }} / {{ geral.media_final|floatformat:2|default:"—" }}</strong></li>
+                    <li>Mediana bruta / final <strong>{{ geral.mediana_bruta|floatformat:2|default:"—" }} / {{ geral.mediana_final|floatformat:2|default:"—" }}</strong></li>
+                    <li>Desvio padrão (final) <strong>{{ geral.desvio|floatformat:2|default:"—" }}</strong></li>
+                    <li>Tempo ativo médio / mediano <strong>{{ geral.tempo_medio_fmt }} / {{ geral.tempo_mediano_fmt }}</strong></li>
+                    <li>Tempo mínimo / máximo <strong>{{ geral.tempo_min_fmt }} / {{ geral.tempo_max_fmt }}</strong></li>
+                </ul>
+                {% if geral.sem_tempo %}<p class="es-nota"><i class="fas fa-circle-info" aria-hidden="true"></i> {{ geral.sem_tempo }} entrega{{ geral.sem_tempo|pluralize }} sem medição de tempo (anteriores a este recurso ou encerradas sem envio).</p>{% endif %}
+            </div>
+            <div class="es-cartao">
+                <h3><i class="fas fa-chart-simple" aria-hidden="true"></i> Distribuição das notas finais</h3>
+                <div class="es-barras">
+                    {% for f in geral.faixas %}
+                    <div class="es-barra"><span>{{ f.rotulo }}</span><div class="trilho"><span style="width: {{ f.largura }}%"></span></div><strong>{{ f.qtd }}</strong></div>
+                    {% endfor %}
+                </div>
+                <h3 style="margin-top: 18px;"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Infrações por tipo</h3>
+                <ul class="es-lista">
+                    {% for rotulo, qtd in geral.infracoes_tipos %}<li>{{ rotulo }} <strong>{{ qtd }}</strong></li>{% endfor %}
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    {# ============================================================ 2. ALUNOS #}
+    <section class="es-secao" id="alunos">
+        <h2><span class="num">2</span> Desempenho e tempo por respondente</h2>
+        <div class="es-cartao" style="padding: 0;">
+            {% if alunos %}
+            <div class="es-tabela-envolve">
+                <table class="es-tabela">
+                    <thead><tr>
+                        <th>Respondente</th><th>Situação</th><th class="n">Tempo ativo</th><th class="n">Acertos</th>
+                        <th class="n">Nota bruta</th><th class="n">Desconto</th><th class="n">Nota final</th><th class="n">Infrações</th><th>Indícios</th><th></th>
+                    </tr></thead>
+                    <tbody>
+                    {% for a in alunos %}
+                    <tr>
+                        <td><div class="nome">{{ a.nome }}</div><div class="login">{{ a.login }}{% if a.visitante %} · <span class="es-selo visit">pelo link</span>{% endif %}</div></td>
+                        <td>
+                            <span class="es-selo {% if a.status == 'Respondido' %}ok{% elif a.status == 'Bloqueado' %}blo{% else %}and{% endif %}">{{ a.status }}</span>
+                            {% if a.pendentes %}<div style="margin-top: 4px;"><span class="es-selo pend" title="Dissertativas aguardando correção">{{ a.pendentes }} a corrigir</span></div>{% endif %}
+                        </td>
+                        <td class="n" title="Duração real (abertura até a entrega): {{ a.duracao_fmt }}">{{ a.tempo_fmt }}</td>
+                        <td class="n">{{ a.acertos|default_if_none:"—" }}</td>
+                        <td class="n">{{ a.nota_bruta|floatformat:2|default:"—" }}</td>
+                        <td class="n">{% if a.desconto %}−{{ a.desconto|floatformat:2 }}{% else %}—{% endif %}</td>
+                        <td class="n forte">{{ a.nota_final|floatformat:2|default:"—" }}</td>
+                        <td class="n" {% if a.infracoes_tipos %}title="{% for r, n in a.infracoes_tipos %}{{ r }}: {{ n }}{% if not forloop.last %}; {% endif %}{% endfor %}"{% endif %}>{{ a.infracoes }}</td>
+                        <td>{% if a.nivel == 'analisar' %}<span class="es-selo analisar">Analisar</span>{% elif a.nivel == 'atencao' %}<span class="es-selo atencao">Atenção</span>{% elif a.nivel == 'leve' %}<span class="es-selo leve">Leve</span>{% else %}<span class="login">—</span>{% endif %}</td>
+                        <td>{% if a.status == 'Respondido' %}
+                            {% if a.visitante %}<a class="btn btn-secondary btn-sm" href="{% url 'visualizar_resposta_visitante' questionario.uuid a.tentativa.uuid %}">Respostas</a>
+                            {% else %}<a class="btn btn-secondary btn-sm" href="{% url 'visualizar_resposta_aluno' questionario.uuid a.tentativa.aluno.uuid %}">Respostas</a>{% endif %}
+                        {% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="es-vazio">Ninguém abriu este questionário ainda.</p>
+            {% endif %}
+        </div>
+        <p class="es-nota">Nota bruta = questões acertadas + dissertativas corrigidas. Desconto = 0,5 por infração. Nota final = bruta − desconto (mínimo 0). Tempo ativo conta só com a prova visível e em foco; passe o mouse para ver a duração real.</p>
+    </section>
+
+    {# ============================================================ 3. QUESTÕES #}
+    <section class="es-secao" id="questoes">
+        <h2><span class="num">3</span> Impacto das questões</h2>
+        <div class="es-questoes">
+            {% for item in questoes %}
+            <details class="es-q" {% if item.sinais %}open{% endif %}>
+                <summary>
+                    <span class="qn">{{ item.n }}</span>
+                    <span class="qtexto">
+                        <span class="enun">{{ item.enunciado|default:"(sem texto)" }}</span>
+                        <span class="meta">{% if item.alertas_distratores %}<i class="fas fa-bullseye" style="color:#c2410c" title="Há observações sobre as alternativas"></i> {% endif %}{{ item.tipo }} · valor {{ item.valor|floatformat:2 }} · {{ item.respostas }} resposta{{ item.respostas|pluralize }}{% if item.em_branco %} · {{ item.em_branco }} em branco{% endif %}{% if item.pendentes %} · <strong>{{ item.pendentes }} a corrigir</strong>{% endif %}</span>
+                    </span>
+                    <span class="qind">
+                        <span class="ind"><div class="v">{% if item.taxa_pct is not None %}{{ item.taxa_pct }}%{% else %}—{% endif %}</div><div class="r">acerto</div></span>
+                        <span class="es-selo {% if item.dificuldade == 'Fácil' %}facil{% elif item.dificuldade == 'Média' %}media{% elif item.dificuldade == 'Difícil' %}dificil{% else %}leve{% endif %}">{{ item.dificuldade }}</span>
+                        <span class="ind"><div class="v">{{ item.tempo_medio_fmt }}</div><div class="r">tempo médio</div></span>
+                        <span class="ind" title="{{ item.discriminacao_classe }}"><div class="v">{{ item.discriminacao_fmt }}</div><div class="r">discriminação</div></span>
+                        <span class="ind"><div class="v">{{ item.infracoes }}</div><div class="r">infrações</div></span>
+                        <i class="fas fa-chevron-down seta" aria-hidden="true"></i>
+                    </span>
+                </summary>
+                <div class="corpo">
+                    {% if item.distribuicao %}
+                    <div class="es-dist" aria-label="Escolhas por alternativa">
+                        {% for d in item.distribuicao %}
+                        <div class="linha {% if d.correta %}correta{% endif %}">
+                            <span class="letra">{{ d.letra }}</span>
+                            <span class="txt" title="{{ d.texto }}">{{ d.texto|default:"(imagem)" }}{% if d.correta %} <strong style="color: var(--dw-verde)">· correta</strong>{% endif %}</span>
+                            <span class="trilho"><span style="width: {{ d.pct }}%"></span></span>
+                            <span class="pct">{{ d.qtd }} · {{ d.pct }}%</span>
+                            {% if d.sup is not None %}<span class="grupos">melhores: {{ d.sup }} · piores: {{ d.inf }}</span>{% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% elif item.dissertativa %}
+                    <p class="es-nota" style="margin: 0;">Dissertativa: o acerto é a média da nota atribuída sobre o valor da questão, considerando só as respostas já corrigidas.</p>
+                    {% endif %}
+                    <ul class="es-alertas">
+                        <li class="info"><i class="fas fa-stopwatch" aria-hidden="true"></i> Tempo médio {{ item.tempo_medio_fmt }} · mediano {{ item.tempo_mediano_fmt }} · discriminação {{ item.discriminacao_fmt }} ({{ item.discriminacao_classe }})</li>
+                        {% for t in item.alertas_distratores %}<li><i class="fas fa-bullseye" aria-hidden="true"></i> {{ t }}</li>{% endfor %}
+                        {% for t in item.sinais %}<li><i class="fas fa-flag" aria-hidden="true"></i> {{ t }}</li>{% endfor %}
+                    </ul>
+                </div>
+            </details>
+            {% empty %}
+            <div class="es-cartao es-vazio">Este questionário ainda não tem questões.</div>
+            {% endfor %}
+        </div>
+        <p class="es-nota">Dificuldade: fácil ≥ 70% de acerto, média 30–69%, difícil &lt; 30%. Discriminação = acerto dos {{ parametros.grupos_pct }}% melhores menos o dos {{ parametros.grupos_pct }}% piores (pela nota bruta; exige {{ parametros.min_discriminacao }} entregas): ≥ 0,40 excelente, ≥ 0,30 boa, ≥ 0,20 regular, abaixo disso fraca; negativa indica que a questão pode estar confusa ou com gabarito errado.</p>
+    </section>
+
+    {# ============================================================ 4. INDÍCIOS #}
+    <section class="es-secao" id="indicios">
+        <h2><span class="num">4</span> Indicadores de tentativa real, chute ou consulta</h2>
+        <div class="es-aviso" role="note"><i class="fas fa-scale-balanced" aria-hidden="true" style="margin-top: 3px;"></i>
+            <div><strong>Leitura pedagógica, não acusação.</strong> Estes sinais comparam cada respondente com a própria turma (tempo ativo por questão, saídas da aba, infrações). Eles mostram onde vale olhar com mais atenção e conversar com o estudante; não comprovam chute nem cola.</div></div>
+        <div class="es-cartao" style="padding: 0;">
+            <div class="es-tabela-envolve">
+                <table class="es-tabela">
+                    <thead><tr><th>Respondente</th><th>Nível</th><th class="n">Nota final</th><th class="n">Tempo</th><th>Sinais observados</th></tr></thead>
+                    <tbody>
+                    {% for a in alunos %}{% if a.sinais %}
+                    <tr>
+                        <td><div class="nome">{{ a.nome }}</div><div class="login">{{ a.login }}</div></td>
+                        <td>{% if a.nivel == 'analisar' %}<span class="es-selo analisar">Analisar</span>{% elif a.nivel == 'atencao' %}<span class="es-selo atencao">Atenção</span>{% else %}<span class="es-selo leve">Leve</span>{% endif %}</td>
+                        <td class="n">{{ a.nota_final|floatformat:2|default:"—" }}</td>
+                        <td class="n">{{ a.tempo_fmt }}</td>
+                        <td><ul class="es-sinais">{% for s in a.sinais %}<li>{{ s }}</li>{% endfor %}</ul></td>
+                    </tr>
+                    {% endif %}{% endfor %}
+                    {% if alunos and not tem_sinais %}<tr><td colspan="5" class="es-vazio">Nenhum sinal encontrado nas tentativas.</td></tr>{% endif %}
+                    </tbody>
+                </table>
+            </div>
+            {% if not alunos %}<p class="es-vazio">Sem tentativas para analisar.</p>{% endif %}
+        </div>
+        <p class="es-nota">Critérios: resposta muito rápida = abaixo de {{ parametros.rapida_pct }}% da mediana da questão (ou {{ parametros.rapida_min }} s quando há menos de 3 tempos); demorada = acima de {{ parametros.demorada|floatformat:1 }}× a mediana; chute em série = metade ou mais das objetivas muito rápidas; tempo total muito baixo = abaixo de 35% da mediana da turma. Nível: <strong>Analisar</strong> (vários sinais fortes), <strong>Atenção</strong> (algum sinal forte), <strong>Leve</strong> (sinal isolado).</p>
+    </section>
+</div>
+{% endblock %}

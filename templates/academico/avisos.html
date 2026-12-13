@@ -21,8 +21,8 @@
         .agenda-item:last-child { border-bottom: none; }
         
         /* Ajuste para botões de ação */
-        .btn-delete { color: #d63031; font-size: 0.85em; text-decoration: none; margin-left: 10px; }
-        .btn-delete:hover { text-decoration: underline; }
+
+
     </style>
 {% endblock %}
 
@@ -32,7 +32,7 @@
     <div style="margin-bottom: 35px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px;">
         <h2 style="color: #2d3436; margin: 0;">📢 Mural: {{ turma.nome }}</h2>
         {% if e_autor %}
-            <a href="{% url 'criar_aviso' turma.uuid %}" class="btn btn-primary" style="border-radius: 10px;">+ Novo Aviso</a>
+            <a href="{% url 'criar_aviso' turma.uuid %}" class="btn btn-primary">+ Novo Aviso</a>
         {% endif %}
     </div>
 
@@ -47,7 +47,7 @@
                         {% if e_autor %}
                             <div class="actions" style="margin-top: 15px; border-top: 1px solid #e2e8f0; padding-top: 10px;">
                                 <a href="{% url 'editar_aviso' aviso.uuid %}" class="btn btn-sm btn-outline-info">Editar</a>
-                                <a href="{% url 'excluir_aviso' aviso.uuid %}" class="btn-delete" onclick="return confirm('Tem certeza que deseja excluir este aviso?')">Excluir</a>
+                                <a href="{% url 'excluir_aviso' aviso.uuid %}" class="btn btn-outline-danger btn-sm" onclick="return confirm('Tem certeza que deseja excluir este aviso?')">Excluir</a>
                             </div>
                         {% endif %}
                     </div>
@@ -81,7 +81,7 @@
                             {% if e_autor %}
                                 <div style="display: flex; flex-direction: column; align-items: flex-end;">
                                     <a href="{% url 'editar_evento' evento.uuid %}" style="font-size: 0.75em;">Editar</a>
-                                    <a href="{% url 'excluir_evento' evento.uuid %}" class="btn-delete" style="margin-left: 0;" onclick="return confirm('Excluir este evento?')">Excluir</a>
+                                    <a href="{% url 'excluir_evento' evento.uuid %}" class="btn btn-outline-danger btn-sm" onclick="return confirm('Excluir este evento?')">Excluir</a>
                                 </div>
                             {% endif %}
                         </li>

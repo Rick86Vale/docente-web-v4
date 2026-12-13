@@ -41,9 +41,9 @@
             </label>
         </div>
         <div style="display: flex; gap: 10px; margin-top: 20px;">
-            <button type="submit" class="btn btn-warning" style="padding: 10px 25px;">Salvar Alterações</button>
-            <a href="{% url 'listar_tutoriais' %}" class="btn btn-secondary" style="padding: 10px 25px;">Cancelar</a>
-            <a href="{% url 'excluir_tutorial' tutorial.uuid %}" class="btn btn-danger" style="padding: 10px 25px; margin-left: auto;"><i class="fas fa-trash"></i> Excluir</a>
+            <button type="submit" class="btn btn-primary">Salvar Alterações</button>
+            <a href="{% url 'listar_tutoriais' %}" class="btn btn-secondary">Cancelar</a>
+            <a href="{% url 'excluir_tutorial' tutorial.uuid %}" class="btn btn-outline-danger" style="margin-left: auto;"><i class="fas fa-trash"></i> Excluir</a>
         </div>
     </form>
 </div>

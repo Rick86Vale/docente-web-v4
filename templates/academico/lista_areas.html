@@ -44,21 +44,13 @@
         align-items: center;
     }
 
-    .btn-action {
-        padding: 0.5rem 0.8rem;
-        border-radius: 6px;
-        text-decoration: none;
-        font-size: 0.85rem;
-        font-weight: 500;
-        display: inline-flex;
-        align-items: center;
-    }
 
-    .btn-edit { background: #edf2f7; color: #475569; }
-    .btn-edit:hover { background: #e2e8f0; }
 
-    .btn-delete { background: #fff5f5; color: #dc2626; border: none; cursor: pointer; }
-    .btn-delete:hover { background: #fed7d7; }
+
+
+
+
+
 </style>
 {% endblock %}
 
@@ -74,10 +66,10 @@
             <div class="area-card">
                 <h3>{{ area.nome }}</h3>
                 <div class="actions">
-    <a href="{% url 'editar_area' area.uuid %}" class="btn-action btn-edit">Editar</a>
+    <a href="{% url 'editar_area' area.uuid %}" class="btn btn-secondary btn-sm">Editar</a>
     
     <!-- Link GET simples que direciona para a tela de confirmação de senha -->
-    <a href="{% url 'excluir_area' area.uuid %}" class="btn-action btn-delete" style="text-decoration: none;">Excluir</a>
+    <a href="{% url 'excluir_area' area.uuid %}" class="btn btn-outline-danger btn-sm">Excluir</a>
     </div>
                 </div>
             {% empty %}

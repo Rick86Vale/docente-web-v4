@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Conteúdo indisponível · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/admin.css' %}">{% endblock %}
+
+{% block content %}
+<div class="ad" style="max-width: 680px;">
+    <section class="ad-cartao lb-aviso-pagina">
+        <span class="ad-icone" aria-hidden="true" style="background: linear-gradient(135deg, #f59e0b, #d97706);"><i class="fas fa-book-bookmark"></i></span>
+        <h1>Aulas temporariamente indisponíveis</h1>
+        <p>{% if disciplina %}As aulas de <strong>{{ disciplina.nome }}</strong>{% else %}Este conteúdo{% endif %}{% if professor_nome %}, do(a) professor(a) <strong>{{ professor_nome }}</strong>,{% endif %}
+           estão suspensas porque o acesso do professor ao Docente Web está parado há mais de 3 meses.</p>
+        <div class="lb-info"><p><i class="fas fa-circle-info" aria-hidden="true"></i><span>
+            Nada foi apagado: assim que o acesso do professor for reativado, as aulas e o seu progresso voltam a aparecer. Em caso de dúvida, fale com o seu professor ou com a instituição.</span></p></div>
+        <div class="ad-rodape-form" style="justify-content: center;">
+            <a href="{% url 'ver_disciplinas_aluno' %}" class="btn btn-primary">Minhas disciplinas</a>
+            <a href="{% url 'index' %}" class="btn btn-secondary">Início</a>
+        </div>
+    </section>
+</div>
+{% endblock %}

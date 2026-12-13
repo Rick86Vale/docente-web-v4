@@ -12,18 +12,6 @@
 .qv-cartao { background: var(--dw-cartao); border: 1px solid var(--dw-linha); border-radius: var(--dw-raio); box-shadow: var(--dw-sombra); padding: 20px 22px; margin-bottom: 18px; }
 .qv-cartao h2 { font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--dw-suave); margin: 0 0 12px; }
 
-.qv-btn { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 10px; padding: 10px 16px;
-    font: inherit; font-weight: 700; font-size: .92rem; cursor: pointer; border: 1px solid transparent; text-decoration: none; line-height: 1.2; }
-.qv-btn:focus-visible { outline: none; box-shadow: var(--dw-foco); }
-.qv-btn.primario { background: var(--dw-grad); color: #fff; }
-.qv-btn.sucesso { background: var(--dw-verde); color: #fff; }
-.qv-btn.perigo { background: #fff; color: var(--dw-vermelho); border-color: #fecaca; }
-.qv-btn.perigo.cheio { background: var(--dw-vermelho); color: #fff; border-color: var(--dw-vermelho); }
-.qv-btn.neutro { background: #fff; color: var(--dw-texto); border-color: var(--dw-campo); }
-.qv-btn.grande { padding: 14px 22px; font-size: 1.05rem; }
-.qv-btn.pequeno { padding: 6px 11px; font-size: .82rem; }
-.qv-btn:hover { filter: brightness(.96); }
-.qv-btn[disabled] { opacity: .55; cursor: not-allowed; }
 
 .qv-estado { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: .76rem; font-weight: 800; letter-spacing: .03em; }
 .qv-estado::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }

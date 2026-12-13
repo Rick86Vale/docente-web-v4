@@ -142,8 +142,12 @@ def ver_disciplinas_do_aluno(request):
     # Se o aluno acabou de ser criado (ex: primeiro acesso), 
     # ele ainda não terá turmas, então turmas será um QuerySet vazio.
     turmas = aluno.turmas.all() 
-    
-    return render(request, 'academico/disciplinas_aluno.html', {'turmas': turmas})
+    from acesso.services import professores_com_alunos_bloqueados
+    return render(request, 'academico/disciplinas_aluno.html', {
+        'turmas': turmas,
+        # Professores sem acesso há mais de 90 dias: as disciplinas deles aparecem como indisponíveis
+        'professores_suspensos': professores_com_alunos_bloqueados(),
+    })
 
 @login_required
 def matricular_aluno(request, turma_id):
@@ -166,7 +170,7 @@ def matricular_aluno_manual(request, turma_id=None):
     
     # Se veio pelo formulário manual (POST)
     if request.method == 'POST':
-        codigo = request.POST.get('turma_codigo', '').strip().upper()
+        codigo = ''.join(request.POST.get('turma_codigo', '').split()).upper()   # ignora espaços e minúsculas
         turma = Turma.objects.filter(codigo_convite=codigo).first()
         if turma:
             aluno, created = Aluno.objects.get_or_create(user=request.user)

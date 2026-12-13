@@ -9,9 +9,10 @@
     <!-- FontAwesome e Folhas de Estilo -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
-    <link rel="stylesheet" href="{% static 'css/buttons.css' %}">
     {# Identidade visual do site; visualizar_aula substitui este bloco por vazio #}
     {% block tema_css %}<link rel="stylesheet" href="{% static 'css/tema.css' %}">{% endblock %}
+    {# Administrador: tema próprio em preto/grafite/cinza (professor e aluno não carregam este arquivo) #}
+    {% if is_admin and not modo_visitante %}<link rel="stylesheet" href="{% static 'css/tema-admin.css' %}">{% endif %}
     
     <!-- Bibliotecas auxiliares globais -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
@@ -19,10 +20,11 @@
     
     {% block extra_css %}{% endblock %}
 </head>
-<body>
+<body{% if is_admin and not modo_visitante %} class="tema-admin"{% endif %}>
 
     <!-- Navegação Superior Padronizada -->
-    {% include 'partials/navbar.html' %}
+    {# Respondente pelo link (sem cadastro): cabeçalho próprio, sem o menu do sistema #}
+    {% if modo_visitante %}{% include 'partials/cabecalho_visitante.html' %}{% else %}{% include 'partials/navbar.html' %}{% include 'acesso/_aviso_professor.html' %}{% endif %}
 
     <!-- Sistema de Alertas e Mensagens do Django -->
     {% if messages %}
@@ -41,8 +43,10 @@
         {% block content %}{% endblock %}
     </main>
 
-    <!-- Scripts Globais -->
-    <script src="{% static 'js/menu.js' %}"></script>
+    {# Rodapé discreto; páginas de avaliação/editores podem esvaziar este bloco #}
+    {% block rodape %}{% include 'partials/rodape.html' %}{% endblock %}
+
+    <!-- Scripts Globais (o menu ☰ é controlado pelo script de partials/navbar.html) -->
     {% block extra_js %}{% endblock %}
 </body>
 </html>

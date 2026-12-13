@@ -313,41 +313,13 @@
     /* =========================================
        BOTÃO DE CADASTRO
     ========================================= */
-    .btn-register {
-        grid-column: 1 / -1;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        width: 100%;
-        min-height: 52px;
-        margin-top: 4px;
-        padding: 14px 22px;
-        border: none;
-        border-radius: 12px;
-        color: #ffffff;
-        background: linear-gradient(120deg, #2563eb, #4f46e5);
-        box-shadow: 0 8px 18px rgba(79, 70, 229, 0.2);
-        font: inherit;
-        font-size: 1rem;
-        font-weight: 700;
-        cursor: pointer;
-        transition: transform 0.2s, box-shadow 0.2s;
-    }
 
-    .btn-register:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 12px 24px rgba(79, 70, 229, 0.28);
-    }
 
-    .btn-register:active {
-        transform: translateY(0);
-    }
 
-    .btn-register:focus-visible {
-        outline: 3px solid #93c5fd;
-        outline-offset: 3px;
-    }
+
+
+
+
 
     /* =========================================
        RODAPÉ
@@ -411,7 +383,6 @@
         }
 
         .password-info,
-        .btn-register,
         .register-errors {
             grid-column: 1;
         }
@@ -465,11 +436,11 @@
         .register-form select,
         .register-form textarea,
         .password-toggle-btn,
-        .btn-register,
         .register-footer a {
             transition: none;
         }
     }
+    .btn-register { margin-top: 20px; grid-column: 1 / -1; }
 </style>
 {% endblock %}
 
@@ -540,7 +511,7 @@
                     </ul>
                 </div>
 
-                <button type="submit" class="btn-register">
+                <button type="submit" class="btn btn-primary btn-lg btn-bloco btn-register">
                     <span aria-hidden="true">✓</span>
                     Criar minha conta
                 </button>

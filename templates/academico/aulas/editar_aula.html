@@ -144,38 +144,15 @@
             align-items: center;
         }
 
-        .btn {
-            padding: 10px 20px;
-            border-radius: 6px;
-            text-decoration: none;
-            border: none;
-            cursor: pointer;
-            color: white;
-            font-weight: bold;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 0.95rem;
-            transition: opacity 0.2s;
-        }
 
-        .btn:hover {
-            opacity: 0.9;
-        }
 
-        .btn-success {
-            background: #4338ca;
-        }
 
-        .btn-secondary {
-            background: #64748b;
-        }
 
-        .btn-outline-secondary {
-            background: #ffffff;
-            color: #64748b;
-            border: 1px solid #64748b;
-        }
+
+
+
+
+
 
         /* Rótulo do conteúdo + link para o Guia de Markdown */
         .rotulo-conteudo { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -255,7 +232,7 @@
         </div>
         
         <div class="button-group">
-            <button type="submit" class="btn btn-success">
+            <button type="submit" class="btn btn-primary">
                 <i class="fas fa-save"></i> Salvar Aula
             </button>
             <a href="{% url 'alternar_conclusao_edicao_aula' aula.uuid %}" 

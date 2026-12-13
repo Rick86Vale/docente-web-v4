@@ -4,6 +4,7 @@ import random
 import string
 import uuid
 from django.db import models
+from .slides_modelos import ESCOLHAS_MODELO_SLIDES, MODELO_PADRAO
 from django.contrib.auth import get_user_model
 from django import forms
 
@@ -78,6 +79,12 @@ class Disciplina(models.Model):
         verbose_name="Professor Responsável"
     )
 
+    # Modelo visual usado em todos os slides das aulas desta disciplina (academico/slides_modelos.py)
+    modelo_slides = models.CharField(
+        max_length=20, choices=ESCOLHAS_MODELO_SLIDES, default=MODELO_PADRAO,
+        verbose_name="Modelo visual dos slides",
+    )
+
     def save(self, *args, **kwargs):
         if not self.codigo:
             ano = datetime.datetime.now().year
@@ -103,6 +110,19 @@ class Disciplina(models.Model):
         return f"{self.codigo} - {self.nome}"
 
 # 4. Turma: Vinculada à Instituição e possui M2M com Disciplina
+# Letras maiúsculas e números, sem os que se confundem ao ditar/ler (0/O, 1/I/L)
+ALFABETO_CODIGO_TURMA = ''.join(c for c in string.ascii_uppercase + string.digits if c not in '0O1IL')
+TAMANHO_CODIGO_TURMA = 5
+
+
+def gerar_codigo_convite():
+    """Código de convite novo e único: 5 caracteres alfanuméricos (ex.: K7M2Q)."""
+    while True:
+        codigo = ''.join(random.choices(ALFABETO_CODIGO_TURMA, k=TAMANHO_CODIGO_TURMA))
+        if not Turma.objects.filter(codigo_convite=codigo).exists():
+            return codigo
+
+
 class Turma(models.Model):
     # Identificador público usado nas URLs (evita expor o ID sequencial)
     uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, verbose_name="Identificador público")
@@ -134,7 +154,8 @@ class Turma(models.Model):
         verbose_name="Disciplinas vinculadas"
     )
 
-    codigo_convite = models.CharField(max_length=3, unique=True, editable=False, blank=True)
+    # Código que o aluno digita para entrar na turma: 5 caracteres alfanuméricos (ver gerar_codigo_convite)
+    codigo_convite = models.CharField(max_length=5, unique=True, editable=False, blank=True)
 
     def __str__(self):
         return f"{self.nome} ({self.ano})"
@@ -145,12 +166,7 @@ class Turma(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.codigo_convite:
-            # Gera 3 caracteres (letras maiúsculas ou números)
-            while True:
-                novo_codigo = ''.join(random.choices(string.ascii_uppercase + string.digits, k=3))
-                if not Turma.objects.filter(codigo_convite=novo_codigo).exists():
-                    self.codigo_convite = novo_codigo
-                    break
+            self.codigo_convite = gerar_codigo_convite()
         super().save(*args, **kwargs)
 
 

@@ -20,7 +20,7 @@
 }
 .home.aluno { --cor: #7c3aed; --cor-esc: #6d28d9; --cor-fundo: #f5f3ff; --cor-borda: #ddd6fe; }
 .home *, .home *::before, .home *::after { box-sizing: border-box; }
-.home a { color: var(--cor-esc); text-decoration: none; }
+.home a:not(.btn) { color: var(--cor-esc); text-decoration: none; }
 .home a:hover { text-decoration: underline; }
 .home h1, .home h2, .home h3 { color: var(--tinta); margin: 0; }
 
@@ -36,13 +36,6 @@
 .home-hero p { color: var(--suave); margin: 0; max-width: 760px; }
 .home-hero .atalhos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 
-/* Botões */
-.home .botao { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 9px 16px;
-    border-radius: 10px; border: 1px solid var(--linha); background: var(--cartao); color: var(--tinta);
-    font-weight: 600; font-size: .9rem; cursor: pointer; text-decoration: none !important; }
-.home .botao:hover { border-color: var(--cor); color: var(--cor-esc); }
-.home .botao.principal { background: var(--cor); border-color: var(--cor); color: #fff; }
-.home .botao.principal:hover { background: var(--cor-esc); color: #fff; }
 
 /* Números do resumo */
 .home-numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 26px; }
@@ -114,7 +107,7 @@ a.home-numero:hover { border-color: var(--cor); }
 @media (max-width: 600px) {
     .home-hero { padding: 20px 18px; border-radius: 12px; }
     .home-hero h1 { font-size: 1.4rem; }
-    .home-hero .atalhos .botao { flex: 1 1 auto; justify-content: center; }
+    .home-hero .atalhos .btn { flex: 1 1 auto; justify-content: center; }
     .home-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .home-numero .valor { font-size: 1.55rem; }
     .home-cartao { padding: 14px 16px; }

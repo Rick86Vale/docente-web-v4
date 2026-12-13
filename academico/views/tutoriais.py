@@ -14,14 +14,29 @@ from usuarios.views import eh_professor
 
 # Restrição unificada: Permite acesso se for Professor ou Staff/Admin
 def eh_professor_ou_admin(user):
-    return user.is_authenticated and (user.is_staff or eh_professor(user))
+    # Nome mantido por compatibilidade: tutoriais (e o guia de Markdown) são só do professor
+    return user.is_authenticated and eh_professor(user)
+
+
+def _sem_administrador(view):
+    """Tutoriais ficam fora da área do administrador (menu focado em gestão e cadastros)."""
+    from functools import wraps
+    from usuarios.papeis import eh_administrador
+
+    @wraps(view)
+    def envolvida(request, *args, **kwargs):
+        if eh_administrador(request.user):
+            messages.info(request, "Tutoriais não fazem parte da área do administrador.")
+            return redirect('index')
+        return view(request, *args, **kwargs)
+    return envolvida
 
 
 def _tutorial_do_autor(request, pk):
     """Tutorial que o usuário pode gerenciar (editar, liberar, excluir): o autor ou a administração.
     Para os demais responde 404, sem revelar que o tutorial existe."""
     tutorial = get_object_or_404(Tutorial, pk=pk)
-    if not request.user.is_staff and tutorial.professor_id != request.user.pk:
+    if tutorial.professor_id != request.user.pk:
         raise Http404("Tutorial não encontrado.")
     return tutorial
 
@@ -118,10 +133,11 @@ def editar_conteudo_tutorial(request, pk):
 
 
 @login_required
+@_sem_administrador
 def listar_tutoriais(request):
     tutoriais = (tutoriais_visiveis_para(request.user)
                  .select_related('professor').order_by('-data_criacao'))
-    gestor = request.user.is_staff or eh_professor(request.user)
+    gestor = eh_professor(request.user)
     return render(request, 'academico/tutoriais/listar_tutoriais.html', {
         'tutoriais': tutoriais,
         'gestor': gestor,
@@ -130,10 +146,11 @@ def listar_tutoriais(request):
 
 
 @login_required
+@_sem_administrador
 def detalhe_tutorial(request, pk):
     # Mesma regra da lista: rascunho ou tutorial de professor de fora das turmas do aluno → 404
     tutorial = get_object_or_404(tutoriais_visiveis_para(request.user), pk=pk)
-    e_autor = request.user.is_staff or tutorial.professor_id == request.user.pk
+    e_autor = tutorial.professor_id == request.user.pk
     conteudo_html = markdown.markdown(tutorial.conteudo or "", extensions=['fenced_code', 'codehilite'])
     return render(request, 'academico/tutoriais/detalhe_tutorial.html', {
         'tutorial': tutorial,

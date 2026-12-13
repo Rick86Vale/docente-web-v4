@@ -44,7 +44,7 @@
             <p>{{ partida.titulo }} · {{ total_questoes }} questões ·
                {% if partida.estado == 'ENCERRADA' %}{{ partida.get_motivo_encerramento_display|default:"Encerrada" }} em {{ partida.encerrada_em|date:"d/m/Y H:i" }}{% else %}<span class="qv-estado {{ partida.estado }}">{{ partida.get_estado_display }}</span> (classificação parcial){% endif %}</p>
         </div>
-        <a href="{% if eh_dono %}{% url 'quiz:listar' %}{% else %}{% url 'quiz:aluno' %}{% endif %}" class="qv-btn neutro"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar</a>
+        <a href="{% if eh_dono %}{% url 'quiz:listar' %}{% else %}{% url 'quiz:aluno' %}{% endif %}" class="btn btn-secondary"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar</a>
     </div>
 
     {% if podio %}
@@ -103,10 +103,10 @@
         {% if eh_dono %}
             <div class="rk-acoes">
                 {% if partida.estado != 'ENCERRADA' %}
-                    <a href="{% url 'quiz:painel' partida.uuid %}" class="qv-btn sucesso"><i class="fas fa-tower-broadcast" aria-hidden="true"></i> Voltar ao painel ao vivo</a>
+                    <a href="{% url 'quiz:painel' partida.uuid %}" class="btn btn-success"><i class="fas fa-tower-broadcast" aria-hidden="true"></i> Voltar ao painel ao vivo</a>
                 {% else %}
                     <form method="post" action="{% url 'quiz:jogar_novamente' partida.uuid %}">{% csrf_token %}
-                        <button type="submit" class="qv-btn primario"><i class="fas fa-rotate-right" aria-hidden="true"></i> Jogar de novo com as mesmas questões</button>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-rotate-right" aria-hidden="true"></i> Jogar de novo com as mesmas questões</button>
                     </form>
                 {% endif %}
             </div>

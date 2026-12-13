@@ -8,7 +8,7 @@
     @media (max-width: 900px) { .pn-grade { grid-template-columns: 1fr; } }
     .pn-controle .estado-grande { font-size: 1.25rem; font-weight: 800; color: var(--dw-tinta); margin: 6px 0 14px; }
     .pn-controle form { margin: 0 0 10px; }
-    .pn-controle .qv-btn { width: 100%; }
+    .pn-controle .btn { width: 100%; }
     #estado-selo { margin-bottom: 12px; }
     .pn-numeros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
     .pn-numeros div { background: #f8fafc; border: 1px solid var(--dw-linha); border-radius: 10px; padding: 10px; text-align: center; }
@@ -47,7 +47,7 @@
             <h1><span class="qv-icone"><i class="fas fa-tower-broadcast" aria-hidden="true"></i></span> {{ partida.titulo }}</h1>
             <p>Painel ao vivo · {{ partida.total_questoes }} questões · {% if partida.tempo_por_questao %}{{ partida.tempo_por_questao }} s por questão{% else %}sem limite de tempo{% endif %} · turmas: {{ partida.turmas.all|join:", " }}</p>
         </div>
-        <a href="{% url 'quiz:listar' %}" class="qv-btn neutro"><i class="fas fa-arrow-left" aria-hidden="true"></i> Minhas partidas</a>
+        <a href="{% url 'quiz:listar' %}" class="btn btn-secondary"><i class="fas fa-arrow-left" aria-hidden="true"></i> Minhas partidas</a>
     </div>
 
     <div class="pn-grade">
@@ -64,16 +64,16 @@
             <div id="acoes">
                 {% if partida.estado == 'AGUARDANDO' %}
                     <form method="post" action="{% url 'quiz:iniciar' partida.uuid %}" id="form-liberar">{% csrf_token %}
-                        <button type="submit" class="qv-btn sucesso grande"><i class="fas fa-play" aria-hidden="true"></i> Liberar partida</button>
+                        <button type="submit" class="btn btn-success btn-lg"><i class="fas fa-play" aria-hidden="true"></i> Liberar partida</button>
                     </form>
-                    <a href="{% url 'quiz:editar' partida.uuid %}" class="qv-btn neutro" style="margin-bottom:10px"><i class="fas fa-pen" aria-hidden="true"></i> Editar questões e turmas</a>
+                    <a href="{% url 'quiz:editar' partida.uuid %}" class="btn btn-secondary" style="margin-bottom:10px"><i class="fas fa-pen" aria-hidden="true"></i> Editar questões e turmas</a>
                 {% endif %}
                 {% if partida.estado != 'ENCERRADA' %}
                     <form method="post" action="{% url 'quiz:encerrar' partida.uuid %}" onsubmit="return confirm('Encerrar a partida agora? Quem ainda não terminou fica com os pontos que já fez.');">{% csrf_token %}
-                        <button type="submit" class="qv-btn perigo cheio"><i class="fas fa-flag-checkered" aria-hidden="true"></i> Encerrar partida</button>
+                        <button type="submit" class="btn btn-danger"><i class="fas fa-flag-checkered" aria-hidden="true"></i> Encerrar partida</button>
                     </form>
                 {% else %}
-                    <a href="{% url 'quiz:ranking' partida.uuid %}" class="qv-btn primario"><i class="fas fa-trophy" aria-hidden="true"></i> Ver ranking final</a>
+                    <a href="{% url 'quiz:ranking' partida.uuid %}" class="btn btn-primary"><i class="fas fa-trophy" aria-hidden="true"></i> Ver ranking final</a>
                 {% endif %}
             </div>
 

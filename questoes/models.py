@@ -199,6 +199,19 @@ class Questionario(models.Model):
         null=True, blank=True, verbose_name="Duração (minutos)",
         help_text="Tempo que o aluno tem para responder depois de iniciar. Vazio = sem limite (vale só o fechamento)."
     )
+    # Acesso por link (respondentes sem cadastro): /q/<token_link>/. Valem o mesmo período e a mesma duração.
+    acesso_link = models.BooleanField(default=False, verbose_name="Acesso por link (sem cadastro)")
+    token_link = models.CharField(max_length=32, unique=True, null=True, blank=True, editable=False,
+                                  verbose_name="Token do link público")
+
+    def gerar_token_link(self):
+        """Novo token aleatório (o link anterior deixa de funcionar). Não salva."""
+        import secrets
+        while True:
+            token = secrets.token_urlsafe(16)   # 22 caracteres [A-Za-z0-9_-]
+            if not Questionario.objects.filter(token_link=token).exists():
+                self.token_link = token
+                return token
 
     def situacao(self, agora=None):
         """'antes' (ainda não abriu), 'encerrado' (fechamento já passou) ou 'aberto'."""
@@ -222,6 +235,8 @@ class Questionario(models.Model):
             return None
         if self.pk and self.turmas.exists():
             return "o questionário está disponível às turmas sem data de abertura (já está aberto)"
+        if self.acesso_link:
+            return "o questionário está disponível pelo link sem data de abertura (já está aberto)"
         return None
 
     @property
@@ -257,7 +272,14 @@ class QuestaoQuestionario(models.Model):
 class TentativaQuestionario(models.Model):
 
     questionario = models.ForeignKey(Questionario, on_delete=models.CASCADE, related_name='tentativas')
-    aluno = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='tentativas_questionarios')
+    # Vazio = respondente sem cadastro (acesso por link): identificado pelo nome que digitou
+    aluno = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='tentativas_questionarios',
+                              null=True, blank=True)
+    nome_visitante = models.CharField(max_length=120, blank=True, default="", verbose_name="Nome (respondente pelo link)")
+    identificacao_visitante = models.CharField(max_length=120, blank=True, default="",
+                                               verbose_name="Identificação (matrícula/turma, texto livre)")
+    # Identificador público das tentativas pelo link (telas do professor); vazio nas de alunos
+    uuid = models.UUIDField(null=True, blank=True, unique=True, editable=False, default=None)
     data_resposta = models.DateTimeField(auto_now_add=True)
     nota_obtida = models.DecimalField(max_digits=5, decimal_places=2, default=0.0,
                                       help_text="Nota final: nota base menos o desconto das infrações (mínimo 0).")
@@ -274,6 +296,11 @@ class TentativaQuestionario(models.Model):
     inicio_tentativa = models.DateTimeField(
         null=True, blank=True, verbose_name="Início da tentativa",
         help_text="Momento em que o aluno abriu a prova pela primeira vez; base do cronômetro."
+    )
+    finalizado_em = models.DateTimeField(null=True, blank=True, verbose_name="Entregue em")
+    tempo_ativo_segundos = models.PositiveIntegerField(
+        null=True, blank=True, verbose_name="Tempo ativo (s)",
+        help_text="Soma do tempo com a prova visível e em foco (sem contar o tempo fora da aba). Vazio em tentativas antigas."
     )
 
     @property
@@ -293,9 +320,18 @@ class TentativaQuestionario(models.Model):
             return None
         return max(0, int((prazo - (agora or timezone.now())).total_seconds()))
 
+    @property
+    def e_visitante(self):
+        return self.aluno_id is None
+
+    @property
+    def nome_respondente(self):
+        if self.aluno_id is None:
+            return self.nome_visitante or "Respondente sem nome"
+        return self.aluno.get_full_name() or self.aluno.username
+
     def __str__(self):
-        nome_aluno = self.aluno.get_full_name() or self.aluno.username
-        return f"{nome_aluno} - {self.questionario.titulo}"
+        return f"{self.nome_respondente} - {self.questionario.titulo}"
 
 
 # Desconto aplicado na nota final por infração registrada na tentativa
@@ -315,6 +351,8 @@ class InfracaoQuestionario(models.Model):
     ]
     tentativa = models.ForeignKey(TentativaQuestionario, on_delete=models.CASCADE, related_name='infracoes')
     tipo = models.CharField(max_length=20, choices=TIPOS)
+    # Questão que estava na tela quando a infração aconteceu (vazio: revisão final ou registro antigo)
+    questao = models.ForeignKey(Questao, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     momento = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -336,6 +374,10 @@ class RespostaQuestao(models.Model):
     nota_atribuida = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True,
                                          verbose_name="Nota atribuída pelo professor")
     comentario_professor = models.TextField(blank=True, default="", verbose_name="Comentário do professor")
+    tempo_segundos = models.PositiveIntegerField(
+        null=True, blank=True, verbose_name="Tempo na questão (s)",
+        help_text="Segundos ativos com a questão na tela (aba visível e em foco). Vazio em tentativas antigas."
+    )
     corrigida = models.BooleanField(default=False, verbose_name="Corrigida pelo professor")
     corrigida_em = models.DateTimeField(null=True, blank=True)
 

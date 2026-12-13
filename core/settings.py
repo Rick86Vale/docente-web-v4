@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     'indicadores',
     'questoes',
     'quiz',
+    'acesso',
     
 ]
 
@@ -48,6 +49,8 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'academico.views.middleware.ActiveUserMiddleware',
+    # Liberação de professores (teste/mensal/trimestral) e suspensão do conteúdo para alunos
+    'acesso.middleware.LiberacaoMiddleware',
 ]
 
 ROOT_URLCONF = 'core.urls'
@@ -64,6 +67,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'usuarios.context_processors.user_role',
                 'usuarios.context_processors.disciplinas_navbar',
+                'acesso.context_processors.alertas_liberacao',
             ],
         },
     },

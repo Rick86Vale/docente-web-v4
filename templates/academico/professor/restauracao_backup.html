@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if previa %}Prévia da restauração{% else %}Backup restaurado{% endif %} · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/backup.css' %}">{% endblock %}
+
+{% block content %}
+{% with m=resultado.manifesto r=resultado %}
+<div class="bk">
+    <header class="bk-topo">
+        <div>
+            <h1><span class="bk-icone" aria-hidden="true"><i class="fas {% if previa %}fa-magnifying-glass{% else %}fa-circle-check{% endif %}"></i></span>
+                {% if previa %}PRÉVIA DA RESTAURAÇÃO{% else %}BACKUP RESTAURADO{% endif %}</h1>
+            <p class="bk-sub">Arquivo <strong>{{ nome_arquivo }}</strong> · backup de {{ m.professor.nome|default:m.professor.username }} ({{ m.professor.username }}) gerado em {{ m.gerado_em|slice:":10" }} às {{ m.gerado_em|slice:"11:16" }}</p>
+        </div>
+        <div><a href="{% url 'meu_painel_backup' %}" class="btn btn-secondary"><i class="fas fa-arrow-left" aria-hidden="true"></i> Meus backups</a></div>
+    </header>
+
+    {% if previa %}
+        <div class="bk-aviso info"><i class="fas fa-circle-info" aria-hidden="true"></i>
+            <div><strong>Nada foi gravado ainda.</strong> Confira abaixo e clique em <strong>Restaurar agora</strong>. Só é recriado o que está faltando; o que já existe na sua conta fica como está.</div></div>
+    {% else %}
+        <div class="bk-aviso ok"><i class="fas fa-check" aria-hidden="true"></i>
+            <div>Restauração concluída: {{ r.total_novos }} registro{{ r.total_novos|pluralize }} recriado{{ r.total_novos|pluralize }}{% if r.arquivos.novos or r.arquivos.renomeados %} e {{ r.arquivos.novos|add:r.arquivos.renomeados }} arquivo{{ r.arquivos.novos|add:r.arquivos.renomeados|pluralize }} de mídia{% endif %}.</div></div>
+    {% endif %}
+
+    <div class="bk-numeros">
+        <div class="novos"><div class="rot">{% if previa %}Serão recriados{% else %}Recriados{% endif %}</div><div class="val">{{ r.total_novos }}</div></div>
+        <div><div class="rot">Já existem (mantidos)</div><div class="val">{{ r.total_existentes }}</div></div>
+        <div><div class="rot">Arquivos de mídia {% if previa %}a gravar{% else %}gravados{% endif %}</div><div class="val">{{ r.arquivos.novos|add:r.arquivos.renomeados }}</div></div>
+        {% if r.total_ignorados %}<div><div class="rot">Não restauráveis</div><div class="val">{{ r.total_ignorados }}</div></div>{% endif %}
+    </div>
+
+    {% if r.contas_sem_senha %}
+        <div class="bk-aviso"><i class="fas fa-key" aria-hidden="true"></i>
+            <div><strong>{{ r.contas_sem_senha|length }} conta{{ r.contas_sem_senha|length|pluralize }} de aluno {% if previa %}será recriada{% else %}foi recriada{% endif %}{{ r.contas_sem_senha|length|pluralize:",s" }} sem senha</strong> (o backup não guarda senhas). Depois, gere senhas novas na página de alunos da turma:
+            {% for c in r.contas_sem_senha|slice:":12" %}{{ c.nome|default:c.username }} ({{ c.username }}){% if not forloop.last %}, {% endif %}{% endfor %}{% if r.contas_sem_senha|length > 12 %} e mais {{ r.contas_sem_senha|length|add:"-12" }}{% endif %}.</div></div>
+    {% endif %}
+    {% if r.contas_ignoradas %}
+        <div class="bk-aviso"><i class="fas fa-user-slash" aria-hidden="true"></i>
+            <div>Estes logins já pertencem a professores ou administradores e não foram usados como alunos: {{ r.contas_ignoradas|join:", " }}.</div></div>
+    {% endif %}
+    {% if r.arquivos.renomeados %}
+        <div class="bk-aviso info"><i class="fas fa-images" aria-hidden="true"></i>
+            <div>{{ r.arquivos.renomeados }} arquivo{{ r.arquivos.renomeados|pluralize }} já existia{{ r.arquivos.renomeados|pluralize:"m" }} com o mesmo nome e conteúdo diferente: {% if previa %}será gravado{% else %}foi gravado{% endif %}{{ r.arquivos.renomeados|pluralize:",s" }} com nome novo, sem substituir o atual.</div></div>
+    {% endif %}
+
+    <section class="bk-cartao">
+        <h2><i class="fas fa-table-list" aria-hidden="true"></i> Detalhes</h2>
+        {% if r.linhas %}
+        <table class="bk-tabela">
+            <thead><tr><th>Tipo</th><th>{% if previa %}Serão recriados{% else %}Recriados{% endif %}</th><th>Já existem</th>{% if r.total_ignorados %}<th>Não restauráveis</th>{% endif %}</tr></thead>
+            <tbody>
+                {% for nome, c in r.linhas %}
+                    <tr><td>{{ nome }}</td><td class="{% if c.novos %}n{% endif %}">{{ c.novos }}</td><td>{{ c.existentes }}</td>{% if r.total_ignorados %}<td>{{ c.ignorados }}</td>{% endif %}</tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}<p class="mb-0">O backup não tem registros.</p>{% endif %}
+        {% if r.total_ignorados %}<p class="bk-nota">"Não restauráveis": registros que dependem de algo que não está no backup nem no sistema (ex.: uma resposta de um aluno cuja conta é de professor).</p>{% endif %}
+
+        {% if previa %}
+            <div class="bk-acoes">
+                {% if r.total_novos or r.arquivos.novos or r.arquivos.renomeados %}
+                <form method="post" action="{% url 'confirmar_restauracao_backup' %}" id="form-confirmar">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success"><i class="fas fa-rotate-left" aria-hidden="true"></i> <span>Restaurar agora</span></button>
+                </form>
+                {% else %}
+                    <div class="bk-aviso ok" style="margin:0"><i class="fas fa-check" aria-hidden="true"></i><div>Tudo o que está neste backup já existe na sua conta. Não há nada para restaurar.</div></div>
+                {% endif %}
+                <form method="post" action="{% url 'cancelar_restauracao_backup' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary">Cancelar</button>
+                </form>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endwith %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.getElementById('form-confirmar')?.addEventListener('submit', e => {
+        const b = e.currentTarget.querySelector('button');
+        b.setAttribute('aria-busy', 'true'); b.querySelector('span').textContent = 'Restaurando…';
+    });
+</script>
+{% endblock %}

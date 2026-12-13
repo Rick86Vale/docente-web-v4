@@ -33,9 +33,15 @@ urlpatterns = [
     # Relatórios, Notas e Liberações (Professor)
     path('questionarios/<questionario:pk>/notas/', views.notas_questionario, name='notas_questionario'),
     path('questionarios/<questionario:pk>/notas/csv/', views.exportar_notas_csv, name='exportar_notas_csv'),
+    path('questionarios/<questionario:pk>/estatisticas/', views.estatisticas_questionario, name='estatisticas_questionario'),
+    path('questionarios/<questionario:pk>/estatisticas/pdf/', views.exportar_estatisticas_pdf, name='exportar_estatisticas_pdf'),
     path('questionarios/<questionario:questionario_pk>/respostas/<usuario:aluno_user_id>/', views.visualizar_resposta_aluno, name='visualizar_resposta_aluno'),      
     path('questionarios/<questionario:questionario_pk>/respostas/<usuario:aluno_user_id>/liberar/', views.liberar_tentativa_aluno, name='liberar_tentativa_aluno'),
     path('questionarios/<questionario:questionario_pk>/respostas/<usuario:aluno_user_id>/corrigir/<questao:questao_pk>/', views.corrigir_dissertativa, name='corrigir_dissertativa'),
+    # Respondentes pelo link (sem cadastro)
+    path('questionarios/<questionario:pk>/link/novo/', views.gerar_novo_link_questionario, name='gerar_novo_link_questionario'),
+    path('questionarios/<questionario:questionario_pk>/link/respostas/<uuid:tentativa_uuid>/', views.visualizar_resposta_visitante, name='visualizar_resposta_visitante'),
+    path('questionarios/<questionario:questionario_pk>/link/respostas/<uuid:tentativa_uuid>/corrigir/<questao:questao_pk>/', views.corrigir_dissertativa_visitante, name='corrigir_dissertativa_visitante'),
 
 
     # ==========================================

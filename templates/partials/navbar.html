@@ -4,7 +4,7 @@
        NAVBAR DOCENTE WEB
        Barra em gradiente; submenus brancos com ícones e rótulos de grupo;
        "Gestão" em duas colunas; menu do usuário com as iniciais.
-       Até 1100px vira painel de tela cheia (submenus abrem por toque).
+       Até 1279px vira painel de tela cheia (submenus abrem por toque).
        =================================================================== */
     .navbar {
         --nav-alto: 68px;
@@ -148,7 +148,7 @@
     .navbar a:focus-visible, .navbar button:focus-visible { outline: 3px solid #bfdbfe; outline-offset: 2px; }
 
     /* ===================== TABLETS E CELULARES ===================== */
-    @media (max-width: 1100px) {
+    @media (max-width: 1279px) {
         .navbar { --nav-alto: 62px; gap: 12px; padding: 0 16px; }
         .navbar .menu-toggle { display: inline-flex; }
         .navbar .nav-links {
@@ -172,7 +172,8 @@
             opacity: 1; visibility: visible; pointer-events: auto; transform: none; transition: none;
         }
         .navbar .dropdown:hover > .dropdown-menu { display: none; }
-        .navbar .dropdown.open > .dropdown-menu, .navbar .dropdown:focus-within > .dropdown-menu { display: block; }
+        /* abre por toque (.open); pelo teclado, quando o foco visível está dentro do submenu */
+        .navbar .dropdown.open > .dropdown-menu, .navbar .dropdown:has(:focus-visible) > .dropdown-menu { display: block; }
         .navbar .mega .col-disciplinas { padding-left: 0; border-left: 0; border-top: 1px solid rgba(255, 255, 255, .14); margin-top: 6px; padding-top: 4px; }
         .navbar .mega .col-disciplinas ul { max-height: none; }
         .navbar .dropdown-menu a, .navbar .dropdown-menu button.menu-acao { min-height: 46px; color: #fff; font-size: .95rem; }
@@ -218,10 +219,12 @@
             <span class="logo-mark" aria-hidden="true">DW</span>
             <span class="logo-texto">
                 <strong>DOCENTE WEB</strong>
-                {% if user.is_authenticated %}<small>{% if user.is_staff %}Administração{% elif user.tipo_usuario == 'PROFESSOR' %}Área do professor{% else %}Área do aluno{% endif %}</small>{% endif %}
+                {% if user.is_authenticated %}<small>{% if is_admin %}Administração{% elif user.tipo_usuario == 'PROFESSOR' %}Área do professor{% else %}Área do aluno{% endif %}</small>{% endif %}
             </span>
         </a>
     </div>
+
+    {% include 'partials/acessibilidade.html' %}
 
     <button type="button" class="menu-toggle" id="mobile-menu"
             aria-label="Abrir menu de navegação" aria-controls="nav-links" aria-expanded="false">
@@ -231,7 +234,7 @@
     <ul class="nav-links" id="nav-links">
     {% if user.is_authenticated %}
 
-        {% if user.is_staff or user.tipo_usuario == 'PROFESSOR' %}
+        {% if user.tipo_usuario == 'PROFESSOR' and not is_admin %}
             <!-- QUESTÕES -->
             <li class="dropdown">
                 <a href="#" class="nav-item dropdown-toggle{% if p|slice:':10' == '/questoes/' or p|slice:':6' == '/quiz/' %} ativo{% endif %}" aria-haspopup="true" aria-expanded="false">
@@ -265,7 +268,7 @@
             </li>
         {% endif %}
 
-        {% if user.tipo_usuario == 'PROFESSOR' %}
+        {% if user.tipo_usuario == 'PROFESSOR' and not is_admin %}
             <!-- GESTÃO: cadastros | minhas disciplinas -->
             <li class="dropdown">
                 <a href="#" class="nav-item dropdown-toggle{% if p|slice:':13' == '/disciplinas/' or p|slice:':7' == '/aulas/' or p|slice:':8' == '/turmas/' or p|slice:':8' == '/alunos/' or p|slice:':14' == '/instituicoes/' or p|slice:':7' == '/areas/' %} ativo{% endif %}" aria-haspopup="true" aria-expanded="false">
@@ -329,19 +332,31 @@
             </li>
         {% endif %}
 
-        {% if user.is_staff %}
-            <!-- ADMINISTRAÇÃO -->
+        {% if is_admin %}
+            <!-- ADMINISTRAÇÃO: só gestão e cadastros (sem questões, provas, tutoriais e imagens) -->
+            <li>
+                <a href="{% url 'dashboard_indicadores' %}" class="nav-item{% if p|slice:':13' == '/indicadores/' %} ativo{% endif %}">
+                    <i class="fas fa-chart-column" aria-hidden="true"></i> Indicadores
+                </a>
+            </li>
+            <li>
+                <a href="{% url 'painel_liberacoes' %}" class="nav-item{% if p|slice:':8' == '/acesso/' %} ativo{% endif %}">
+                    <i class="fas fa-key" aria-hidden="true"></i> Liberações
+                    {% if total_alertas_liberacao %}<span class="nav-contador{% if tem_alerta_1dia %} urgente{% endif %}" title="Vencendo em até 5 dias">{{ total_alertas_liberacao }}</span>{% endif %}
+                </a>
+            </li>
             <li class="dropdown">
-                <a href="#" class="nav-item dropdown-toggle{% if p|slice:':13' == '/indicadores/' %} ativo{% endif %}" aria-haspopup="true" aria-expanded="false">
-                    <i class="fas fa-shield-halved" aria-hidden="true"></i> Admin
+                <a href="#" class="nav-item dropdown-toggle{% if p|slice:':15' == '/conta/usuarios' %} ativo{% endif %}" aria-haspopup="true" aria-expanded="false">
+                    <i class="fas fa-users-gear" aria-hidden="true"></i> Cadastros
                 </a>
                 <ul class="dropdown-menu">
-                    <li><a href="/admin/"><i class="fas fa-gears"></i> Painel Django</a></li>
-                    <li><a href="{% url 'dashboard_indicadores' %}"><i class="fas fa-chart-column"></i> Indicadores</a></li>
+                    <li class="menu-rotulo">Usuários</li>
+                    <li><a href="{% url 'cadastrar_usuario_admin' %}"><i class="fas fa-user-plus"></i> Cadastrar usuário</a></li>
+                    {% if user.is_staff %}<li><a href="{% url 'admin:usuarios_customuser_changelist' %}"><i class="fas fa-address-book"></i> Todos os usuários</a></li>{% endif %}
                     <li class="menu-sep" role="separator"></li>
-                    <li><a href="{% url 'admin:usuarios_customuser_add' %}"><i class="fas fa-user-plus"></i> Cadastrar usuários</a></li>
-                    <li><a href="{% url 'criar_tutorial' %}"><i class="fas fa-circle-play"></i> Novo tutorial</a></li>
-                    <li><a href="{% url 'gerenciar_imagens' %}"><i class="fas fa-images"></i> Gerenciar imagens</a></li>
+                    <li class="menu-rotulo">Gestão</li>
+                    <li><a href="{% url 'dashboard_indicadores' %}#professores"><i class="fas fa-chalkboard-user"></i> Professores</a></li>
+                    {% if user.is_staff %}<li><a href="{% url 'admin:index' %}"><i class="fas fa-gears"></i> Painel Django</a></li>{% endif %}
                 </ul>
             </li>
         {% endif %}
@@ -409,7 +424,7 @@
         const links = navbar.querySelector('#nav-links');
         const dropdowns = navbar.querySelectorAll('.dropdown');
         if (!botao || !links) return;
-        const celular = () => window.matchMedia('(max-width: 1100px)').matches;
+        const celular = () => window.matchMedia('(max-width: 1279px)').matches;
 
         function fecharSubmenus() {
             dropdowns.forEach((d) => {

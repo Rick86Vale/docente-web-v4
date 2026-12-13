@@ -148,6 +148,34 @@
                     </div>
                 </div>
 
+                <!-- ACESSO POR LINK (respondentes sem cadastro) -->
+                <div class="mb-3 p-3 bg-light rounded border" id="acesso-link">
+                    <div class="form-check form-switch mb-1">
+                        <input type="checkbox" name="acesso_link" class="form-check-input" id="acessoLink" role="switch" {% if questionario.acesso_link %}checked{% endif %}>
+                        <label class="form-check-label fw-bold text-dark" for="acessoLink">
+                            <i class="fas fa-link me-1"></i> Permitir responder por link, sem cadastro
+                        </label>
+                    </div>
+                    <div class="form-text text-muted mb-2">
+                        Quem abrir o link digita o nome (e, se quiser, a matrícula ou turma) e responde, sem login e sem acesso a aulas ou outras páginas.
+                        Valem o mesmo período, a mesma duração e as mesmas regras de infração. As notas aparecem em <strong>Notas</strong>, em "Respondentes pelo link".
+                    </div>
+                    {% if questionario.acesso_link and questionario.token_link %}
+                        <div class="d-flex flex-wrap gap-2 align-items-stretch">
+                            <code class="flex-grow-1 bg-white border rounded px-3 py-2 text-break" id="link-publico" style="min-width: 240px; font-size: .92rem">{{ request.scheme }}://{{ request.get_host }}{% url 'questionario_link' questionario.token_link %}</code>
+                            <button type="button" class="btn btn-primary" data-copiar="link-publico"><i class="fas fa-copy me-1"></i> <span>Copiar</span></button>
+                            <button type="submit" class="btn btn-outline-secondary" formaction="{% url 'gerar_novo_link_questionario' questionario.uuid %}" formnovalidate
+                                    onclick="return confirm('Gerar um novo link? O link atual deixa de funcionar para quem ainda não abriu.');">
+                                <i class="fas fa-rotate me-1"></i> Gerar novo link
+                            </button>
+                        </div>
+                    {% elif questionario.acesso_link %}
+                        <p class="small text-muted mb-0">O link aparece aqui depois de salvar.</p>
+                    {% else %}
+                        <p class="small text-muted mb-0" id="aviso-link-salvar" hidden>Clique em <strong>Salvar Configurações</strong> para gerar o link.</p>
+                    {% endif %}
+                </div>
+
                 <!-- TRAVA DE REVISÃO E GABARITO -->
                 <div class="mb-4 form-check bg-light p-3 rounded border">
                     <input type="checkbox" name="liberar_revisao" class="form-check-input" id="liberarRevisao" {% if questionario.liberar_revisao %}checked{% endif %}>
@@ -262,6 +290,13 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script src="{% static 'js/prazo.js' %}" data-agora="{% now 'U' %}"></script>
+    <script src="{% static 'js/copiar.js' %}" defer></script>
+    <script>
+        // "Clique em salvar para gerar o link" ao ligar a opção
+        document.getElementById('acessoLink')?.addEventListener('change', e => {
+            const aviso = document.getElementById('aviso-link-salvar'); if (aviso) aviso.hidden = !e.target.checked;
+        });
+    </script>
     <script>
     (function () {
         const secao = document.getElementById('secaoAlunos');
@@ -311,5 +346,6 @@
         atualizarAlunos();
     })();
     </script>
+    {% include 'partials/rodape.html' %}
 </body>
 </html>

@@ -61,7 +61,7 @@
             <h1><span class="qv-icone"><i class="fas fa-bolt" aria-hidden="true"></i></span> {% if partida %}Editar partida{% else %}Nova partida de quiz ao vivo{% endif %}</h1>
             <p>Use questões de múltipla escolha ou certo/errado do seu banco. Dissertativas não entram no quiz.</p>
         </div>
-        <a href="{% url 'quiz:listar' %}" class="qv-btn neutro"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar</a>
+        <a href="{% url 'quiz:listar' %}" class="btn btn-secondary"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar</a>
     </div>
 
     <section class="qv-cartao">
@@ -146,8 +146,8 @@
     </div>
 
     <div class="fp-rodape">
-        <a href="{% url 'quiz:listar' %}" class="qv-btn neutro">Cancelar</a>
-        <button type="submit" class="qv-btn primario"><i class="fas fa-floppy-disk" aria-hidden="true"></i> Salvar e abrir o painel</button>
+        <a href="{% url 'quiz:listar' %}" class="btn btn-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-floppy-disk" aria-hidden="true"></i> Salvar e abrir o painel</button>
     </div>
     <div id="campos-questoes"></div>
 </form>

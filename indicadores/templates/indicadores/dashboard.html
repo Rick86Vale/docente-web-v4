@@ -1,65 +1,89 @@
-<!-- templates/indicadores/dashboard.html -->
 {% extends 'base.html' %}
+{% load static %}
+{% block title %}Gestão de Indicadores · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/admin.css' %}">{% endblock %}
 
 {% block content %}
-<style>
-    .container { max-width: 1100px; margin: 40px auto; padding: 20px; font-family: var(--dw-fonte); }
-    .card-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 40px; }
-    .card { padding: 25px; border-radius: 12px; color: white; text-align: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-    .table-modern { width: 100%; border-collapse: collapse; margin-top: 15px; border-radius: 8px; overflow: hidden; background: white; }
-    .table-modern th { background-color: #f8fafc; padding: 15px; text-align: left; border-bottom: 1px solid #e2e8f0; color: #1e293b; }
-    .table-modern td { padding: 15px; border-bottom: 1px solid #dee2e6; color: #475569; }
-    .prof-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 25px; margin-bottom: 25px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
-</style>
+<div class="ad">
+    <header class="ad-topo">
+        <div>
+            <h1><span class="ad-icone" aria-hidden="true"><i class="fas fa-chart-column"></i></span> GESTÃO DE INDICADORES</h1>
+            <p class="ad-sub">Visão geral do Docente Web (administrador). Clique em um professor para ver os indicadores dele.</p>
+        </div>
+        <div class="ad-acoes">
+            <a href="{% url 'cadastrar_usuario_admin' %}" class="btn btn-primary"><i class="fas fa-user-plus" aria-hidden="true"></i> Cadastrar usuário</a>
+        </div>
+    </header>
 
-<div class="container">
-    <h1 style="color: #0f172a; margin-bottom: 30px;">Gestão de Indicadores (Administrador)</h1>
+    {% include 'acesso/_alertas.html' %}
 
-    <div class="card-container">
-        <!-- Card de Usuários On-line -->
-        <div class="card" style="background: linear-gradient(135deg,#1d4ed8,#4338ca);">
-            <h3>Usuários On-line</h3>
-            <p style="font-size: 2.5em; font-weight: bold; margin: 0;">{{ total_online_geral }}</p>
-        </div>
-        <div class="card" style="background: linear-gradient(135deg,#4338ca,#6d28d9);">
-            <h3>Total Professores</h3>
-            <p style="font-size: 2.5em; font-weight: bold; margin: 0;">{{ total_professores_geral }}</p>
-        </div>
-        <div class="card" style="background: linear-gradient(135deg,#6d28d9,#7c3aed);">
-            <h3>Total Disciplinas</h3>
-            <p style="font-size: 2.5em; font-weight: bold; margin: 0;">{{ total_disciplinas_geral }}</p>
-        </div>
-        <div class="card" style="background: linear-gradient(135deg,#0e7490,#1d4ed8);">
-            <h3>Total Alunos</h3>
-            <p style="font-size: 2.5em; font-weight: bold; margin: 0;">{{ total_alunos_geral }}</p>
-        </div>
-        <div class="card" style="background: linear-gradient(135deg,#312e81,#4338ca);">
-            <h3>Total Turmas</h3>
-            <p style="font-size: 2.5em; font-weight: bold; margin: 0;">{{ total_turmas_geral }}</p>
-        </div>
+    <div class="ad-destaque">
+        <div><div class="rot">Usuários</div><div class="val">{{ totais.usuarios }}</div>
+            <div class="det"><span class="ponto" aria-hidden="true"></span>{{ totais.online }} on-line agora</div></div>
+        <div><div class="rot">Professores</div><div class="val">{{ totais.professores }}</div>
+            <div class="det">{{ totais.administradores }} administrador{{ totais.administradores|pluralize:"es" }}</div></div>
+        <div><div class="rot">Alunos</div><div class="val">{{ totais.alunos }}</div>
+            <div class="det">em {{ totais.turmas }} turma{{ totais.turmas|pluralize }}</div></div>
+        <div><div class="rot">Atividades aplicadas</div><div class="val">{{ totais.questionarios_aplicados|add:totais.partidas_encerradas }}</div>
+            <div class="det">{{ totais.questionarios_aplicados }} questionário{{ totais.questionarios_aplicados|pluralize }} · {{ totais.partidas_encerradas }} quiz</div></div>
     </div>
 
-    {% for prof in professores %}
-    <div class="prof-card">
-        <h2 style="margin-top: 0; color: #1e293b;">{{ prof.get_full_name|default:prof.username }}</h2>
-        
-        <table class="table-modern">
-            <thead>
-                <tr>
-                    <th>Disciplinas</th>
-                    <th>Turmas Gerenciadas</th>
-                    <th>Alunos Impactados</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>{{ prof.num_disciplinas }}</td>
-                    <td>{{ prof.total_turmas_impactadas }}</td>
-                    <td><span style="font-weight: bold; color: #16a34a;">{{ prof.total_alunos_impactados }}</span></td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-    {% endfor %}
+    <section class="ad-secao">
+        <h2><i class="fas fa-layer-group" aria-hidden="true"></i> Totais do sistema</h2>
+        <div class="ad-numeros">
+            <div><div class="rot"><i class="fas fa-building-columns"></i> Instituições</div><div class="val">{{ totais.instituicoes }}</div><div class="det">{{ totais.areas }} área{{ totais.areas|pluralize }} do conhecimento</div></div>
+            <div><div class="rot"><i class="fas fa-users"></i> Turmas</div><div class="val">{{ totais.turmas }}</div></div>
+            <div><div class="rot"><i class="fas fa-book"></i> Disciplinas</div><div class="val">{{ totais.disciplinas }}</div></div>
+            <div><div class="rot"><i class="fas fa-chalkboard"></i> Aulas</div><div class="val">{{ totais.aulas }}</div><div class="det">{{ totais.aulas_publicadas }} publicada{{ totais.aulas_publicadas|pluralize }}</div></div>
+            <div><div class="rot"><i class="fas fa-book-open-reader"></i> Leituras de aulas</div><div class="val">{{ totais.leituras }}</div><div class="det">aulas marcadas como lidas</div></div>
+            <div><div class="rot"><i class="fas fa-circle-question"></i> Questões</div><div class="val">{{ totais.questoes }}</div></div>
+            <div><div class="rot"><i class="fas fa-clock"></i> Questionários</div><div class="val">{{ totais.questionarios }}</div><div class="det">{{ totais.entregas }} entrega{{ totais.entregas|pluralize }}</div></div>
+            <div><div class="rot"><i class="fas fa-bolt"></i> Quiz ao vivo</div><div class="val">{{ totais.partidas }}</div><div class="det">{{ totais.participacoes_quiz }} participaç{{ totais.participacoes_quiz|pluralize:"ão,ões" }}</div></div>
+            <div><div class="rot"><i class="fas fa-circle-play"></i> Tutoriais</div><div class="val">{{ totais.tutoriais }}</div></div>
+        </div>
+    </section>
+
+    <section class="ad-secao" id="professores">
+        <h2><i class="fas fa-chalkboard-user" aria-hidden="true"></i> Professores cadastrados ({{ professores|length }})</h2>
+        <div class="ad-cartao sem-borda">
+            {% if professores %}
+            <div class="ad-envolve">
+                <table class="ad-tabela">
+                    <thead><tr>
+                        <th>Professor</th><th class="n">Disciplinas</th><th class="n">Turmas</th><th class="n">Alunos</th>
+                        <th class="n">Aulas</th><th class="n">Questões</th><th class="n">Questionários</th><th class="n">Quiz</th><th></th>
+                    </tr></thead>
+                    <tbody>
+                    {% for p in professores %}
+                    <tr class="clicavel" data-href="{% url 'indicadores_professor' p.usuario.uuid %}">
+                        <td>
+                            <a class="linha-link ad-pessoa" href="{% url 'indicadores_professor' p.usuario.uuid %}">
+                                <span class="ad-avatar" aria-hidden="true">{% if p.usuario.first_name %}{{ p.usuario.first_name|first|upper }}{{ p.usuario.last_name|first|upper }}{% else %}{{ p.usuario.username|first|upper }}{% endif %}</span>
+                                <span><span class="nome">{{ p.nome }}</span><br><span class="peq">{{ p.usuario.username }}{% if p.usuario.email %} · {{ p.usuario.email }}{% endif %}</span>
+                                {% if p.online %} <span class="ad-online">on-line</span>{% endif %}</span>
+                            </a>
+                        </td>
+                        <td class="n">{{ p.disciplinas }}</td><td class="n">{{ p.turmas }}</td><td class="n">{{ p.alunos }}</td>
+                        <td class="n">{{ p.aulas }}</td><td class="n">{{ p.questoes }}</td><td class="n">{{ p.questionarios }}</td><td class="n">{{ p.partidas }}</td>
+                        <td class="n"><a href="{% url 'indicadores_professor' p.usuario.uuid %}" class="btn btn-secondary btn-sm">Ver indicadores <i class="fas fa-arrow-right" aria-hidden="true"></i></a></td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="ad-vazio">Nenhum professor cadastrado. <a href="{% url 'cadastrar_usuario_admin' %}?perfil=PROFESSOR">Cadastrar o primeiro</a>.</p>
+            {% endif %}
+        </div>
+    </section>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// A linha inteira do professor é clicável (o link do nome continua acessível pelo teclado)
+document.querySelectorAll('tr.clicavel').forEach(tr => tr.addEventListener('click', e => {
+    if (!e.target.closest('a')) window.location = tr.dataset.href;
+}));
+</script>
 {% endblock %}

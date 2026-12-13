@@ -182,32 +182,75 @@ def visualizar_aula(request, aula_id):
     })
 
 # 5.1 Edição de Slides da aula
+def _resposta_pptx(aula, conteudo):
+    """Gera o .pptx no modelo visual da disciplina e devolve como download."""
+    prs = criar_apresentacao(aula.titulo, conteudo, modelo=aula.disciplina.modelo_slides,
+                             subtitulo=aula.disciplina.nome)
+    buffer = io.BytesIO()
+    prs.save(buffer)
+    response = HttpResponse(
+        buffer.getvalue(),
+        content_type='application/vnd.openxmlformats-officedocument.presentationml.presentation'
+    )
+    response['Content-Disposition'] = f'attachment; filename="{aula.titulo}_slides.pptx"'
+    return response
+
+
+def _definir_modelo(disciplina, chave):
+    """Grava o modelo como padrão da disciplina; devolve False se a chave não existe."""
+    from academico.slides_modelos import MODELOS_SLIDES
+    if chave not in MODELOS_SLIDES:
+        return False
+    if disciplina.modelo_slides != chave:
+        disciplina.modelo_slides = chave
+        disciplina.save(update_fields=['modelo_slides'])
+    return True
+
+
 @login_required
 def editar_conteudo_slide(request, aula_id):
     aula = aula_do_professor(request, aula_id)
-    
-    if request.method == 'POST':
-        # CAPTURA O CONTEÚDO EDITADO PELO USUÁRIO NO TEMPLATE
-        conteudo_editado = request.POST.get('conteudo_slide')
-        
-        from academico.utils.gerador_slides import criar_apresentacao
-        import io
-        
-        # PASSA O CONTEÚDO EDITADO, E NÃO O DA AULA ORIGINAL
-        prs = criar_apresentacao(aula.titulo, conteudo_editado)
-        
-        buffer = io.BytesIO()
-        prs.save(buffer)
-        buffer.seek(0)
-        
-        response = HttpResponse(
-            buffer.read(), 
-            content_type='application/vnd.openxmlformats-officedocument.presentationml.presentation'
-        )
-        response['Content-Disposition'] = f'attachment; filename={aula.titulo}_slides.pptx'
-        return response
+    disciplina = aula.disciplina
 
-    return render(request, 'academico/aulas/editar_conteudo_slide.html', {'aula': aula})
+    if request.method == 'POST':
+        # O modelo escolhido na página vira o padrão da disciplina (vale para todas as aulas dela)
+        _definir_modelo(disciplina, request.POST.get('modelo', ''))
+        # Gera com o conteúdo EDITADO na página, e não o da aula original
+        return _resposta_pptx(aula, request.POST.get('conteudo_slide', ''))
+
+    from academico.slides_modelos import MODELOS_SLIDES, modelo_slides
+    return render(request, 'academico/aulas/editar_conteudo_slide.html', {
+        'aula': aula,
+        'modelos': MODELOS_SLIDES,
+        'modelo_atual': disciplina.modelo_slides if disciplina.modelo_slides in MODELOS_SLIDES else 'classico',
+        'modelo_atual_nome': modelo_slides(disciplina.modelo_slides)['nome'],
+    })
+
+
+@login_required
+@require_POST
+def previa_slides(request, aula_id):
+    """Prévia dos slides: divide o texto com a MESMA regra do .pptx e converte cada corpo com o
+    mesmo Markdown da aula (código com realce e números de linha, imagens, negrito...)."""
+    aula_do_professor(request, aula_id)   # só o professor dono
+    from academico.templatetags.markdown_extras import markdown_filter
+    from academico.utils.gerador_slides import dividir_slides
+    slides = [{'titulo': t, 'html': str(markdown_filter(corpo))}
+              for t, corpo in dividir_slides(request.POST.get('conteudo', ''))]
+    return JsonResponse({'slides': slides})
+
+
+@login_required
+@require_POST
+def definir_modelo_slides(request, aula_id):
+    """Salva (via fetch) o modelo visual escolhido como padrão da disciplina da aula."""
+    aula = aula_do_professor(request, aula_id)   # só o professor dono (404 para os demais)
+    if not _definir_modelo(aula.disciplina, request.POST.get('modelo', '')):
+        return JsonResponse({'erro': 'Modelo desconhecido.'}, status=400)
+    from academico.slides_modelos import modelo_slides
+    return JsonResponse({'modelo': aula.disciplina.modelo_slides,
+                         'nome': modelo_slides(aula.disciplina.modelo_slides)['nome'],
+                         'disciplina': aula.disciplina.nome})
 
 # 6. Alternar Publicação
 @login_required
@@ -293,6 +336,8 @@ def listar_videos_disciplina(request, disciplina_id):
         # Garante que o aluno está em alguma turma que possui esta disciplina
         if not disciplina.turmas.filter(alunos_na_turma=aluno).exists() and not user.is_staff:
             raise PermissionDenied("Você não está matriculado nas turmas desta disciplina.")
+        from ..permissoes import exigir_conteudo_disponivel
+        exigir_conteudo_disponivel(disciplina)
 
     # Busca todos os vídeos vinculados às aulas desta disciplina
     videos = Video.objects.filter(aula__disciplina=disciplina).select_related('aula').order_by('aula__ordem', 'id')
@@ -503,16 +548,8 @@ def marcar_aula_lida(request, aula_id):
 def baixar_slides(request, aula_id):
     aula = get_object_or_404(Aula.objects.select_related('disciplina'), pk=aula_id)
     exigir_acesso_a_aula(request, aula)
-    prs = criar_apresentacao(aula.titulo, aula.conteudo)
-    
-    # Salva na memória em vez de disco
-    buffer = io.BytesIO()
-    prs.save(buffer)
-    buffer.seek(0)
-    
-    response = HttpResponse(buffer.read(), content_type='application/vnd.openxmlformats-officedocument.presentationml.presentation')
-    response['Content-Disposition'] = f'attachment; filename={aula.titulo}.pptx'
-    return response
+    # Mesmo gerador e mesmo modelo visual (o padrão da disciplina) da página de customização
+    return _resposta_pptx(aula, aula.conteudo)
 
 
 @login_required

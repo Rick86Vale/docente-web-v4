@@ -13,17 +13,17 @@
     {% if turmas %}
       <p>Aqui estão as disciplinas que seus professores liberaram para as suas turmas, os Questionários Assíncronos que estão esperando por você e os avisos mais recentes.</p>
       <div class="atalhos">
-        <a class="botao principal" href="{% url 'ver_disciplinas_aluno' %}"><i class="fas fa-book-open"></i> Minhas disciplinas</a>
-        <a class="botao" href="{% url 'listar_questionarios_aluno' %}"><i class="fas fa-clock"></i> Questionários Assíncronos</a>
-        <a class="botao" href="{% url 'mural_em_construcao' %}"><i class="fas fa-bullhorn"></i> Mural de avisos</a>
+        <a class="btn btn-primary" href="{% url 'ver_disciplinas_aluno' %}"><i class="fas fa-book-open"></i> Minhas disciplinas</a>
+        <a class="btn btn-secondary" href="{% url 'listar_questionarios_aluno' %}"><i class="fas fa-clock"></i> Questionários Assíncronos</a>
+        <a class="btn btn-secondary" href="{% url 'mural_em_construcao' %}"><i class="fas fa-bullhorn"></i> Mural de avisos</a>
       </div>
     {% else %}
-      <p>Para começar, entre na sua turma com o <strong>código de convite</strong> que o professor passou (3 letras ou números). Depois disso, as disciplinas da turma aparecem aqui.</p>
+      <p>Para começar, entre na sua turma com o <strong>código de convite</strong> que o professor passou (5 letras ou números). Depois disso, as disciplinas da turma aparecem aqui.</p>
       <form class="entrar-turma" method="post" action="{% url 'matricular_aluno_manual' %}">
         {% csrf_token %}
         <label for="turma_codigo" class="visually-hidden" style="position:absolute;left:-9999px">Código da turma</label>
-        <input id="turma_codigo" name="turma_codigo" maxlength="3" placeholder="Ex.: A7K" autocomplete="off" required>
-        <button class="botao principal" type="submit"><i class="fas fa-right-to-bracket"></i> Entrar na turma</button>
+        <input id="turma_codigo" name="turma_codigo" maxlength="5" placeholder="Ex.: K7M2Q" autocomplete="off" required>
+        <button class="btn btn-primary" type="submit"><i class="fas fa-right-to-bracket"></i> Entrar na turma</button>
       </form>
     {% endif %}
   </section>
@@ -158,8 +158,8 @@
     </div>
     <form class="entrar-turma" method="post" action="{% url 'matricular_aluno_manual' %}">
       {% csrf_token %}
-      <input name="turma_codigo" maxlength="3" placeholder="Código" autocomplete="off" required aria-label="Código da turma">
-      <button class="botao" type="submit">Entrar</button>
+      <input name="turma_codigo" maxlength="5" placeholder="Código" autocomplete="off" required aria-label="Código da turma">
+      <button class="btn btn-secondary" type="submit">Entrar</button>
     </form>
   </section>
   {% endif %}

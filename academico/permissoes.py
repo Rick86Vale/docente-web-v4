@@ -46,7 +46,17 @@ def exigir_acesso_a_aula(request, aula):
         raise Http404
     if not aula.publicado:
         raise PermissionDenied("Esta aula ainda não foi publicada.")
+    exigir_conteudo_disponivel(aula.disciplina)
     return False
+
+
+def exigir_conteudo_disponivel(disciplina):
+    """Aluno: se o professor da disciplina está sem acesso há mais de 90 dias, o conteúdo fica suspenso
+    (o LiberacaoMiddleware mostra a página explicativa)."""
+    from acesso.excecoes import ConteudoSuspenso
+    from acesso.services import alunos_bloqueados
+    if alunos_bloqueados(disciplina.professor_id):
+        raise ConteudoSuspenso(professor=disciplina.professor, disciplina=disciplina)
 
 
 def eh_professor_ou_staff(user):

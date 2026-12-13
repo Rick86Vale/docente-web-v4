@@ -58,8 +58,8 @@
                             </div>
                         </td>
                         <td style="padding: 15px; border-bottom: 1px solid #f1f5f9; text-align: right; white-space: nowrap;">
-                            <a href="{% url 'detalhe_aluno' aluno.uuid %}" style="display:inline-block; padding: 6px 12px; font-size: .8rem; font-weight: 600; border-radius: 6px; background: #e2e8f0; color: #334155; text-decoration: none;">Dados</a>
-                            <a href="{% url 'excluir_aluno' aluno.uuid %}" style="display:inline-block; padding: 6px 12px; font-size: .8rem; font-weight: 600; border-radius: 6px; background: #fff; color: #b91c1c; border: 1px solid #fecaca; text-decoration: none;">Excluir</a>
+                            <a href="{% url 'detalhe_aluno' aluno.uuid %}" class="btn btn-secondary btn-sm">Dados</a>
+                            <a href="{% url 'excluir_aluno' aluno.uuid %}" class="btn btn-outline-danger btn-sm">Excluir</a>
                         </td>
                     </tr>
                     {% empty %}

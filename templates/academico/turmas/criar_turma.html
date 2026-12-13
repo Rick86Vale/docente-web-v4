@@ -1,100 +1,51 @@
-
 {% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if form.instance.pk %}Editar turma · {{ form.instance.nome }}{% else %}Nova turma{% endif %} · Docente Web{% endblock %}
 
 {% block extra_css %}
-<style>
-    /* Estilo do Card */
-    .form-card {
-        background: #ffffff;
-        padding: 2.5rem;
-        border-radius: 12px;
-        box-shadow: 0 10px 25px rgba(0,0,0,0.05);
-        max-width: 600px;
-        margin: 2rem auto;
-    }
-
-    h2 {
-        color: #0f172a;
-        margin-bottom: 1.5rem;
-        font-weight: 600;
-        text-align: center;
-    }
-
-    /* Card Interno */
-.inner-card {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 1.5rem;
-    margin: 1.5rem 0;
-}
-
-    /* Grade de Checkboxes */
-    .disciplinas-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-        gap: 10px;
-        max-height: 200px; /* Limita a altura se tiver muitas */
-        overflow-y: auto;  /* Adiciona scroll se necessário */
-        background: white;
-        padding: 10px;
-        border-radius: 6px;
-        border: 1px solid #e2e8f0;
-    }
-
-    /* Ajuste dos labels dos checkboxes */
-    .disciplinas-grid label {
-        font-weight: normal;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin: 0;
-        font-size: 0.9rem;
-    }
-
-
-    .form-group { margin-bottom: 1.5rem; }
-    .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 500; color: #475569; }
-    .form-group input, .form-group select, .form-group textarea {
-        width: 100%; padding: 0.8rem; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 1rem; transition: border-color 0.2s;
-    }
-    .form-group input:focus { outline: none; border-color: #4338ca; box-shadow: 0 0 0 3px rgba(66, 153, 225, 0.2); }
-    .btn-group { display: flex; gap: 10px; align-items: center; margin-top: 2rem; }
-    .btn-save { background: #4338ca; color: white; padding: 0.8rem 1.5rem; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; transition: background 0.2s; }
-    .btn-save:hover { background: #2b6cb0; }
-    .btn-cancel { color: #64748b; text-decoration: none; font-weight: 500; }
-</style>
+<link rel="stylesheet" href="{% static 'css/turmas.css' %}">
 {% endblock %}
 
 {% block content %}
-<div class="form-card">
-    <h2>{% if form.instance.pk %}Editar Turma{% else %}Nova Turma{% endif %}</h2>
+{% with turma=form.instance %}
+<div class="dt largo">
+    <header class="dt-topo">
+        <div>
+            {% if turma.pk %}
+                <h1><span class="dt-icone" aria-hidden="true"><i class="fas fa-pen"></i></span> EDITAR TURMA</h1>
+                <p class="dt-sub"><strong>{{ turma.nome }}</strong> · {{ turma.ano }}{% if turma.instituicao %} · {{ turma.instituicao.nome }}{% endif %}</p>
+            {% else %}
+                <h1><span class="dt-icone" aria-hidden="true"><i class="fas fa-plus"></i></span> NOVA TURMA</h1>
+                <p class="dt-sub">O código de convite (5 caracteres) é gerado automaticamente ao salvar.</p>
+            {% endif %}
+        </div>
+        <div class="dt-acoes">
+            <a href="{% url 'listar_turmas' %}" class="btn btn-secondary"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar para turmas</a>
+        </div>
+    </header>
 
-    <form method="post">
+    <div class="tf-grade{% if not turma.pk %} sozinho{% endif %}">
+        <form method="post" class="dt-cartao" novalidate>
             {% csrf_token %}
+            <h2><i class="fas fa-circle-info" aria-hidden="true"></i> Dados da turma</h2>
             {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
-            
+
             {% for field in form %}
                 {% if field.name == 'disciplinas' %}
-                    <!-- Card Interno para Disciplinas -->
-                    <div class="inner-card">
-                        <label style="font-weight: 600; margin-bottom: 10px; display: block;">
-                            {{ field.label }}
-                        </label>
-                        <div class="disciplinas-grid">
-                            {{ field }}
+                    <div class="tf-campo">
+                        <span class="tf-legenda" id="rotulo-disciplinas">{{ field.label }}</span>
+                        <div class="tf-disc" role="group" aria-labelledby="rotulo-disciplinas">
+                            {% if field.field.queryset.exists %}{{ field }}{% else %}<p class="tf-disc-vazio">Você ainda não tem disciplinas cadastradas.</p>{% endif %}
                         </div>
-                        {% if field.help_text %}
-                            <small style="color: #64748b; display: block; margin-top: 10px;">{{ field.help_text }}</small>
-                        {% endif %}
+                        {% if field.help_text %}<small class="tf-ajuda">{{ field.help_text }}</small>{% endif %}
+                        {% if field.errors %}<small class="tf-erro">{{ field.errors|join:" " }}</small>{% endif %}
                     </div>
                 {% else %}
-                    <!-- Campos Normais -->
-                    <div class="form-group">
+                    <div class="tf-campo">
                         {{ field.label_tag }}
                         {{ field }}
-                        {% if field.help_text %}<small style="color: #64748b; display: block; margin-top: 6px;">{{ field.help_text }}</small>{% endif %}
-                        {% if field.errors %}<small style="color: #b91c1c; display: block; margin-top: 6px;">{{ field.errors|join:" " }}</small>{% endif %}
+                        {% if field.help_text %}<small class="tf-ajuda">{{ field.help_text }}</small>{% endif %}
+                        {% if field.errors %}<small class="tf-erro">{{ field.errors|join:" " }}</small>{% endif %}
                     </div>
                 {% endif %}
             {% endfor %}
@@ -104,10 +55,39 @@
                 {% for nome in form.sugestoes_instituicao %}<option value="{{ nome }}">{% endfor %}
             </datalist>
 
-            <div class="btn-group">
-                <button type="submit" class="btn-save">Salvar Turma</button>
-                <a href="{% url 'listar_turmas' %}" class="btn-cancel">Cancelar</a>
+            <div class="tf-botoes">
+                <button type="submit" class="btn btn-primary"><i class="fas fa-check" aria-hidden="true"></i> Salvar turma</button>
+                <a href="{% url 'listar_turmas' %}" class="btn btn-secondary">Cancelar</a>
             </div>
         </form>
+
+        {% if turma.pk %}
+        <aside class="tf-lateral">
+            <section class="dt-cartao">
+                <h2><i class="fas fa-key" aria-hidden="true"></i> Código da turma</h2>
+                <div class="dt-copiar">
+                    <span class="dt-valor codigo" id="codigo-turma">{{ turma.codigo_convite }}</span>
+                    <button type="button" class="btn btn-primary" data-copiar="codigo-turma" aria-label="Copiar o código da turma">
+                        <i class="fas fa-copy" aria-hidden="true"></i> <span>Copiar</span>
+                    </button>
+                </div>
+            </section>
+            <section class="dt-cartao">
+                <h2><i class="fas fa-link" aria-hidden="true"></i> Link de matrícula</h2>
+                <div class="dt-copiar">
+                    <span class="dt-valor" id="link-turma">{{ request.scheme }}://{{ request.get_host }}{% url 'matricular_aluno' turma.uuid %}</span>
+                    <button type="button" class="btn btn-primary" data-copiar="link-turma" aria-label="Copiar o link de matrícula">
+                        <i class="fas fa-copy" aria-hidden="true"></i> <span>Copiar</span>
+                    </button>
+                </div>
+            </section>
+        </aside>
+        {% endif %}
+    </div>
 </div>
+{% endwith %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/copiar.js' %}" defer></script>
 {% endblock %}

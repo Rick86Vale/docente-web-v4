@@ -9,7 +9,6 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
-    <link rel="stylesheet" href="{% static 'css/buttons.css' %}">
     <link rel="stylesheet" href="{% static 'css/tema.css' %}">
     <link rel="stylesheet" href="{% static 'css/prazo.css' %}">
     <style>
@@ -122,6 +121,8 @@
 
                                 <a href="{% url 'notas_questionario' q.uuid %}" class="btn btn-sm btn-info text-white">Ver Notas</a>
 
+                                <a href="{% url 'estatisticas_questionario' q.uuid %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-chart-column me-1"></i> Estatísticas</a>
+
                                 <button type="button" class="btn btn-sm btn-outline-primary w-100 btn-clonar"
                                         data-url="{% url 'clonar_questionario' q.uuid %}" data-titulo="{{ q.titulo }}"
                                         data-turmas="{{ q.turmas.all|join:', ' }}">
@@ -232,5 +233,6 @@
             modalClonarEl.addEventListener('shown.bs.modal', () => { const c = document.getElementById('tituloCopia'); c.focus(); c.select(); });
         })();
     </script>
+    {% include 'partials/rodape.html' %}
 </body>
 </html>

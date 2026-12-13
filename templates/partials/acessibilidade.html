@@ -1,0 +1,8 @@
+{% load static %}{# Botão de acessibilidade (ampliação no celular / lupa no computador). Incluído no menu e no quiz ao vivo. #}
+<link rel="stylesheet" href="{% static 'css/acessibilidade.css' %}">
+<button type="button" class="a11y-botao" id="dw-a11y" aria-pressed="false"
+        aria-label="Acessibilidade: ampliar o conteúdo" title="Acessibilidade">
+    <i class="fas fa-universal-access" aria-hidden="true"></i>
+    <span class="a11y-rotulo">Ampliar</span>
+</button>
+<script src="{% static 'js/acessibilidade.js' %}" defer></script>

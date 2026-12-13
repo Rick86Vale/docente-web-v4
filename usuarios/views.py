@@ -1,11 +1,9 @@
 #path: usuarios/views.py
-import json
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
+from .papeis import eh_administrador
 from django.contrib.auth.views import LoginView
-from django.core import serializers
 from django.db.models import F
-from django.http import JsonResponse
 from django.shortcuts import render, redirect
 from django.urls import reverse_lazy
 from django.views.generic.edit import CreateView
@@ -13,13 +11,33 @@ from django.views.generic.base import TemplateView
 
 from .forms import AlunoRegistrationForm, ProfessorRegistrationForm
 from .models import CustomUser
-from academico.models import AreaConhecimento, Disciplina, Instituicao, Turma, Aula
+from academico.models import AreaConhecimento, Disciplina, Turma
 from indicadores.services import get_indicadores_professor
+from questoes.models import Questao, Questionario
 
 # --- Views de Perfil e Registro ---
 @login_required
 def perfil_usuario(request):
-    return render(request, 'usuarios/perfil.html', {'user': request.user})
+    usuario = request.user
+    contexto = {'user': usuario, 'iniciais': _iniciais(usuario)}
+    if usuario.tipo_usuario == 'PROFESSOR':
+        contexto['numeros'] = [
+            ('Turmas', Turma.objects.filter(professor=usuario).count()),
+            ('Disciplinas', Disciplina.objects.filter(professor=usuario).count()),
+            ('Questões', Questao.objects.filter(disciplina__professor=usuario).count()),
+            ('Questionários', Questionario.objects.filter(criador=usuario).count()),
+        ]
+    elif usuario.tipo_usuario == 'ALUNO':
+        aluno = getattr(usuario, 'aluno', None)
+        contexto['turmas_aluno'] = list(aluno.turmas.order_by('nome')) if aluno else []
+    return render(request, 'usuarios/perfil.html', contexto)
+
+
+def _iniciais(usuario):
+    """Mesmas iniciais do avatar do menu do topo (navbar.html)."""
+    if usuario.first_name:
+        return (usuario.first_name[:1] + usuario.last_name[:1]).upper()
+    return usuario.username[:1].upper()
 
 class AlunoRegisterView(CreateView):
     form_class = AlunoRegistrationForm
@@ -82,64 +100,31 @@ def dashboard_professor(request):
         'indicadores': indicadores,
     })
 
-# --- Backup e Importação ---
+
+# --- Cadastro de usuários pelo administrador ---
 @login_required
-@user_passes_test(eh_professor, login_url='login')
-def exportar_backup_professor(request):
-    instituicoes = Instituicao.objects.filter(professor=request.user)
-    turmas = Turma.objects.filter(professor=request.user)
-    disciplinas = Disciplina.objects.filter(turmas__in=turmas).distinct()
-    aulas = Aula.objects.filter(disciplina__in=disciplinas)
-
-    backup_payload = {
-        'instituicoes': serializers.serialize('python', instituicoes),
-        'turmas': serializers.serialize('python', turmas),
-        'disciplinas': serializers.serialize('python', disciplinas),
-        'aulas': serializers.serialize('python', aulas),
-    }
-
-    response = JsonResponse(backup_payload, json_dumps_params={'ensure_ascii': False, 'indent': 4})
-    response['Content-Disposition'] = f'attachment; filename="backup_{request.user.username}.json"'
-    return response
-
-@login_required
-@user_passes_test(eh_professor, login_url='login')
-def importar_backup_professor(request):
-    if request.method == 'POST' and request.FILES.get('arquivo_backup'):
-        try:
-            dados = json.loads(request.FILES['arquivo_backup'].read().decode('utf-8'))
-            
-            inst_map, turma_map, disc_map = {}, {}, {}
-
-            # 1. Instituições
-            for item in dados.get('instituicoes', []):
-                obj, _ = Instituicao.objects.get_or_create(nome=item['fields']['nome'], professor=request.user)
-                inst_map[item['pk']] = obj
-
-            # 2. Turmas (a instituição é opcional)
-            for item in dados.get('turmas', []):
-                inst = inst_map.get(item['fields'].get('instituicao'))
-                obj, _ = Turma.objects.get_or_create(nome=item['fields']['nome'], professor=request.user,
-                                                     defaults={'instituicao': inst})
-                turma_map[item['pk']] = obj
-
-            # 3. Disciplinas
-            for item in dados.get('disciplinas', []):
-                obj, _ = Disciplina.objects.get_or_create(nome=item['fields']['nome'])
-                disc_map[item['pk']] = obj
-                for t_pk in item['fields'].get('turmas', []):
-                    if t_pk in turma_map: obj.turmas.add(turma_map[t_pk])
-
-            # 4. Aulas
-            for item in dados.get('aulas', []):
-                disc = disc_map.get(item['fields']['disciplina'])
-                if disc:
-                    Aula.objects.get_or_create(
-                        disciplina=disc, titulo=item['fields']['titulo'],
-                        defaults={'conteudo': item['fields'].get('conteudo', '')}
-                    )
-
-            messages.success(request, 'Backup restaurado com sucesso!')
-        except Exception as e:
-            messages.error(request, f'Erro: {str(e)}')
-    return redirect('dashboard_professor')
+@user_passes_test(eh_administrador, login_url='login')
+def cadastrar_usuario_admin(request):
+    from .forms import CadastroUsuarioAdminForm
+    if request.method == 'POST':
+        form = CadastroUsuarioAdminForm(request.POST)
+        if form.is_valid():
+            novo = form.save()
+            if novo.tipo_usuario == 'PROFESSOR':
+                from acesso import services as liberacoes
+                modalidade = form.cleaned_data.get('liberacao')
+                if modalidade:
+                    liberacoes.liberar(novo, modalidade, por=request.user, observacao='Liberado no cadastro')
+                else:
+                    liberacoes.obter(novo)
+            messages.success(request, f"{novo.get_tipo_usuario_display()} cadastrado: {novo.get_full_name()} "
+                                      f"(login: {novo.username}).")
+            if request.POST.get('continuar'):
+                return redirect('cadastrar_usuario_admin')
+            if novo.tipo_usuario == 'PROFESSOR':
+                return redirect('indicadores_professor', uuid=novo.uuid)
+            return redirect('dashboard_indicadores')
+    else:
+        form = CadastroUsuarioAdminForm(initial={'tipo_usuario': request.GET.get('perfil', 'PROFESSOR')})
+    recentes = CustomUser.objects.order_by('-date_joined')[:6]
+    return render(request, 'usuarios/admin_cadastrar_usuario.html', {'form': form, 'recentes': recentes})

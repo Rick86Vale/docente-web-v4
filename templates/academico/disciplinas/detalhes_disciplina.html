@@ -57,11 +57,6 @@
                 {% endif %}
             {% endwith %}
 
-            
-            <!-- Botão de Verificação de Quizzes -->
-            <a href="{% url 'verificar_quizzes_disciplina' disciplina.uuid %}" class="btn btn-secondary">
-                <i class="fas fa-tasks"></i> Verificar Quizzes
-            </a>
 
             <!-- Apostila (capa + sumário + aulas) e pacote completo com imagens -->
             <a href="{% url 'apostila_disciplina' disciplina.uuid %}" class="btn btn-secondary" target="_blank" rel="noopener"
@@ -139,7 +134,7 @@
         </a>
     </div>
 
-    <!-- Gerenciamento das aulas (somente o professor dono): edição, recursos, slides, quiz e publicação -->
+    <!-- Gerenciamento das aulas (somente o professor dono): edição, recursos, slides e publicação -->
     {% if e_autor %}
     <style>
         .gd-lista { display: flex; flex-direction: column; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; overflow: hidden; }
@@ -202,7 +197,7 @@
             <i class="fas fa-list-alt"></i> Gerenciamento de Aulas da Disciplina
         </h3>
         <p style="color: #64748b; font-size: .85rem; margin: 0 0 15px;">
-            Recursos, slides, quiz e publicação de cada aula.
+            Recursos, slides e publicação de cada aula.
             {% if aulas_gestao|length > 1 %}Arraste pela alça <i class="fas fa-grip-vertical" aria-hidden="true"></i> (ou use as setas ↑ ↓ nela) para mudar a ordem.{% endif %}
         </p>
         <div id="gd-aviso" class="gd-aviso" role="status" aria-live="polite"></div>
@@ -230,9 +225,6 @@
                         <a href="{% url 'visualizar_aula' aula.uuid %}" class="gd-acao" title="Ver a aula"><i class="fas fa-eye"></i> Ver</a>
                         <a href="{% url 'menu_recursos' aula.uuid %}" class="gd-acao" title="Vídeos, PDFs e links da aula"><i class="fas fa-folder"></i> Recursos da Aula</a>
                         <a href="{% url 'editar_conteudo_slide' aula.uuid %}" class="gd-acao" title="Gerar slides da aula"><i class="fas fa-file-powerpoint"></i> Slides</a>
-                        <a href="{% url 'configurar_quiz' aula.uuid %}" class="gd-acao{% if aula.n_quizzes %} ativo{% endif %}" title="{% if aula.n_quizzes %}Editar o quiz da aula{% else %}Criar um quiz para a aula{% endif %}">
-                            <i class="fas fa-brain"></i> {% if aula.n_quizzes %}Quiz ✓{% else %}Quiz{% endif %}
-                        </a>
                         <span class="gd-sep" aria-hidden="true"></span>
                         <form action="{% url 'alternar_publicacao' aula.uuid %}" method="post">
                             {% csrf_token %}

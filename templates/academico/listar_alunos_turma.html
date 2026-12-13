@@ -22,11 +22,11 @@
   .gat input[type=text], .gat input[type=email], .gat input[type=password], .gat input[type=file] {
       width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: .95rem; background: #fff; }
   .gat-ou { text-align: center; color: #94a3b8; font-size: .75rem; font-weight: 700; letter-spacing: 1px; margin: 4px 0; grid-column: 1 / -1; }
-  .gat-btn { display: inline-block; border: 0; border-radius: 6px; padding: 9px 16px; font-weight: 600; cursor: pointer; text-decoration: none; font-size: .9rem; }
-  .gat-btn-verde { background: #0f766e; color: #fff; }
-  .gat-btn-claro { background: #e2e8f0; color: #334155; }
-  .gat-btn-perigo { background: #fff; color: #b91c1c; border: 1px solid #fecaca; padding: 6px 12px; font-size: .8rem; }
-  .gat-btn-perigo:hover { background: #fef2f2; }
+
+
+
+
+
   .gat-acoes { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
   .gat code.formato { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: .8rem; }
 
@@ -56,7 +56,8 @@
     .gat-tabela td { display: block; border: 0; padding: 4px 0; }
     .gat-tabela td[data-rotulo]::before { content: attr(data-rotulo); display: block; font-size: .7rem; color: #94a3b8; text-transform: uppercase; letter-spacing: .5px; }
   }
-  @media print { .gat-cartao.form, .gat-btn, .gat-acoes { display: none !important; } }
+  @media print { .gat-cartao.form, .gat-acoes { display: none !important; } }
+  @media print { .btn { display: none !important; } }
 </style>
 
 <div class="gat">
@@ -84,8 +85,8 @@
     </table>
     </div>
     <div class="gat-acoes">
-      <button type="button" class="gat-btn gat-btn-verde" onclick="baixarCredenciais()">⬇ Baixar CSV com as senhas</button>
-      <button type="button" class="gat-btn gat-btn-claro" onclick="window.print()">🖨 Imprimir</button>
+      <button type="button" class="btn btn-success" onclick="baixarCredenciais()">⬇ Baixar CSV com as senhas</button>
+      <button type="button" class="btn btn-secondary" onclick="window.print()">🖨 Imprimir</button>
     </div>
     {{ resultado.credenciais|json_script:"dados-credenciais" }}
   </div>
@@ -114,7 +115,7 @@
           <div><label for="{{ form_manual.sobrenome.id_for_label }}">{{ form_manual.sobrenome.label }}</label>{{ form_manual.sobrenome }}</div>
           <div class="inteiro"><label for="{{ form_manual.email.id_for_label }}">{{ form_manual.email.label }} (opcional)</label>{{ form_manual.email }}</div>
         </div>
-        <div class="gat-acoes"><button type="submit" class="gat-btn gat-btn-verde">Adicionar à turma</button></div>
+        <div class="gat-acoes"><button type="submit" class="btn btn-success">Adicionar à turma</button></div>
       </form>
     </div>
 
@@ -128,8 +129,8 @@
         <label for="{{ form_csv.arquivo.id_for_label }}">{{ form_csv.arquivo.label }}</label>
         {{ form_csv.arquivo }}
         <div class="gat-acoes">
-          <button type="submit" class="gat-btn gat-btn-verde">Importar</button>
-          <a href="{% url 'modelo_csv_alunos' turma.uuid %}" class="gat-btn gat-btn-claro">⬇ Baixar modelo</a>
+          <button type="submit" class="btn btn-success">Importar</button>
+          <a href="{% url 'modelo_csv_alunos' turma.uuid %}" class="btn btn-secondary">⬇ Baixar modelo</a>
         </div>
       </form>
     </div>
@@ -151,8 +152,8 @@
             {% for t in aluno.turmas.all %}<span class="gat-pilula{% if t.pk == turma.pk %} atual{% endif %}">{{ t.nome }}</span>{% endfor %}
           </td>
           <td style="text-align:right; white-space:nowrap">
-            <a href="{% url 'progresso_aluno_individual' turma.uuid aluno.uuid %}" class="gat-btn gat-btn-claro" style="padding:6px 12px; font-size:.8rem">Progresso</a>
-            <a href="{% url 'remover_aluno_da_turma' turma.uuid aluno.uuid %}" class="gat-btn gat-btn-perigo">Remover</a>
+            <a href="{% url 'progresso_aluno_individual' turma.uuid aluno.uuid %}" class="btn btn-secondary btn-sm">Progresso</a>
+            <a href="{% url 'remover_aluno_da_turma' turma.uuid aluno.uuid %}" class="btn btn-outline-danger btn-sm">Remover</a>
           </td>
         </tr>
         {% empty %}
@@ -163,7 +164,7 @@
     </div>
   </div>
 
-  <a href="{% url 'detalhes_turma' turma.uuid %}" class="gat-btn gat-btn-claro">← Voltar para a turma</a>
+  <a href="{% url 'detalhes_turma' turma.uuid %}" class="btn btn-secondary">← Voltar para a turma</a>
 </div>
 
 {% if resultado.credenciais %}

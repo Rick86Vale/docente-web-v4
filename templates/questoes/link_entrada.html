@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}{{ questionario.titulo }} · Questionário{% endblock %}
+
+{% block extra_css %}
+<style>
+    .le { max-width: 760px; margin: 34px auto 48px; padding: 0 18px; }
+    .le, .le * { box-sizing: border-box; }
+    .le-cartao { background: var(--dw-cartao, #fff); border: 1px solid var(--dw-linha, #e2e8f0); border-radius: var(--dw-raio, 16px); box-shadow: var(--dw-sombra); padding: 26px 28px; }
+    .le-cartao + .le-cartao { margin-top: 16px; }
+    .le h1 { margin: 0; display: flex; align-items: center; gap: 12px; font-size: 1.6rem; font-weight: 800; color: var(--dw-tinta, #0f172a); }
+    .le-sub { margin: 6px 0 0; color: var(--dw-suave, #64748b); }
+    .le-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 20px 0 0; padding: 0; list-style: none; }
+    .le-info li { background: #f8fafc; border: 1px solid var(--dw-linha, #e2e8f0); border-radius: 12px; padding: 10px 12px; }
+    .le-info .rot { display: block; font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--dw-suave, #64748b); }
+    .le-info strong { color: var(--dw-tinta, #0f172a); }
+    .le h2 { margin: 0 0 12px; font-size: .8rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--dw-suave, #64748b); }
+    .le-regras { margin: 0; padding-left: 1.2em; color: var(--dw-texto, #334155); }
+    .le-regras li + li { margin-top: 6px; }
+    .le-campo { margin-bottom: 16px; }
+    .le-campo label { display: block; font-weight: 700; margin-bottom: 6px; color: var(--dw-tinta, #0f172a); }
+    .le-campo input { width: 100%; padding: 12px 14px; border: 1px solid var(--dw-linha, #e2e8f0); border-radius: 10px; font: inherit; font-size: 1.05rem; }
+    .le-campo input:focus { outline: none; border-color: var(--dw-indigo, #4338ca); box-shadow: var(--dw-foco, 0 0 0 3px rgba(67,56,202,.25)); }
+    .le-erro { display: block; margin-top: 6px; color: var(--dw-vermelho, #b91c1c); font-weight: 600; font-size: .88rem; }
+    .le-aviso { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; margin-bottom: 14px; }
+    .le-aviso.erro { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .le-nota { font-size: .85rem; color: var(--dw-suave, #64748b); margin: 12px 0 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="le">
+    <section class="le-cartao">
+        <h1>{% include 'partials/icone_assincrono.html' %}{{ questionario.titulo }}</h1>
+        {% if questionario.disciplina %}<p class="le-sub">{{ questionario.disciplina.nome }}</p>{% endif %}
+        <ul class="le-info">
+            <li><span class="rot">Questões</span><strong>{{ total_questoes }}</strong> · vale {{ questionario.nota_total|floatformat:2 }}</li>
+            <li><span class="rot">Tempo para responder</span><strong>{% if questionario.duracao_minutos %}{{ questionario.duracao_minutos }} min{% else %}Sem limite{% endif %}</strong></li>
+            <li><span class="rot">Disponível até</span><strong>{% if questionario.data_fim %}{{ questionario.data_fim|date:"d/m/Y H:i" }}{% else %}Sem data de fechamento{% endif %}</strong></li>
+        </ul>
+    </section>
+
+    <section class="le-cartao">
+        <h2>Antes de começar</h2>
+        <ul class="le-regras">
+            {% if questionario.duracao_minutos %}<li>O cronômetro começa quando a prova abre{% if questionario.data_fim %} e termina no fim da duração ou no fechamento do questionário, o que vier primeiro{% endif %}.</li>
+            {% elif questionario.data_fim %}<li>O tempo termina no fechamento do questionário ({{ questionario.data_fim|date:"d/m/Y \à\s H:i" }}).</li>{% endif %}
+            <li>Quando o tempo acaba, as respostas são enviadas automaticamente.</li>
+            <li>Sair da página, tentar imprimir ou abrir as ferramentas do navegador (F12) conta como infração: cada uma desconta <strong>{{ desconto_por_infracao|floatformat:1 }} ponto</strong>.</li>
+            <li>Você pode abrir a prova no máximo <strong>2 vezes</strong> sem enviar. Use sempre este mesmo navegador.</li>
+        </ul>
+    </section>
+
+    <section class="le-cartao">
+        {% if tentativa and bloqueada %}
+            <div class="le-aviso erro"><i class="fas fa-lock" aria-hidden="true"></i>
+                <div>Você abriu esta prova 2 vezes sem enviar e ela foi bloqueada. Procure o professor.</div></div>
+        {% elif tentativa %}
+            <h2>Continuar</h2>
+            <p>Você começou esta prova como <strong>{{ tentativa.nome_respondente }}</strong>{% if tentativa.identificacao_visitante %} ({{ tentativa.identificacao_visitante }}){% endif %}.</p>
+            <div class="le-aviso"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+                <div>Este será o seu <strong>último acesso</strong>: se sair de novo sem enviar, a prova é bloqueada.</div></div>
+            <a class="btn btn-primary btn-lg" href="{% url 'questionario_link_responder' token_link %}"><i class="fas fa-play" aria-hidden="true"></i> Continuar a prova</a>
+        {% else %}
+            <h2>Identificação</h2>
+            <form method="post" novalidate>
+                {% csrf_token %}
+                {% for campo in form %}
+                    <div class="le-campo">
+                        {{ campo.label_tag }}
+                        {{ campo }}
+                        {% if campo.errors %}<span class="le-erro">{{ campo.errors|join:" " }}</span>{% endif %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary btn-lg"><i class="fas fa-play" aria-hidden="true"></i> Começar a prova</button>
+                <p class="le-nota">Não é preciso criar conta. O seu nome aparece para o professor junto com a nota.</p>
+            </form>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

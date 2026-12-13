@@ -1,0 +1,25 @@
+<div class="lb-acoes">
+    <form method="post" action="{% url 'acao_liberacao' professor.uuid %}" class="lb-liberar">
+        {% csrf_token %}<input type="hidden" name="acao" value="liberar"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <label class="sr-only" for="mod-{{ professor.pk }}">Modalidade</label>
+        <select name="modalidade" id="mod-{{ professor.pk }}">
+            <option value="teste"{% if lib.modalidade == 'teste' %} selected{% endif %}>Teste · 15 dias</option>
+            <option value="mensal"{% if lib.modalidade == 'mensal' or lib.modalidade == 'nao_liberado' or lib.modalidade == 'bloqueado' %} selected{% endif %}>Mensal · 30 dias</option>
+            <option value="trimestral"{% if lib.modalidade == 'trimestral' %} selected{% endif %}>Trimestral · 90 dias</option>
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">{% if lib.liberado %}Alterar{% else %}Liberar{% endif %}</button>
+    </form>
+    {% if lib.modalidade == 'mensal' or lib.modalidade == 'trimestral' %}
+    <form method="post" action="{% url 'acao_liberacao' professor.uuid %}">
+        {% csrf_token %}<input type="hidden" name="acao" value="renovar"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="btn btn-secondary btn-sm"><i class="fas fa-rotate-right" aria-hidden="true"></i> Renovar</button>
+    </form>
+    {% endif %}
+    {% if lib.modalidade != 'bloqueado' %}
+    <form method="post" action="{% url 'acao_liberacao' professor.uuid %}"
+          onsubmit="return confirm('Bloquear o acesso de {{ professor.get_full_name|default:professor.username|escapejs }}? Ele deixa de entrar no sistema imediatamente.');">
+        {% csrf_token %}<input type="hidden" name="acao" value="bloquear"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="btn btn-outline-danger btn-sm"><i class="fas fa-ban" aria-hidden="true"></i> Bloquear</button>
+    </form>
+    {% endif %}
+</div>

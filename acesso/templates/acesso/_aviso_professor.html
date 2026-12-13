@@ -1,0 +1,42 @@
+{# Professor: faltando 5 dias ou menos para o fim da liberação, aviso discreto no canto superior direito #}
+{% if aviso_vencimento and request.resolver_match.url_name != 'acesso_bloqueado' %}
+<style>
+    .av-venc { position: fixed; top: 80px; right: 18px; z-index: 1050; display: flex; gap: 12px; align-items: flex-start; max-width: 360px;
+        padding: 12px 14px; border-radius: 12px; background: #fff; border: 1px solid #fde68a; border-left: 4px solid #d97706;
+        box-shadow: 0 10px 28px rgba(15, 23, 42, .16); font: 500 .88rem/1.45 "Inter", system-ui, sans-serif; color: #422006;
+        animation: av-entra .35s ease-out; }
+    .av-venc.urgente { border-color: #fecdd3; border-left-color: #be123c; color: #4c0519; }
+    .av-venc > i { margin-top: 2px; font-size: 1.05rem; color: #d97706; }
+    .av-venc.urgente > i { color: #be123c; }
+    .av-venc strong { display: block; font-size: .92rem; }
+    .av-venc a { color: inherit; font-weight: 700; }
+    .av-venc button { margin-left: auto; border: 0; background: none; color: inherit; opacity: .6; font-size: 1.1rem; line-height: 1; cursor: pointer; padding: 0 2px; }
+    .av-venc button:hover, .av-venc button:focus-visible { opacity: 1; }
+    @keyframes av-entra { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+    @media (max-width: 600px) { .av-venc { left: 12px; right: 12px; top: 70px; max-width: none; } }
+    @media (prefers-reduced-motion: reduce) { .av-venc { animation: none; } }
+    @media print { .av-venc { display: none; } }
+</style>
+<div class="av-venc{% if aviso_vencimento.dias <= 1 %} urgente{% endif %}" id="aviso-vencimento" role="status" hidden>
+    <i class="fas fa-hourglass-half" aria-hidden="true"></i>
+    <div>
+        <strong>{% if aviso_vencimento.dias == 0 %}Seu acesso vence hoje{% elif aviso_vencimento.dias == 1 %}Seu acesso vence amanhã{% else %}Faltam {{ aviso_vencimento.dias }} dias para o seu acesso vencer{% endif %}</strong>
+        Válido até {{ aviso_vencimento.expira_em|date:"d/m/Y" }} às 23:59. Fale com a administração para renovar.
+        <a href="{% url 'perfil' %}">Ver detalhes</a>
+    </div>
+    <button type="button" aria-label="Fechar aviso" title="Fechar">&times;</button>
+</div>
+<script>
+(function () {
+    // Fechado pelo professor: some até o dia seguinte (ou até a contagem de dias mudar)
+    var aviso = document.getElementById('aviso-vencimento');
+    var chave = 'aviso-vencimento-{{ aviso_vencimento.expira_em|date:"Ymd" }}-{{ aviso_vencimento.dias }}';
+    try { if (localStorage.getItem(chave)) return; } catch (e) {}
+    aviso.hidden = false;
+    aviso.querySelector('button').addEventListener('click', function () {
+        aviso.hidden = true;
+        try { localStorage.setItem(chave, '1'); } catch (e) {}
+    });
+})();
+</script>
+{% endif %}

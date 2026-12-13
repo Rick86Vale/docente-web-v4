@@ -115,46 +115,13 @@
     }
 
     /* Botão de login */
-    .btn-success-login {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 10px;
-        width: 100%;
-        min-height: 50px;
-        padding: 13px 18px;
-        box-sizing: border-box;
-        border: none;
-        border-radius: 10px;
-        background: linear-gradient(135deg, #2563eb, #4338ca);
-        color: #ffffff;
-        font-family: inherit;
-        font-size: 1rem;
-        font-weight: 650;
-        text-decoration: none;
-        box-shadow: 0 6px 14px rgba(37, 99, 235, 0.18);
-        transition:
-            transform 0.2s ease,
-            box-shadow 0.2s ease,
-            filter 0.2s ease;
-    }
 
-    .btn-success-login:hover {
-        color: #ffffff;
-        filter: brightness(1.08);
-        transform: translateY(-1px);
-        box-shadow: 0 9px 20px rgba(37, 99, 235, 0.25);
-    }
 
-    .btn-success-login:focus-visible {
-        outline: 3px solid #93c5fd;
-        outline-offset: 3px;
-    }
 
-    .btn-success-login svg {
-        width: 19px;
-        height: 19px;
-    }
+
+
+
+
 
     /* Animação */
     @keyframes success-appear {
@@ -205,10 +172,9 @@
             animation: none;
         }
 
-        .btn-success-login {
-            transition: none;
-        }
+
     }
+    .btn-success-login { margin-top: 20px; grid-column: 1 / -1; }
 </style>
 {% endblock %}
 
@@ -250,7 +216,7 @@
             </p>
         </section>
 
-        <a href="{% url 'login' %}" class="btn-success-login">
+        <a href="{% url 'login' %}" class="btn btn-primary btn-lg btn-bloco btn-success-login">
             <svg viewBox="0 0 24 24"
                  fill="none"
                  stroke="currentColor"

@@ -30,11 +30,19 @@
 
         /* Slide da questão */
         .slide { flex: 1; display: flex; flex-direction: column; padding: clamp(14px, 3vh, 34px) clamp(14px, 4vw, 56px) clamp(14px, 3vh, 30px); gap: clamp(12px, 2.5vh, 26px); min-height: 0; }
-        .enunciado-box { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+        .enunciado-box { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; text-align: center;
             background: rgba(255,255,255,.96); color: #0f172a; border-radius: 22px; padding: clamp(16px, 3vh, 34px) clamp(16px, 3vw, 40px); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
         .enunciado-box .rot { font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #6d28d9; margin-bottom: 10px; }
         .enunciado { font-size: clamp(1.15rem, .9rem + 1.3vw, 2.1rem); font-weight: 700; line-height: 1.35; white-space: pre-wrap; max-width: 1100px; }
         .enunciado-box img { max-width: min(100%, 560px); max-height: 32vh; object-fit: contain; margin-top: 14px; border-radius: 12px; }
+
+        /* Botão de acessibilidade: vai para a barra da tela visível (ver mostrar()) */
+        .barra .a11y-botao { margin-left: 0; width: 38px; height: 38px; min-width: 38px; padding: 0; border-radius: 10px; }
+        .barra .a11y-botao .a11y-rotulo { display: none; }
+        /* Ampliado (celular): a tela inteira rola, em vez de espremer o enunciado */
+        html.a11y-ampliado .tela { overflow-y: auto; }
+        html.a11y-ampliado .slide { flex: 0 0 auto; }
+        html.a11y-ampliado .enunciado-box { flex: 0 0 auto; overflow: visible; }
 
         .alternativas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 1.6vw, 16px); }
         .alternativas.duas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -84,6 +92,7 @@
     </style>
 </head>
 <body>
+    {% include 'partials/acessibilidade.html' %}
     {% csrf_token %}
     <div class="erro-rede" id="erro-rede" role="status">Conexão instável… tentando de novo</div>
 
@@ -151,6 +160,9 @@
 
     function mostrar(id) {
         document.querySelectorAll('.tela').forEach(t => t.classList.toggle('ativa', t.id === id));
+        // O botão de acessibilidade acompanha a barra superior da tela visível
+        const a11y = $('dw-a11y'), titulo = document.querySelector('#' + id + ' .barra .titulo');
+        if (a11y && titulo) titulo.after(a11y);
     }
     function erroRede(sim) { $('erro-rede').style.display = sim ? 'block' : 'none'; }
 
