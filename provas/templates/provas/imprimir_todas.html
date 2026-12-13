@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ prova.codigo }} — todas as versões — {{ prova.titulo }}</title>
+    {% include 'provas/_estilo_impressao.html' %}
+</head>
+<body class="modo-{{ layout }}">
+    {% include 'provas/_barra_impressao.html' with resumo=resumo_barra %}
+
+    {% for versao in versoes %}
+    <main class="folha" aria-label="Versão {{ versao.codigo }}">
+        {% include 'provas/_folha_versao.html' with itens=versao.itens_montados %}
+    </main>
+    {% if not forloop.last %}
+    <section class="folha separador" aria-label="Página em branco entre as versões">
+        <p class="aviso">Página intencionalmente deixada em branco</p>
+        <p class="rodape-impressao"><span>{{ prova.codigo }} · {{ prova.titulo }}</span><span>Fim da versão {{ versao.codigo }} · a seguir: {{ forloop.counter|add:1|stringformat:"02d" }}</span></p>
+    </section>
+    {% endif %}
+    {% endfor %}
+    <script src="{% static 'js/provas-impressao.js' %}"></script>
+</body>
+</html>

@@ -30,9 +30,8 @@ urlpatterns = [
     path('q/', include('questoes.urls_publico')),
     # Quiz ao vivo (partidas gamificadas com as questões do banco)
     path('quiz/', include('quiz.urls')),
-    # Módulo de provas em reconstrução: qualquer endereço /provas/... mostra o aviso
-    path('provas/', em_construcao, name='provas_em_construcao'),
-    re_path(r'^provas/.+$', em_construcao),
+    # Provas elaboradas a partir do banco de questões, com versões (PRV26-XXXX-V1, -V2, ...)
+    path('provas/', include('provas.urls')),
     # Mural de avisos do aluno em reformulação
     path('mural/', em_construcao, {'modulo': 'mural'}, name='mural_em_construcao'),
     # Área principal na raiz: /turmas/, /disciplinas/, /aulas/, /alunos/, ... ('' = início)

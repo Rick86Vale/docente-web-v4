@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Nova prova · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/provas.css' %}">{% endblock %}
+
+{% block content %}
+<div class="pv">
+    <a href="{% url 'provas:listar' %}" class="pv-voltar"><i class="fas fa-arrow-left" aria-hidden="true"></i> Provas</a>
+    <header class="pv-topo">
+        <div>
+            <h1><span class="pv-icone" aria-hidden="true"><i class="fas fa-file-circle-plus"></i></span> NOVA PROVA</h1>
+            <p class="pv-sub">Escolha as disciplinas e as questões do seu banco que podem entrar na prova. Depois defina quantas questões cada versão terá e como as versões vão variar.</p>
+        </div>
+    </header>
+
+    {% if not disciplinas %}
+    <div class="pv-cartao pv-vazio"><i class="fas fa-book" aria-hidden="true"></i><p>Cadastre uma disciplina e algumas questões antes de montar uma prova.</p>
+        <a href="{% url 'listar_disciplinas' %}" class="btn btn-primary">Minhas disciplinas</a></div>
+    {% else %}
+    <form method="post" id="form-prova" novalidate>
+        {% csrf_token %}
+        <div class="pv-grade">
+            <div>
+                <section class="pv-cartao">
+                    <h2><span class="pv-passo">1</span> Cabeçalho da prova</h2>
+                    <div class="pv-cab-campos">
+                        <div class="pv-campo"><label for="instituicao">Instituição</label>
+                            <input type="text" id="instituicao" name="instituicao" maxlength="200" list="lista-instituicoes" value="{{ dados.instituicao }}" placeholder="Ex.: Escola Técnica Estadual..." required>
+                            <datalist id="lista-instituicoes">{% for i in sugestoes_instituicao %}<option value="{{ i }}">{% endfor %}</datalist></div>
+                        <div class="pv-campo"><label for="curso">Curso</label>
+                            <input type="text" id="curso" name="curso" maxlength="200" list="lista-cursos" value="{{ dados.curso }}" placeholder="Ex.: Técnico em Informática" required>
+                            <datalist id="lista-cursos">{% for c in sugestoes_curso %}<option value="{{ c }}">{% endfor %}</datalist></div>
+                        <div class="pv-campo"><label for="disciplina_cabecalho">Disciplina</label>
+                            <input type="text" id="disciplina_cabecalho" name="disciplina_cabecalho" maxlength="200" value="{{ dados.disciplina_cabecalho }}" placeholder="Preenchida ao escolher as disciplinas abaixo" required data-disciplina-cab>
+                            </div>
+                        <div class="pv-campo"><label for="professor_nome">Professor(a)</label>
+                            <input type="text" id="professor_nome" name="professor_nome" maxlength="200" value="{{ dados.professor_nome }}" required></div>
+                    </div>
+                    <div class="pv-campo">
+                        <label for="titulo">Título da prova</label>
+                        <input type="text" id="titulo" name="titulo" maxlength="200" value="{{ dados.titulo }}" placeholder="Ex.: Avaliação bimestral — Redes de Computadores" required>
+                    </div>
+                    <div class="pv-campo" style="margin-bottom: 0;">
+                        <label for="instrucoes">Instruções para o aluno <span style="font-weight: 500; color: var(--dw-suave);">(opcional)</span></label>
+                        <textarea id="instrucoes" name="instrucoes" placeholder="Ex.: Leia com atenção. Não é permitido consulta.">{{ dados.instrucoes }}</textarea>
+                        <div class="pv-ajuda">O código da prova (P{% now "ym" %}XXXX: ano, mês e 4 caracteres) e das versões (-01, -02…) é gerado automaticamente.</div>
+                    </div>
+                </section>
+
+                <section class="pv-cartao">
+                    <h2><span class="pv-passo">2</span> Questões do banco</h2>
+                    <span class="pv-rotulo">Disciplinas</span>
+                    <div class="pv-chips" role="group" aria-label="Disciplinas">
+                        {% for d in disciplinas %}
+                        <label class="pv-chip"><input type="checkbox" name="disciplinas" value="{{ d.pk }}" data-nome="{{ d.nome }}" data-disciplina-chip{% if d.pk in disciplinas_marcadas %} checked{% endif %}> {{ d.nome }}</label>
+                        {% endfor %}
+                    </div>
+
+                    <div class="pv-filtros">
+                        <div class="pv-campo"><label for="f-capitulo">Capítulo</label>
+                            <select id="f-capitulo"><option value="">Todos os capítulos</option>
+                                {% for c in capitulos %}<option value="{{ c.pk }}" data-disciplina="{{ c.disciplina_id }}">{{ c.rotulo }}</option>{% endfor %}
+                                <option value="sem">Sem capítulo</option>
+                            </select></div>
+                        <div class="pv-campo"><label for="f-tipo">Tipo</label>
+                            <select id="f-tipo"><option value="">Todos os tipos</option>
+                                {% for valor, rotulo in tipos %}<option value="{{ valor }}">{{ rotulo }}</option>{% endfor %}
+                            </select></div>
+                        <div class="pv-campo"><label for="f-busca">Código ou texto</label>
+                            <input type="search" id="f-busca" placeholder="Ex.: IAX26 ou protocolo"></div>
+                    </div>
+
+                    <div class="pv-barra-sel">
+                        <span class="contagem" aria-live="polite"><strong data-cont-visiveis>0</strong> visíveis · <strong data-cont-selecionadas>0</strong> selecionadas no banco da prova</span>
+                        <span class="pv-acoes">
+                            <button type="button" class="btn btn-secondary btn-sm" data-marcar="1">Marcar visíveis</button>
+                            <button type="button" class="btn btn-secondary btn-sm" data-marcar="0">Desmarcar visíveis</button>
+                        </span>
+                    </div>
+                    <div class="pv-questoes" data-lista>
+                        {% for q in questoes %}
+                        <label class="pv-q" data-q data-disciplina="{{ q.disciplina_id }}" data-aula="{{ q.aula_id|default:'sem' }}" data-tipo="{{ q.tipo }}"
+                               data-busca="{{ q.identificador|lower }} {{ q.tema|default:''|lower }} {{ q.enunciado|truncatechars:400|lower }}">
+                            <input type="checkbox" name="questoes" value="{{ q.pk }}"{% if q.pk in selecionadas %} checked{% endif %}>
+                            <span>
+                                <span class="linha1">
+                                    <span class="pv-selo pv-codigo">{{ q.identificador }}</span>
+                                    <span class="pv-selo cinza">{{ q.get_tipo_display }}</span>
+                                    <span class="pv-meta">{{ q.disciplina.nome }}{% if q.aula_id %} · {{ q.aula.titulo|truncatechars:40 }}{% endif %}</span>
+                                </span>
+                                <span class="enunciado">{{ q.enunciado|linebreaksbr }}</span>
+                                {% if q.imagem %}<img src="{{ q.imagem.url }}" alt="Imagem da questão {{ q.identificador }}" class="pv-q-img" loading="lazy">{% endif %}
+                                {% with alts=q.alternativas.all %}{% if alts %}
+                                <span class="pv-q-alts">
+                                    {% for alt in alts %}
+                                    <span class="alt{% if alt.correta %} certa{% endif %}">
+                                        {% if q.tipo == 'MULTIPLA_ESCOLHA' %}<strong>{% cycle 'A' 'B' 'C' 'D' 'E' 'F' 'G' 'H' %})</strong>{% endif %}
+                                        <span>{{ alt.texto|default:''|linebreaksbr }}{% if alt.correta %} <i class="fas fa-check" aria-hidden="true"></i><span class="visually-hidden"> (correta)</span>{% endif %}
+                                        {% if alt.imagem %}<img src="{{ alt.imagem.url }}" alt="Imagem da alternativa" class="pv-alt-img" loading="lazy">{% endif %}</span>
+                                    </span>
+                                    {% endfor %}{% resetcycle %}
+                                </span>
+                                {% endif %}{% endwith %}
+                            </span>
+                        </label>
+                        {% empty %}
+                        <p class="pv-vazio">Você ainda não tem questões cadastradas. <a href="{% url 'criar_questao' %}">Criar questão</a></p>
+                        {% endfor %}
+                        <p class="pv-vazio pv-esconder" data-nenhuma>Nenhuma questão com esses filtros.</p>
+                    </div>
+                </section>
+            </div>
+
+            <aside class="pv-lateral">
+                <section class="pv-cartao">
+                    <h2><span class="pv-passo">3</span> Versões</h2>
+                    <span class="pv-rotulo">Como as versões variam</span>
+                    <div class="pv-opcoes" role="radiogroup" aria-label="Modo de variação">
+                        <label class="pv-opcao"><input type="radio" name="modo_variacao" value="ordem"{% if dados.modo_variacao == 'ordem' %} checked{% endif %}>
+                            <span><strong>Mesmas questões, outra ordem</strong><span>Todas as versões têm as mesmas questões; muda a ordem das questões e/ou das alternativas.</span></span></label>
+                        <label class="pv-opcao"><input type="radio" name="modo_variacao" value="questoes"{% if dados.modo_variacao == 'questoes' %} checked{% endif %}>
+                            <span><strong>Questões diferentes</strong><span>Cada versão recebe questões que as outras não têm.</span></span></label>
+                    </div>
+
+                    <div class="pv-numeros" style="margin-top: 14px;">
+                        <div class="pv-campo"><label for="versoes">Versões</label>
+                            <input type="number" id="versoes" name="versoes" min="1" max="26" value="{{ dados.versoes }}"></div>
+                        <div class="pv-campo"><label for="total">Questões por versão</label>
+                            <input type="number" id="total" name="total" min="1" max="200" value="{{ dados.total }}"></div>
+                    </div>
+
+                    <div data-bloco-quantidade>
+                        <span class="pv-rotulo">Quantidade</span>
+                        <div class="pv-opcoes" role="radiogroup" aria-label="Modo de quantidade">
+                            <label class="pv-opcao"><input type="radio" name="modo_quantidade" value="exata"{% if dados.modo_quantidade == 'exata' %} checked{% endif %}>
+                                <span><strong>Número exato, provas totalmente diferentes</strong><span>Nenhuma questão se repete entre as versões.</span></span></label>
+                            <label class="pv-opcao"><input type="radio" name="modo_quantidade" value="base"{% if dados.modo_quantidade == 'base' %} checked{% endif %}>
+                                <span><strong>Base comum + questões diferentes</strong><span>Parte das questões é igual em todas; o restante muda em cada versão.</span></span></label>
+                        </div>
+                        <div class="pv-campo" data-bloco-diferentes style="margin-top: 10px;"><label for="diferentes">Questões diferentes por versão</label>
+                            <input type="number" id="diferentes" name="diferentes" min="1" value="{{ dados.diferentes }}">
+                            <div class="pv-ajuda">Ex.: 10 por versão com 3 diferentes = 7 comuns a todas + 3 só daquela versão.</div></div>
+                    </div>
+
+                    <span class="pv-rotulo" style="margin-top: 6px;">Embaralhamento</span>
+                    <label class="pv-check"><input type="checkbox" name="embaralhar_questoes" value="1"{% if dados.embaralhar_questoes %} checked{% endif %}> Ordem das questões diferente em cada versão</label>
+                    <label class="pv-check"><input type="checkbox" name="embaralhar_alternativas" value="1"{% if dados.embaralhar_alternativas %} checked{% endif %}> Ordem das alternativas diferente em cada versão</label>
+                    <div class="pv-ajuda">Certo/Errado mantém a ordem; dissertativas não têm alternativas. A ordem de cada versão fica registrada para o gabarito.</div>
+                </section>
+
+                <section class="pv-cartao">
+                    <div class="pv-resumo" data-resumo aria-live="polite">
+                        <div><span class="grande" data-r-necessarias>0</span> necessárias · <span class="grande" data-r-selecionadas>0</span> no banco</div>
+                        <p data-r-texto></p>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 14px;" data-enviar><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Gerar prova e versões</button>
+                </section>
+            </aside>
+        </div>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/provas-criar.js' %}" defer></script>{% endblock %}

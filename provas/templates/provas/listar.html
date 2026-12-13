@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Provas · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/provas.css' %}">{% endblock %}
+
+{% block content %}
+<div class="pv">
+    <header class="pv-topo">
+        <div>
+            <h1><span class="pv-icone" aria-hidden="true"><i class="fas fa-file-lines"></i></span> PROVAS</h1>
+            <p class="pv-sub">Provas montadas com as questões do seu banco, com versões (V1, V2...) de questões diferentes ou de ordem embaralhada, prontas para imprimir com gabarito.</p>
+        </div>
+        <a href="{% url 'provas:criar' %}" class="btn btn-primary"><i class="fas fa-plus" aria-hidden="true"></i> Nova prova</a>
+    </header>
+
+    {% if provas %}
+    <div class="pv-lista">
+        {% for p in provas %}
+        <article class="pv-cartao pv-item">
+            <div>
+                <span class="pv-selo pv-codigo">{{ p.codigo }}</span>
+                <h3><a href="{% url 'provas:detalhe' p.uuid %}">{{ p.titulo }}</a></h3>
+                <div class="pv-meta">
+                    <span><i class="fas fa-book" aria-hidden="true"></i> {% for d in p.disciplinas.all %}{{ d.nome }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+                    <span><i class="fas fa-layer-group" aria-hidden="true"></i> {{ p.num_versoes }} vers{{ p.num_versoes|pluralize:"ão,ões" }} · {{ p.total_questoes }} questões cada</span>
+                    <span class="pv-selo {% if p.modo_variacao == 'questoes' %}ambar{% else %}cinza{% endif %}">{% if p.modo_variacao == 'questoes' %}Questões diferentes{% else %}Mesmas questões, outra ordem{% endif %}</span>
+                    <span>Criada em {{ p.criada_em|date:"d/m/Y" }}</span>
+                </div>
+            </div>
+            <div class="pv-acoes">
+                <a href="{% url 'provas:detalhe' p.uuid %}" class="btn btn-secondary btn-sm">Abrir</a>
+                <a href="{% url 'provas:gabarito' p.uuid %}" class="btn btn-secondary btn-sm" target="_blank" rel="noopener">Gabaritos</a>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="pv-cartao pv-vazio">
+        <i class="fas fa-file-circle-plus" aria-hidden="true"></i>
+        <p>Você ainda não montou nenhuma prova.</p>
+        <a href="{% url 'provas:criar' %}" class="btn btn-primary">Montar a primeira prova</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,231 @@
+{# Seção "O que você pode fazer no Docente Web" (home do professor): 5 pilares numerados. #}
+{# Computador: abas numeradas + painel. Celular: sanfona. Sem JS: tudo aberto. CSS/JS: home-pilares.* #}
+<section class="hp" id="recursos" aria-labelledby="hp-titulo" data-hp>
+  <header class="hp-abertura">
+    <span class="hp-eyebrow">Recursos da plataforma</span>
+    <h2 id="hp-titulo">O que você pode fazer no Docente Web</h2>
+    <p>Do primeiro capítulo à análise de cada questão: o Docente Web reúne o planejamento das aulas, a avaliação e o acompanhamento da turma em um só lugar, organizado por disciplina e liberado aos alunos pela turma.</p>
+  </header>
+
+  <div class="hp-corpo">
+    {# Abas (só no computador; o JS liga o papel de abas) #}
+    <div class="hp-abas" data-hp-abas aria-label="Pilares do Docente Web">
+      <button type="button" class="hp-aba" id="hp-aba-1" data-hp-aba="1"><span class="hp-aba-num">01</span><span class="hp-aba-texto"><strong>Aulas, capítulos e tutoriais</strong><small>Conteúdo organizado por disciplina</small></span></button>
+      <button type="button" class="hp-aba" id="hp-aba-2" data-hp-aba="2"><span class="hp-aba-num">02</span><span class="hp-aba-texto"><strong>Questionários assíncronos e links públicos</strong><small>Avaliação no prazo, com segurança</small></span></button>
+      <button type="button" class="hp-aba" id="hp-aba-3" data-hp-aba="3"><span class="hp-aba-num">03</span><span class="hp-aba-texto"><strong>Quiz ao vivo gamificado</strong><small>Turma inteira jogando junto</small></span></button>
+      <button type="button" class="hp-aba" id="hp-aba-4" data-hp-aba="4"><span class="hp-aba-num">04</span><span class="hp-aba-texto"><strong>Estatísticas e diagnóstico pedagógico</strong><small>O que os dados dizem da turma</small></span></button>
+      <button type="button" class="hp-aba" id="hp-aba-5" data-hp-aba="5"><span class="hp-aba-num">05</span><span class="hp-aba-texto"><strong>Gestão de turmas e acessibilidade</strong><small>Quem vê o quê, em qualquer tela</small></span></button>
+    </div>
+
+    <div class="hp-paineis">
+
+      {# ---------------- 01 ---------------- #}
+      <article class="hp-painel" id="hp-painel-1" data-hp-painel="1">
+        <h3 class="hp-sanfona"><button type="button" data-hp-sanfona="1" aria-controls="hp-conteudo-1"><span class="hp-aba-num">01</span><span>Aulas, capítulos e tutoriais</span><i class="fas fa-chevron-down" aria-hidden="true"></i></button></h3>
+        <div class="hp-conteudo" id="hp-conteudo-1">
+          <div class="hp-cabeca">
+            <span class="hp-numero" aria-hidden="true">01</span>
+            <div>
+              <span class="hp-rotulo"><i class="fas fa-book-open" aria-hidden="true"></i> Conteúdo</span>
+              <h3 class="hp-titulo">Aulas, capítulos e tutoriais</h3>
+            </div>
+          </div>
+          <p class="hp-lead">Cada disciplina funciona como uma apostila viva: você escreve as aulas como capítulos, ordena, publica quando estiverem prontas e acompanha quem já estudou cada uma.</p>
+          <div class="hp-colunas">
+            <div>
+              <h4>Recursos</h4>
+              <ul class="hp-recursos">
+                <li>Aulas com texto formatado, imagens, tabelas e <strong>blocos de código destacados</strong></li>
+                <li>Vídeos, PDFs e links úteis anexados a cada aula</li>
+                <li>Slides gerados do próprio conteúdo, com modelo visual por disciplina</li>
+                <li>Apostila completa e caderno de questões prontos para imprimir</li>
+                <li><strong>Acompanhamento de leitura</strong>: a aula só conta como lida após o tempo mínimo</li>
+                <li>Tutoriais liberados pelo professor apenas para as turmas escolhidas</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Na prática</h4>
+              <ol class="hp-fluxo">
+                <li>Crie a disciplina e escreva os capítulos</li>
+                <li>Anexe vídeos, PDFs e links de apoio</li>
+                <li>Publique e vincule a disciplina à turma</li>
+                <li>Veja, aluno a aluno, quem já leu cada aula</li>
+              </ol>
+            </div>
+          </div>
+          <div class="hp-links">
+            <a href="{% url 'listar_disciplinas' %}" class="btn btn-primary btn-sm">Minhas disciplinas</a>
+            <a href="{% url 'selecionar_disciplina_para_aula' %}" class="btn btn-secondary btn-sm">Nova aula</a>
+            <a href="{% url 'listar_tutoriais' %}" class="btn btn-secondary btn-sm">Tutoriais</a>
+          </div>
+        </div>
+      </article>
+
+      {# ---------------- 02 ---------------- #}
+      <article class="hp-painel" id="hp-painel-2" data-hp-painel="2">
+        <h3 class="hp-sanfona"><button type="button" data-hp-sanfona="2" aria-controls="hp-conteudo-2"><span class="hp-aba-num">02</span><span>Questionários assíncronos e links públicos</span><i class="fas fa-chevron-down" aria-hidden="true"></i></button></h3>
+        <div class="hp-conteudo" id="hp-conteudo-2">
+          <div class="hp-cabeca">
+            <span class="hp-numero" aria-hidden="true">02</span>
+            <div>
+              <span class="hp-rotulo"><i class="fas fa-clock" aria-hidden="true"></i> Avaliação</span>
+              <h3 class="hp-titulo">Questionários assíncronos e links públicos</h3>
+            </div>
+          </div>
+          <p class="hp-lead">Monte avaliações a partir do seu banco de questões, defina o período e o público, e deixe o sistema cuidar do embaralhamento, das infrações e do cálculo da nota.</p>
+          <div class="hp-colunas">
+            <div>
+              <h4>Recursos</h4>
+              <ul class="hp-recursos">
+                <li>Questões do banco (múltipla escolha, certo/errado e dissertativas) com <strong>peso por questão</strong></li>
+                <li>Ordem das questões e das alternativas <strong>embaralhada a cada tentativa</strong></li>
+                <li>Período de abertura e público por turma ou por aluno</li>
+                <li>Proteção contra cópia e registro de infrações (sair da tela, imprimir, ferramentas do navegador), com desconto na nota</li>
+                <li>Correção de dissertativas com nota e comentário para o aluno</li>
+                <li><strong>Link público</strong> para respondentes sem cadastro</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Na prática</h4>
+              <ol class="hp-fluxo">
+                <li>Escolha as questões e defina os pesos</li>
+                <li>Marque o período e as turmas, ou gere o link público</li>
+                <li>Os alunos respondem dentro do prazo</li>
+                <li>Corrija as dissertativas e libere a revisão com gabarito</li>
+              </ol>
+            </div>
+          </div>
+          <div class="hp-links">
+            <a href="{% url 'criar_questionario' %}" class="btn btn-primary btn-sm">Criar questionário</a>
+            <a href="{% url 'listar_questionarios' %}" class="btn btn-secondary btn-sm">Meus questionários</a>
+            <a href="{% url 'listar_questoes' %}" class="btn btn-secondary btn-sm">Banco de questões</a>
+          </div>
+        </div>
+      </article>
+
+      {# ---------------- 03 ---------------- #}
+      <article class="hp-painel" id="hp-painel-3" data-hp-painel="3">
+        <h3 class="hp-sanfona"><button type="button" data-hp-sanfona="3" aria-controls="hp-conteudo-3"><span class="hp-aba-num">03</span><span>Quiz ao vivo gamificado</span><i class="fas fa-chevron-down" aria-hidden="true"></i></button></h3>
+        <div class="hp-conteudo" id="hp-conteudo-3">
+          <div class="hp-cabeca">
+            <span class="hp-numero" aria-hidden="true">03</span>
+            <div>
+              <span class="hp-rotulo"><i class="fas fa-bolt" aria-hidden="true"></i> Engajamento</span>
+              <h3 class="hp-titulo">Quiz ao vivo gamificado</h3>
+            </div>
+          </div>
+          <p class="hp-lead">Transforme a revisão em jogo: a turma inteira responde ao mesmo tempo, em tela cheia, e quem acerta mais rápido sobe no ranking.</p>
+          <div class="hp-colunas">
+            <div>
+              <h4>Recursos</h4>
+              <ul class="hp-recursos">
+                <li>Partidas com questões objetivas do banco, em ordem definida por arraste</li>
+                <li>Sala de espera com chamada da turma: quem entrou e quem falta</li>
+                <li>Questões em <strong>tela cheia, no estilo slide</strong>, com retorno a cada resposta</li>
+                <li><strong>Pontuação por velocidade</strong>: acerto mais bônus de rapidez, calculado no servidor</li>
+                <li>Pódio dos três primeiros e ranking completo da turma</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Na prática</h4>
+              <ol class="hp-fluxo">
+                <li>Monte a partida com as questões</li>
+                <li>Abra a sala e espere a turma entrar</li>
+                <li>Libere a partida e acompanhe ao vivo</li>
+                <li>Mostre o pódio no telão ao final</li>
+              </ol>
+            </div>
+          </div>
+          <div class="hp-links">
+            <a href="{% url 'quiz:criar' %}" class="btn btn-primary btn-sm">Nova partida</a>
+            <a href="{% url 'quiz:listar' %}" class="btn btn-secondary btn-sm">Minhas partidas</a>
+          </div>
+        </div>
+      </article>
+
+      {# ---------------- 04 ---------------- #}
+      <article class="hp-painel" id="hp-painel-4" data-hp-painel="4">
+        <h3 class="hp-sanfona"><button type="button" data-hp-sanfona="4" aria-controls="hp-conteudo-4"><span class="hp-aba-num">04</span><span>Estatísticas e diagnóstico pedagógico</span><i class="fas fa-chevron-down" aria-hidden="true"></i></button></h3>
+        <div class="hp-conteudo" id="hp-conteudo-4">
+          <div class="hp-cabeca">
+            <span class="hp-numero" aria-hidden="true">04</span>
+            <div>
+              <span class="hp-rotulo"><i class="fas fa-chart-column" aria-hidden="true"></i> Diagnóstico</span>
+              <h3 class="hp-titulo">Estatísticas e diagnóstico pedagógico</h3>
+            </div>
+          </div>
+          <p class="hp-lead">Depois de aplicar um questionário, veja além da nota: quanto tempo cada aluno levou, quais questões precisam ser revistas e onde a turma tropeçou.</p>
+          <div class="hp-colunas">
+            <div>
+              <h4>Recursos</h4>
+              <ul class="hp-recursos">
+                <li><strong>Tempo por aluno e por questão</strong></li>
+                <li>Taxa de acerto, dificuldade e poder de discriminação de cada questão</li>
+                <li><strong>Análise de distratores</strong>: quais alternativas erradas atraem mais</li>
+                <li>Indicadores de tentativa real, possível chute ou consulta externa, apresentados como sinais pedagógicos e não como acusação</li>
+                <li>Infrações registradas em cada questão</li>
+                <li>Relatório completo exportado em <strong>PDF</strong></li>
+              </ul>
+            </div>
+            <div>
+              <h4>Na prática</h4>
+              <ol class="hp-fluxo">
+                <li>Aplique um questionário à turma</li>
+                <li>Abra "Estatísticas" no cartão do questionário</li>
+                <li>Veja as questões a revisar e os alunos que pedem atenção</li>
+                <li>Exporte o relatório em PDF</li>
+              </ol>
+            </div>
+          </div>
+          <div class="hp-links">
+            <a href="{% url 'listar_questionarios' %}" class="btn btn-primary btn-sm">Ver estatísticas</a>
+            <a href="{% url 'dashboard_questoes' %}" class="btn btn-secondary btn-sm">Painel de questões</a>
+          </div>
+        </div>
+      </article>
+
+      {# ---------------- 05 ---------------- #}
+      <article class="hp-painel" id="hp-painel-5" data-hp-painel="5">
+        <h3 class="hp-sanfona"><button type="button" data-hp-sanfona="5" aria-controls="hp-conteudo-5"><span class="hp-aba-num">05</span><span>Gestão de turmas e acessibilidade</span><i class="fas fa-chevron-down" aria-hidden="true"></i></button></h3>
+        <div class="hp-conteudo" id="hp-conteudo-5">
+          <div class="hp-cabeca">
+            <span class="hp-numero" aria-hidden="true">05</span>
+            <div>
+              <span class="hp-rotulo"><i class="fas fa-users" aria-hidden="true"></i> Organização</span>
+              <h3 class="hp-titulo">Gestão de turmas e acessibilidade</h3>
+            </div>
+          </div>
+          <p class="hp-lead">A turma define o que cada aluno enxerga. Você controla o acesso e a organização, e o aluno estuda com conforto no celular ou no computador.</p>
+          <div class="hp-colunas">
+            <div>
+              <h4>Recursos</h4>
+              <ul class="hp-recursos">
+                <li>Turmas com <strong>código de convite</strong> de 5 caracteres</li>
+                <li>Matrícula pelo código, cadastro manual ou importação por CSV</li>
+                <li>Disciplinas vinculadas à turma: <strong>só os matriculados têm acesso</strong></li>
+                <li>Mural de avisos e agenda de eventos em cada turma</li>
+                <li>Progresso de leitura por aluno e backups dos seus conteúdos</li>
+                <li><strong>Lupa de acessibilidade</strong> e leitura adaptada para celular e computador</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Na prática</h4>
+              <ol class="hp-fluxo">
+                <li>Crie a turma e compartilhe o código</li>
+                <li>Vincule as disciplinas da turma</li>
+                <li>Publique avisos e eventos no mural</li>
+                <li>Acompanhe o progresso de cada aluno</li>
+              </ol>
+            </div>
+          </div>
+          <div class="hp-links">
+            <a href="{% url 'listar_turmas' %}" class="btn btn-primary btn-sm">Minhas turmas</a>
+            <a href="{% url 'listar_alunos' %}" class="btn btn-secondary btn-sm">Alunos</a>
+            <a href="{% url 'meu_painel_backup' %}" class="btn btn-secondary btn-sm">Meus backups</a>
+          </div>
+        </div>
+      </article>
+
+    </div>
+  </div>
+</section>

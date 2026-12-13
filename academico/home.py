@@ -33,6 +33,8 @@ def contexto_home_professor(user):
         "questoes": Questao.objects.filter(criador=user).count(),
         "questionarios": questionarios.count(),
         "questionarios_abertos": questionarios.filter(data_inicio__lte=agora, data_fim__gte=agora).count(),
+        "provas": user.provas.count(),
+        "versoes_provas": sum(user.provas.values_list('num_versoes', flat=True)),
     }
 
     # "Primeiros passos": o caminho mínimo para um aluno conseguir estudar.

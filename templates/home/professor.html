@@ -1,7 +1,8 @@
 {% extends 'base.html' %}
 {% load static %}
 {% block title %}Início · Docente Web{% endblock %}
-{% block extra_css %}<link rel="stylesheet" href="{% static 'css/home.css' %}">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/home.css' %}">
+<link rel="stylesheet" href="{% static 'css/home-pilares.css' %}">{% endblock %}
 
 {% block content %}
 <div class="home professor">
@@ -15,7 +16,7 @@
       <a class="btn btn-primary" href="{% url 'selecionar_disciplina_para_aula' %}"><i class="fas fa-plus"></i> Nova aula</a>
       <a class="btn btn-secondary" href="{% url 'criar_questionario' %}"><i class="fas fa-list-check"></i> Novo questionário assíncrono</a>
       <a class="btn btn-secondary" href="{% url 'criar_questao' %}"><i class="fas fa-circle-question"></i> Nova questão</a>
-      <a class="btn btn-secondary" href="{% url 'provas_em_construcao' %}"><i class="fas fa-print"></i> Nova prova</a>
+      <a class="btn btn-secondary" href="{% url 'provas:criar' %}"><i class="fas fa-print"></i> Nova prova</a>
     </div>
   </section>
 
@@ -33,9 +34,9 @@
     <a class="home-numero" href="{% url 'listar_questionarios' %}">
       <div class="rotulo">Questionários Assíncronos</div><div class="valor">{{ resumo.questionarios }}</div>
       <div class="detalhe">{{ resumo.questionarios_abertos }} aberto{{ resumo.questionarios_abertos|pluralize }} agora</div></a>
-    <a class="home-numero" href="{% url 'provas_em_construcao' %}">
-      <div class="rotulo">Provas impressas</div><div class="valor"><i class="fas fa-helmet-safety" aria-hidden="true"></i></div>
-      <div class="detalhe">em construção — novidades em breve</div></a>
+    <a class="home-numero" href="{% url 'provas:listar' %}">
+      <div class="rotulo">Provas impressas</div><div class="valor">{{ resumo.provas }}</div>
+      <div class="detalhe">{{ resumo.versoes_provas }} vers{{ resumo.versoes_provas|pluralize:"ão,ões" }} geradas</div></a>
   </div>
 
   <div class="home-colunas home-secao">
@@ -92,82 +93,9 @@
     </section>
   </div>
 
-  {# ---------- Funcionalidades do sistema ---------- #}
-  <section class="home-secao">
-    <div class="titulo"><h2>O que você pode fazer no Docente Web</h2><p>Tudo é organizado por disciplina e liberado aos alunos pela turma.</p></div>
-    <div class="funcionalidades">
-
-      <article class="funcionalidade">
-        <div class="icone"><i class="fas fa-book-open"></i></div>
-        <h3>Disciplinas e aulas</h3>
-        <p>Escreva as aulas com texto formatado, ordene-as e publique quando estiverem prontas. Só aulas publicadas aparecem para os alunos.</p>
-        <div class="links"><a href="{% url 'listar_disciplinas' %}">Minhas disciplinas</a><a href="{% url 'selecionar_disciplina_para_aula' %}">Nova aula</a></div>
-      </article>
-
-      <article class="funcionalidade">
-        <div class="icone"><i class="fas fa-photo-film"></i></div>
-        <h3>Materiais de apoio</h3>
-        <p>Em cada aula, anexe vídeos, PDFs e links úteis. Gere slides a partir do conteúdo e imprima ou exporte a disciplina inteira.</p>
-        <div class="links"><a href="{% url 'listar_disciplinas' %}">Escolher disciplina</a></div>
-      </article>
-
-      <article class="funcionalidade">
-        <div class="icone"><i class="fas fa-users"></i></div>
-        <h3>Turmas e alunos</h3>
-        <p>A turma define o que cada aluno enxerga: vincule disciplinas a ela e os alunos matriculados passam a ter acesso. Acompanhe a leitura das aulas por aluno.</p>
-        <div class="links"><a href="{% url 'listar_turmas' %}">Turmas</a><a href="{% url 'listar_alunos' %}">Alunos</a></div>
-      </article>
-
-      <article class="funcionalidade">
-        <div class="icone"><i class="fas fa-bullhorn"></i></div>
-        <h3>Avisos e agenda</h3>
-        <p>Publique avisos (informativos ou urgentes, que podem ser fixados) e eventos com data no mural de cada turma.</p>
-        <div class="links"><a href="{% url 'listar_turmas' %}">Abrir uma turma</a></div>
-      </article>
-
-      <article class="funcionalidade">
-        <div class="icone"><i class="fas fa-database"></i></div>
-        <h3>Banco de questões</h3>
-        <p>Múltipla escolha, certo/errado e dissertativas, com tema, banca, imagens e gabarito comentado. Importe e exporte por CSV.</p>
-        <div class="links"><a href="{% url 'listar_questoes' %}">Questões</a><a href="{% url 'dashboard_questoes' %}">Painel</a></div>
-      </article>
-
-      <article class="funcionalidade">
-        <div class="icone">{% include 'partials/icone_assincrono.html' with tamanho=40 margem=0 %}</div>
-        <h3>Questionários Assíncronos</h3>
-        <p>Monte questionários com peso por questão, defina o período de abertura, atribua a turmas ou a alunos específicos e libere a revisão com gabarito.</p>
-        <div class="links"><a href="{% url 'listar_questionarios' %}">Questionários Assíncronos</a><a href="{% url 'criar_questionario' %}">Criar</a></div>
-      </article>
-
-      <article class="funcionalidade">
-        <div class="icone"><i class="fas fa-bolt"></i></div>
-        <h3>Quiz da aula</h3>
-        <p>Associe questões a uma aula para o aluno fixar o conteúdo logo após estudar, com retorno imediato de acertos e erros.</p>
-        <div class="links"><a href="{% url 'listar_disciplinas' %}">Configurar em uma aula</a></div>
-      </article>
-
-      <article class="funcionalidade">
-        <div class="icone"><i class="fas fa-print"></i></div>
-        <h3>Provas impressas</h3>
-        <p>Gere versões embaralhadas, cabeçalho da instituição, gabarito e folha de respostas. Corrija fotografando a folha pelo celular.</p>
-        <div class="links"><a href="{% url 'provas_em_construcao' %}">Provas</a><a href="{% url 'provas_em_construcao' %}">Nova prova</a></div>
-      </article>
-
-      <article class="funcionalidade">
-        <div class="icone"><i class="fas fa-file-csv"></i></div>
-        <h3>Notas e backup</h3>
-        <p>Importe notas avulsas por CSV e faça cópias de segurança dos seus conteúdos em arquivo .zip.</p>
-        <div class="links"><a href="{% url 'importar_notas_csv' %}">Importar notas</a><a href="{% url 'meu_painel_backup' %}">Meus backups</a></div>
-      </article>
-
-      <article class="funcionalidade em-breve">
-        <div class="icone"><i class="fas fa-chart-line"></i></div>
-        <h3>Métricas da turma <span class="etiqueta">Em breve</span></h3>
-        <p>Acessos, atividades realizadas e médias de notas por turma e por disciplina.</p>
-        <div class="links"><a href="{% url 'dashboard_professor' %}">Painel atual</a></div>
-      </article>
-
-    </div>
-  </section>
+  {# ---------- Funcionalidades do sistema: 5 pilares (abas no computador, sanfona no celular) ---------- #}
+  {% include 'home/_pilares.html' %}
 </div>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/home-pilares.js' %}" defer></script>{% endblock %}
