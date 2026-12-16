@@ -622,7 +622,7 @@ def criar_questionario(request):
 def listar_questionarios(request):
     from django.db.models import Prefetch, Q
     disciplinas = Disciplina.objects.filter(professor=request.user).order_by('nome')
-    questionarios = (Questionario.objects.filter(criador=request.user).select_related('disciplina')
+    questionarios = (Questionario.objects.filter(criador=request.user).select_related('disciplina', 'aplicacao_de')
                      .prefetch_related('turmas', Prefetch('questoes', queryset=Questao.objects.select_related('disciplina')))
                      .order_by('disciplina__nome', '-data_criacao'))
 
@@ -633,8 +633,14 @@ def listar_questionarios(request):
 
     agora = timezone.now()
     questionarios = list(questionarios)
+    # Aplicação em sala aberta agora (para o botão "Painel da aula" no cartão do questionário de origem)
+    salas_abertas = {}
+    for apl in (Questionario.objects.filter(criador=request.user, aplicacao_de__in=questionarios)
+                .filter(Q(data_fim__isnull=True) | Q(data_fim__gte=agora)).order_by('data_criacao')):
+        salas_abertas[apl.aplicacao_de_id] = apl          # a mais recente fica
     for q in questionarios:
         q.lista_questoes = list(q.questoes.all())
+        q.sala_aberta = salas_abertas.get(q.pk)
         q.disciplinas_das_questoes = sorted({x.disciplina.nome for x in q.lista_questoes})
         q.status, q.status_texto, q.progresso = _status_do_prazo(q, agora)
 
@@ -803,7 +809,7 @@ def excluir_questionario(request, pk):
 @login_required
 @user_passes_test(eh_professor)
 def gerenciar_questionarios(request):
-    questionarios = (Questionario.objects.filter(criador=request.user).select_related('disciplina')
+    questionarios = (Questionario.objects.filter(criador=request.user).select_related('disciplina', 'aplicacao_de')
                      .order_by('disciplina__nome', '-data_criacao'))
     
     disciplina_id = request.GET.get('disciplina')
@@ -828,6 +834,28 @@ def fechar_questionario(request, pk):
         questionario.save()
         messages.success(request, f"O questionário '{questionario.titulo}' foi encerrado com sucesso.")
     return redirect('listar_questionarios')
+
+@login_required
+@user_passes_test(eh_professor)
+@require_POST
+def alternar_revisao_questionario(request, pk):
+    """Libera (ou volta a bloquear) a revisão detalhada e o gabarito direto da listagem.
+    Mesmo efeito da caixa "Liberar revisão detalhada e gabarito" em Configurar."""
+    questionario = get_object_or_404(Questionario, pk=pk, criador=request.user)
+    questionario.liberar_revisao = request.POST.get('liberar') == '1'
+    questionario.save(update_fields=['liberar_revisao'])
+    if questionario.liberar_revisao:
+        messages.success(request, f'Revisão e gabarito de "{questionario.titulo}" liberados: os alunos já podem ver '
+                                  'a revisão detalhada após o envio.')
+    else:
+        messages.success(request, f'Revisão e gabarito de "{questionario.titulo}" bloqueados novamente.')
+    if request.POST.get('voltar') == 'sala' and questionario.aplicacao_de_id:
+        return redirect('painel_sala', pk=questionario.pk)
+    destino = reverse('listar_questionarios')
+    disciplina = request.POST.get('disciplina', '')
+    if disciplina.isdigit():
+        destino += f'?disciplina={disciplina}'
+    return redirect(f'{destino}#q-{questionario.uuid}')
 
 # 2.7 Exibir notas do aluno no questionário
 @login_required

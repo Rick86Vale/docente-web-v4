@@ -1,6 +1,6 @@
 # Path: questoes/urls.py
 from django.urls import path
-from . import views
+from . import sala, views
 
 urlpatterns = [
     # ==========================================
@@ -26,6 +26,12 @@ urlpatterns = [
     path('questionarios/<questionario:pk>/clonar/', views.clonar_questionario, name='clonar_questionario'),
     path('questionarios/<questionario:pk>/questoes/<questao:questao_pk>/remover/', views.remover_questao_questionario, name='remover_questao_questionario'),
     path('questionarios/<questionario:pk>/fechar/', views.fechar_questionario, name='fechar_questionario'),
+    path('questionarios/<questionario:pk>/revisao/', views.alternar_revisao_questionario, name='alternar_revisao_questionario'),
+    path('questionarios/<questionario:pk>/aplicar-em-sala/', sala.aplicar_em_sala, name='aplicar_em_sala'),
+    path('questionarios/<questionario:pk>/sala/', sala.painel_sala, name='painel_sala'),
+    path('questionarios/<questionario:pk>/sala/estado/', sala.api_sala, name='api_sala'),
+    path('questionarios/<questionario:pk>/sala/encerrar/', sala.encerrar_sala, name='encerrar_sala'),
+    path('questionarios/<questionario:pk>/sala/prorrogar/', sala.prorrogar_sala, name='prorrogar_sala'),
     path('questionarios/<questionario:pk>/visualizar/', views.visualizar_questionario_completo, name='visualizar_questionario_completo'),
     path('questionarios/<questionario:pk>/visao-aluno/', views.visualizar_questionario_aluno, name='visualizar_questionario_aluno'),
     path('questionarios/<questionario:pk>/publico/', views.configurar_publico_questionario, name='configurar_publico_questionario'),

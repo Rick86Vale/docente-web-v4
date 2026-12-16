@@ -35,7 +35,13 @@
                 <div class="badge bg-success p-2" style="font-size: 0.95rem;">
                     Nota Máxima Total: {{ questionario.nota_total|floatformat:2 }} pts
                 </div>
-                <div>
+                <div class="d-flex flex-wrap gap-2">
+                    {% if questionario.aplicacao_de_id %}
+                    <a href="{% url 'painel_sala' questionario.uuid %}" class="btn btn-success"><i class="fas fa-chalkboard-user me-1" aria-hidden="true"></i> Painel da aula</a>
+                    {% else %}
+                    <a href="{% url 'aplicar_em_sala' questionario.uuid %}" class="btn btn-success"
+                       title="Aplicar agora, em sala de aula, com os mesmos parâmetros"><i class="fas fa-chalkboard-user me-1" aria-hidden="true"></i> Aplicar em sala</a>
+                    {% endif %}
                     <a href="{% url 'listar_questionarios' %}" class="btn btn-outline-secondary">Voltar aos Questionários Assíncronos</a>
                 </div>
             </div>

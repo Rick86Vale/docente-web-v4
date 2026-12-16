@@ -22,6 +22,17 @@
         .qz-info .rot { font-weight: 700; color: #475569; margin-right: 2px; }
         .chip-disc { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
         .badge-turma { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+        /* Cartão: conteúdo à esquerda, ações em duas colunas à direita (embaixo, em telas estreitas) */
+        .qz-cartao { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; scroll-margin-top: 90px; }
+        .qz-acoes { flex: 0 0 300px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start; }
+        .qz-acoes form { margin: 0; display: contents; }
+        .qz-acoes .btn { width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; justify-content: center; }
+        .qz-acoes .btn-danger { grid-column: 1 / -1; }
+        @media (max-width: 720px) {
+            .qz-cartao { flex-direction: column; }
+            .qz-acoes { flex-basis: auto; width: 100%; }
+        }
+        .badge-sala { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
         .disciplina-title { font-size: 1.25rem; font-weight: bold; color: #0f172a; border-bottom: 2px solid #4f46e5; padding-bottom: 8px; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
     </style>
 </head>
@@ -76,10 +87,12 @@
                 </div>
                 <div>
                     {% for q in grupo.list %}
-                        <div class="card-box qz {{ q.status }} d-flex justify-content-between align-items-start gap-3"
+                        <div class="card-box qz qz-cartao {{ q.status }}" id="q-{{ q.uuid }}"
                              data-prazo-inicio="{{ q.data_inicio|date:'c' }}" data-prazo-fim="{{ q.data_fim|date:'c' }}" data-prazo-base="{{ q.data_criacao|date:'c' }}">
                             <div class="flex-grow-1" style="min-width: 0;">
                                 <h4 class="text-primary mb-1">{{ q.titulo }}</h4>
+                                {% if q.aplicacao_de_id %}<div class="qz-info"><span class="badge-sala"><i class="fas fa-chalkboard-user" aria-hidden="true"></i> Aplicação em sala</span>
+                                    <span class="text-muted">de <a href="{% url 'detalhe_questionario' q.aplicacao_de.uuid %}">{{ q.aplicacao_de.titulo }}</a></span></div>{% endif %}
 
                                 <div class="qz-info">
                                     <span class="rot"><i class="fas fa-book" aria-hidden="true"></i> {{ q.disciplinas_das_questoes|length|pluralize:"Disciplina,Disciplinas" }}:</span>
@@ -111,32 +124,51 @@
                                 </div>
                             </div>
 
-                            <div class="d-flex flex-column gap-2 text-end">
-                                <a href="{% url 'detalhe_questionario' q.uuid %}" class="btn btn-sm btn-primary">Configurar</a>
-                                
-                                <!-- Botão para Visualizar a Prova Completa -->
-                                <a href="{% url 'visualizar_questionario_completo' q.uuid %}" class="btn btn-sm btn-outline-info">
-                                    <i class="fas fa-eye me-1"></i> Visualizar Prova
-                                </a>
+                            <div class="qz-acoes" role="group" aria-label="Ações do questionário {{ q.titulo }}">
+                                <a href="{% url 'detalhe_questionario' q.uuid %}" class="btn btn-sm btn-primary"><i class="fas fa-gear me-1" aria-hidden="true"></i> Configurar</a>
 
-                                <a href="{% url 'notas_questionario' q.uuid %}" class="btn btn-sm btn-info text-white">Ver Notas</a>
+                                {% if q.aplicacao_de_id %}
+                                    <a href="{% url 'painel_sala' q.uuid %}" class="btn btn-sm btn-success" title="Acompanhar a turma nesta aplicação em sala"><i class="fas fa-chalkboard-user me-1" aria-hidden="true"></i> Painel da aula</a>
+                                {% elif q.sala_aberta %}
+                                    <a href="{% url 'painel_sala' q.sala_aberta.uuid %}" class="btn btn-sm btn-success" title="Há uma aplicação em sala aberta agora"><i class="fas fa-chalkboard-user me-1" aria-hidden="true"></i> Painel da aula</a>
+                                {% else %}
+                                    <a href="{% url 'aplicar_em_sala' q.uuid %}" class="btn btn-sm btn-success" title="Aplicar agora, em sala de aula, com os mesmos parâmetros"><i class="fas fa-chalkboard-user me-1" aria-hidden="true"></i> Aplicar em sala</a>
+                                {% endif %}
 
-                                <a href="{% url 'estatisticas_questionario' q.uuid %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-chart-column me-1"></i> Estatísticas</a>
+                                <a href="{% url 'visualizar_questionario_completo' q.uuid %}" class="btn btn-sm btn-outline-info"><i class="fas fa-eye me-1" aria-hidden="true"></i> Visualizar</a>
 
-                                <button type="button" class="btn btn-sm btn-outline-primary w-100 btn-clonar"
+                                <a href="{% url 'notas_questionario' q.uuid %}" class="btn btn-sm btn-info text-white"><i class="fas fa-list-check me-1" aria-hidden="true"></i> Ver Notas</a>
+
+                                <a href="{% url 'estatisticas_questionario' q.uuid %}" class="btn btn-sm btn-outline-primary"><i class="fas fa-chart-column me-1" aria-hidden="true"></i> Estatísticas</a>
+
+                                <form action="{% url 'alternar_revisao_questionario' q.uuid %}" method="post"
+                                      {% if q.liberar_revisao %}onsubmit="return confirm('Bloquear de novo a revisão detalhada e o gabarito deste questionário para os alunos?');"
+                                      {% else %}onsubmit="return confirm('Liberar a revisão detalhada e o gabarito para os alunos após o envio?\n\nQuem já enviou passa a ver as respostas corretas.');"{% endif %}>
+                                    {% csrf_token %}
+                                    <input type="hidden" name="disciplina" value="{{ param_disciplina }}">
+                                    {% if q.liberar_revisao %}
+                                        <input type="hidden" name="liberar" value="0">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary" title="Revisão e gabarito liberados. Clique para bloquear."><i class="fas fa-lock me-1" aria-hidden="true"></i> Bloquear revisão</button>
+                                    {% else %}
+                                        <input type="hidden" name="liberar" value="1">
+                                        <button type="submit" class="btn btn-sm btn-outline-success" title="Liberar revisão detalhada e gabarito para os alunos após o envio"><i class="fas fa-unlock me-1" aria-hidden="true"></i> Liberar revisão</button>
+                                    {% endif %}
+                                </form>
+
+                                <button type="button" class="btn btn-sm btn-outline-primary btn-clonar"
                                         data-url="{% url 'clonar_questionario' q.uuid %}" data-titulo="{{ q.titulo }}"
                                         data-turmas="{{ q.turmas.all|join:', ' }}">
                                     <i class="fas fa-copy me-1" aria-hidden="true"></i> Clonar
                                 </button>
-                                
+
                                 {% if q.esta_aberto %}
                                     <form action="{% url 'fechar_questionario' q.uuid %}" method="post">
                                         {% csrf_token %}
-                                        <button type="submit" class="btn btn-sm btn-warning w-100" onclick="return confirm('Deseja realmente encerrar este questionário agora?');">Desativar</button>
+                                        <button type="submit" class="btn btn-sm btn-warning" onclick="return confirm('Deseja realmente encerrar este questionário agora?');"><i class="fas fa-power-off me-1" aria-hidden="true"></i> Desativar</button>
                                     </form>
                                 {% endif %}
 
-                                <button type="button" class="btn btn-sm btn-danger w-100 btn-excluir"
+                                <button type="button" class="btn btn-sm btn-danger btn-excluir"
                                         data-url="{% url 'excluir_questionario' q.uuid %}" data-titulo="{{ q.titulo }}">
                                     <i class="fas fa-lock me-1" aria-hidden="true"></i> Excluir
                                 </button>

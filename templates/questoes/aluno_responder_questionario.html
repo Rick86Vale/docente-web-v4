@@ -134,6 +134,11 @@
         .confirma-envio.visivel { display: flex; }
         .confirma-envio .caixa { background: #fff; border-radius: 14px; padding: 24px 26px; max-width: 420px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
         .confirma-envio h5 { font-weight: 800; color: #1e1b4b; }
+        .confirma-envio .em-branco { background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; padding: 12px 14px; margin: 10px 0 14px; color: #991b1b; font-size: 14px; }
+        .confirma-envio .em-branco-lista { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+        .confirma-envio .em-branco-lista button { border: 1px solid #fca5a5; background: #fff; color: #b91c1c; border-radius: 999px; padding: 3px 11px; font-size: 13px; font-weight: 700; }
+        .confirma-envio .em-branco-lista button:hover, .confirma-envio .em-branco-lista button:focus-visible { background: #fee2e2; }
+        .confirma-envio .em-branco-nota { font-size: 12.5px; color: #7f1d1d; }
 
         @media print {
             body { display: none !important; }
@@ -305,8 +310,14 @@
     <div class="confirma-envio" id="confirma-envio" role="dialog" aria-modal="true" aria-labelledby="confirma-titulo">
         <div class="caixa">
             <h5 id="confirma-titulo">Enviar respostas definitivas?</h5>
-            <p class="text-muted mb-4">Depois de enviar não será possível alterar as respostas.</p>
-            <div class="d-flex justify-content-end gap-2">
+            <!-- Aviso de questões em branco: preenchido pelo script quando faltar responder alguma -->
+            <div class="em-branco" id="confirma-em-branco" hidden>
+                <p class="mb-2" id="confirma-em-branco-texto"></p>
+                <div class="em-branco-lista" id="confirma-em-branco-lista" aria-label="Questões sem resposta"></div>
+                <p class="em-branco-nota mb-0">Questões em branco valem zero.</p>
+            </div>
+            <p class="text-muted mb-4" id="confirma-texto">Depois de enviar não será possível alterar as respostas.</p>
+            <div class="d-flex justify-content-end flex-wrap gap-2">
                 <button type="button" class="btn btn-outline-secondary" id="confirma-cancelar">Voltar</button>
                 <button type="button" class="btn btn-success" id="confirma-enviar">Sim, enviar</button>
             </div>
@@ -442,8 +453,60 @@
         // Confirmação do envio dentro da página
         (function () {
             const caixa = document.getElementById('confirma-envio');
-            const abrir = () => { caixa.classList.add('visivel'); document.getElementById('confirma-enviar').focus(); };
             const fechar = () => caixa.classList.remove('visivel');
+
+            // Números (na ordem que o aluno vê) das questões sem resposta
+            function emBranco() {
+                const faltam = [];
+                questoes.forEach((qCard, index) => {
+                    const qId = qCard.getAttribute('data-id');
+                    let respondida;
+                    if (qCard.getAttribute('data-tipo') === 'DISSERTATIVA') {
+                        const campo = document.getElementById(`input_dissertativa_${qId}`);
+                        respondida = !!(campo && campo.value.trim());
+                    } else {
+                        respondida = !!qCard.querySelector(`input[name="questao_${qId}"]:checked`);
+                    }
+                    if (!respondida) faltam.push(index);
+                });
+                return faltam;
+            }
+
+            function abrir() {
+                const faltam = emBranco();
+                const aviso = document.getElementById('confirma-em-branco');
+                const lista = document.getElementById('confirma-em-branco-lista');
+                const enviar = document.getElementById('confirma-enviar');
+                lista.innerHTML = '';
+                if (faltam.length) {
+                    document.getElementById('confirma-titulo').textContent = 'Há questões sem resposta';
+                    document.getElementById('confirma-em-branco-texto').textContent = faltam.length === 1
+                        ? 'Você deixou 1 questão sem responder:'
+                        : `Você deixou ${faltam.length} questões sem responder:`;
+                    faltam.forEach(index => {
+                        const b = document.createElement('button');
+                        b.type = 'button';
+                        b.textContent = `Questão ${index + 1}`;
+                        b.title = 'Ir para esta questão';
+                        b.addEventListener('click', () => { fechar(); irParaQuestao(index); });
+                        lista.appendChild(b);
+                    });
+                    document.getElementById('confirma-texto').textContent = 'Clique em uma questão para respondê-la, ou envie assim mesmo. Depois de enviar não será possível alterar as respostas.';
+                    document.getElementById('confirma-cancelar').textContent = 'Voltar e responder';
+                    enviar.textContent = 'Enviar mesmo assim';
+                    enviar.classList.replace('btn-success', 'btn-danger');
+                    aviso.hidden = false;
+                } else {
+                    document.getElementById('confirma-titulo').textContent = 'Enviar respostas definitivas?';
+                    document.getElementById('confirma-texto').textContent = 'Depois de enviar não será possível alterar as respostas.';
+                    document.getElementById('confirma-cancelar').textContent = 'Voltar';
+                    enviar.textContent = 'Sim, enviar';
+                    enviar.classList.replace('btn-danger', 'btn-success');
+                    aviso.hidden = true;
+                }
+                caixa.classList.add('visivel');
+                (faltam.length ? lista.querySelector('button') : enviar).focus();
+            }
             document.getElementById('btn-finalizar').addEventListener('click', abrir);
             document.getElementById('confirma-cancelar').addEventListener('click', fechar);
             caixa.addEventListener('click', e => { if (e.target === caixa) fechar(); });
