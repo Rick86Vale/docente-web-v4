@@ -25,6 +25,8 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.text import slugify
 
+from . import impressao_visual
+
 # /media/... com ou sem domínio na frente; termina em espaço, aspas, parêntese ou < >
 _MEDIA_URL = re.escape(settings.MEDIA_URL.rstrip('/') + '/')
 _REF_MEDIA = re.compile(r'(?:https?://[^/\s"\'()<>]+)?(' + _MEDIA_URL + r'[^\s"\'()<>]+)')
@@ -180,7 +182,7 @@ def metadados_disciplina(disciplina):
 def _css_impressao():
     """CSS de código + editorial, para embutir na versão offline (ZIP)."""
     partes = []
-    for nome in ('css/codigo.css', 'css/impressao.css'):
+    for nome in ('css/codigo.css', 'css/impressao.css', 'css/impressao-visual.css'):
         caminho = finders.find(nome)
         if caminho:
             partes.append(Path(caminho).read_text(encoding='utf-8'))
@@ -273,6 +275,7 @@ def gerar_zip_disciplina(disciplina, baixar_pdfs=True):
             aula.recursos = recursos_da_aula(aula, pdfs_locais)
         html = render_to_string('academico/impressao/apostila.html', {
             **contexto, 'offline': True, 'css_embutido': _css_impressao(),
+            **impressao_visual.contexto_padrao(disciplina),
         })
         z.writestr(f"{pasta}/apostila.html", _reescrever(html, mapa))
 

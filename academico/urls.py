@@ -53,6 +53,7 @@ urlpatterns = [
     path('disciplinas/<disciplina:pk>/', disciplinas.detalhes_disciplina, name='detalhes_disciplina'),
     path('disciplinas/importar/', disciplinas.importar_disciplina, name='importar_disciplina'),
     path('disciplinas/<disciplina:disciplina_pk>/exportar-zip/', disciplinas.exportar_disciplina_zip, name='exportar_disciplina_zip'),
+    path('disciplinas/<disciplina:disciplina_pk>/central-de-impressao/', disciplinas.central_impressao, name='central_impressao'),
     path('disciplinas/<disciplina:disciplina_pk>/apostila/', disciplinas.apostila_disciplina, name='apostila_disciplina'),
     path('disciplinas/<disciplina:disciplina_pk>/caderno-de-questoes/', disciplinas.caderno_questoes_disciplina, name='caderno_questoes_disciplina'),
     path('disciplinas/<disciplina:disciplina_id>/verificar-quizzes/', aulas.verificar_quizzes_disciplina, name='verificar_quizzes_disciplina'),

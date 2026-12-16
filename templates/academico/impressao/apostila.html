@@ -11,6 +11,7 @@
             counter-increment: page 0;
             @top-left { content: none; } @top-right { content: none; }
             @bottom-left { content: none; } @bottom-right { content: none; }
+            @left-middle { content: none; }
         }
         @page sumario { @top-right { content: "Sum\E1 rio"; } }
         {% for aula in aulas %}
@@ -20,7 +21,7 @@
 
 {% block barra_esquerda %}
     {% if not offline %}
-        <a href="{% url 'detalhes_disciplina' disciplina.uuid %}">← Voltar à disciplina</a>
+        <a href="{% url 'central_impressao' disciplina.uuid %}{% if consulta %}?{{ consulta }}{% endif %}">← Central de impressão</a>
         <span class="info">{{ aulas|length }} aula{{ aulas|length|pluralize }} na apostila</span>
     {% endif %}
 {% endblock %}
@@ -28,45 +29,16 @@
 {% block barra_direita %}
     {% if total_rascunhos %}
         {% if incluir_rascunhos %}
-            <a href="?modo={{ modo }}">Só aulas publicadas</a>
+            <a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}modo={{ modo }}">Só aulas publicadas</a>
         {% else %}
-            <a href="?rascunhos=1&amp;modo={{ modo }}" title="Há {{ total_rascunhos }} aula{{ total_rascunhos|pluralize }} em rascunho fora da apostila">Incluir rascunhos ({{ total_rascunhos }})</a>
+            <a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}rascunhos=1&amp;modo={{ modo }}" title="Há {{ total_rascunhos }} aula{{ total_rascunhos|pluralize }} em rascunho fora da apostila">Incluir rascunhos ({{ total_rascunhos }})</a>
         {% endif %}
     {% endif %}
 {% endblock %}
 
 {% block conteudo %}
     <!-- ===================== CAPA ===================== -->
-    <section class="folha capa" style="page: capa">
-        <div class="capa-topo">
-            <div class="capa-selo">
-                <span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            </div>
-            <p class="capa-ident">
-                {% if disciplina.codigo %}<b>{{ disciplina.codigo }}</b><br>{% endif %}
-                Apostila da disciplina<br>
-                {{ aulas|length }} aula{{ aulas|length|pluralize }}
-            </p>
-        </div>
-
-        <div class="capa-miolo">
-            <h1>{{ disciplina.nome }}</h1>
-            <p class="capa-sub">Apostila</p>
-            {% if disciplina.descricao %}
-                <div class="capa-tema">
-                    <span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                    <p>{{ disciplina.descricao|truncatewords:45 }}</p>
-                </div>
-            {% endif %}
-        </div>
-
-        <dl class="capa-dados">
-            <div><dt>Professor(a)</dt><dd>{{ professor_nome }}</dd></div>
-            {% if turmas %}<div><dt>Turma{{ turmas|length|pluralize }}</dt><dd>{{ turmas|join:", " }}</dd></div>{% endif %}
-            {% if disciplina.area %}<div><dt>Área</dt><dd>{{ disciplina.area }}</dd></div>{% endif %}
-            <div><dt>Edição</dt><dd>{{ gerada_em|date:"F \d\e Y"|capfirst }}</dd></div>
-        </dl>
-    </section>
+    {% include 'academico/impressao/_capa.html' with capa_tipo='apostila' %}
 
     <!-- ===================== SUMÁRIO ===================== -->
     <section class="folha" style="page: sumario">

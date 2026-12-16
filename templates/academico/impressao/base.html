@@ -13,6 +13,7 @@
     {% else %}
         <link rel="stylesheet" href="{% static 'css/codigo.css' %}">
         <link rel="stylesheet" href="{% static 'css/impressao.css' %}">
+        {% if visual %}<link rel="stylesheet" href="{% static 'css/impressao-visual.css' %}">{% endif %}
     {% endif %}
     <style>
         @page {
@@ -49,10 +50,25 @@
                 color: #1f7a35; font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace; font-size: 8.5pt; font-weight: 700;
             }
         }
+        {% if visual %}{% with p=visual.paleta %}
+        /* Padrão visual da Central de Impressão: cores da disciplina no cabeçalho/rodapé de TODAS as páginas
+           (as caixas de margem não herdam variáveis do <body>, por isso os valores vão direto aqui). */
+        @page {
+            @top-left { content: {{ visual.marca_url|safe }} "\00A0\00A0" {{ disciplina.nome|css_texto:40 }}; color: {{ p.acento }}; border-bottom-color: {{ p.palido }}; }
+            @top-right { color: {{ p.escuro }}; border-bottom-color: {{ p.palido }}; }
+            @bottom-right { color: {{ p.acento }}; }
+            {% if visual.estilo == 'listras' %}
+            @left-middle { content: ""; width: 17mm; background: {{ visual.listras_css|safe }} 0 0 / 4mm 100% no-repeat; }
+            {% elif visual.estilo == 'ondas' %}
+            @bottom-left { background: {{ visual.onda_url|safe }} left bottom / 125% 7mm no-repeat; background-origin: border-box; }
+            @bottom-right { background: {{ visual.onda_url|safe }} right bottom / 500% 7mm no-repeat; background-origin: border-box; }
+            {% endif %}
+        }
+        {% endwith %}{% endif %}
         {% block paginas %}{% endblock %}
     </style>
 </head>
-<body class="impressao modo-{{ modo|default:'normal' }}">
+<body class="impressao modo-{{ modo|default:'normal' }}{% if visual %} visual estilo-{{ visual.estilo }}{% endif %}"{% if visual %} style="{{ visual.variaveis }}"{% endif %}>
     {% if not offline %}
     <div class="barra">
         <div class="grupo">{% block barra_esquerda %}{% endblock %}</div>

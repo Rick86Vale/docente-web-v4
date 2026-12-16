@@ -38,12 +38,9 @@
     <section class="dc-painel" aria-label="Ações da disciplina">
         <h2 class="dc-painel-titulo">Materiais e gestão</h2>
         <div class="dc-painel-botoes">
-            <a href="{% url 'apostila_disciplina' disciplina.uuid %}" class="btn btn-secondary" target="_blank" rel="noopener"
-               title="Abre a disciplina inteira em formato de apostila, pronta para imprimir ou salvar em PDF">
-                <i class="fas fa-book" aria-hidden="true"></i> Imprimir apostila</a>
-            <a href="{% url 'caderno_questoes_disciplina' disciplina.uuid %}" class="btn btn-secondary" target="_blank" rel="noopener"
-               title="Todas as questões da disciplina ligadas a capítulos, com capa, sumário e gabarito, prontas para imprimir">
-                <i class="fas fa-clipboard-list" aria-hidden="true"></i> Caderno de questões</a>
+            <a href="{% url 'central_impressao' disciplina.uuid %}" class="btn btn-secondary"
+               title="Apostila e caderno de questões: escolha o padrão visual e os detalhes da capa antes de imprimir">
+                <i class="fas fa-print" aria-hidden="true"></i> Central de impressão</a>
             <a href="{% url 'exportar_disciplina_zip' disciplina.uuid %}" class="btn btn-secondary"
                title="Pacote .zip completo: aulas, imagens, recursos das aulas, cores e uma apostila em HTML que abre sem internet">
                 <i class="fas fa-file-zipper" aria-hidden="true"></i> Exportar disciplina (.zip)</a>

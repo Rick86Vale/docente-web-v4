@@ -2,6 +2,7 @@
 # Módulo responsável pelo gerenciamento de disciplinas, incluindo CRUD completo, controle de acesso de alunos e professores, exportação/importação da disciplina completa (pacote .zip, também usado como backup ao excluir), monitoramento de progresso individual e gestão do quadro de avisos e eventos das turmas.
 
 import logging
+from .. import impressao_visual
 from django.contrib.auth.decorators import user_passes_test
 from ..permissoes import eh_professor_ou_staff
 from django.shortcuts import render, get_object_or_404, redirect
@@ -389,6 +390,7 @@ def apostila_disciplina(request, disciplina_pk):
         'incluir_rascunhos': incluir_rascunhos,
         'total_rascunhos': disciplina.aulas.filter(publicado=False).count(),
         'modo': modo_de_impressao(request),
+        **impressao_visual.opcoes(request, disciplina),
     })
     return render(request, 'academico/impressao/apostila.html', contexto)
 
@@ -414,4 +416,30 @@ def caderno_questoes_disciplina(request, disciplina_pk):
         'gerada_em': timezone.localtime(),
         'modo': modo_de_impressao(request),
         **metadados_disciplina(disciplina),
+        **impressao_visual.opcoes(request, disciplina),
+    })
+
+
+@login_required
+@user_passes_test(eh_professor_ou_staff)
+def central_impressao(request, disciplina_pk):
+    """Central de Impressão: padrão visual, detalhes da capa e opções da apostila e do caderno.
+    O formulário é GET e abre a apostila ou o caderno (nova aba) com as escolhas na URL."""
+    from questoes.caderno import montar_caderno
+    from ..exportacao import numerar_capitulos
+
+    disciplina = disciplina_do_professor(request, disciplina_pk)
+    aulas = list(disciplina.aulas.order_by('ordem'))
+    _, total_questoes = montar_caderno(disciplina, numerar_capitulos(disciplina, aulas))
+    return render(request, 'academico/disciplinas/central_impressao.html', {
+        'disciplina': disciplina,
+        'estilos': impressao_visual.ESTILOS,
+        'estilo_padrao': impressao_visual.ESTILO_PADRAO,
+        'paleta': impressao_visual.paleta(disciplina),
+        'icone_capa': impressao_visual.icone_svg(disciplina.icone),
+        'instituicoes': impressao_visual.instituicoes_disponiveis(disciplina),
+        'turmas': impressao_visual.turmas_da_disciplina(disciplina),
+        'total_publicadas': sum(1 for a in aulas if a.publicado),
+        'total_rascunhos': sum(1 for a in aulas if not a.publicado),
+        'total_questoes': total_questoes,
     })

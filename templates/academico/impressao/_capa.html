@@ -1,0 +1,59 @@
+{% comment %}Capa da apostila e do caderno de questões (mesmo padrão visual nos dois).
+   Variável: capa_tipo = "apostila" ou "caderno" (contagem e texto sob o título mudam).
+   Da Central de Impressão: visual, icone_capa,
+   capa_instituicao e capa_turma (vazios = detalhes como sempre foram).{% endcomment %}
+<section class="folha capa" style="page: capa">
+    {% if visual.estilo == 'ondas' %}{% with p=visual.paleta %}
+    <svg class="capa-deco" viewBox="0 0 210 70" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <defs><linearGradient id="capa-onda-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="{{ p.c1 }}"/><stop offset=".5" stop-color="{{ p.c2 }}"/><stop offset="1" stop-color="{{ p.c3 }}"/>
+        </linearGradient></defs>
+        <path d="M0 14 C 40 0 75 4 110 14 S 180 26 210 6 V70 H0Z" fill="{{ p.palido }}"/>
+        <path d="M0 24 C 35 10 70 10 105 22 S 175 38 210 16 V70 H0Z" fill="url(#capa-onda-grad)"/>
+    </svg>
+    {% endwith %}{% elif visual %}<div class="capa-deco" aria-hidden="true"></div>{% endif %}
+    <div class="capa-topo">
+        <div class="capa-selo">
+            <span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            {% if capa_instituicao %}<strong class="capa-instituicao">{{ capa_instituicao }}</strong>{% endif %}
+        </div>
+        <p class="capa-ident">
+            {% if disciplina.codigo %}<b>{{ disciplina.codigo }}</b><br>{% endif %}
+            {% if capa_tipo == 'caderno' %}
+                Caderno de questões<br>
+                {{ total_questoes }} quest{{ total_questoes|pluralize:"ão,ões" }} · {{ capitulos|length }} capítulo{{ capitulos|length|pluralize }}
+            {% else %}
+                Apostila da disciplina<br>
+                {{ aulas|length }} aula{{ aulas|length|pluralize }}
+            {% endif %}
+        </p>
+    </div>
+
+    <div class="capa-miolo">
+        {% if icone_capa %}<span class="capa-icone">{{ icone_capa|safe }}</span>{% endif %}
+        <h1>{{ disciplina.nome }}</h1>
+        <p class="capa-sub">{% if capa_tipo == 'caderno' %}Caderno de questões{% else %}Apostila{% endif %}</p>
+        {% if capa_tipo == 'caderno' and capitulos %}
+            <div class="capa-tema">
+                <span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                <p>Exercícios organizados por capítulo: {% for cap in capitulos %}{{ cap.titulo }}{% if not forloop.last %}; {% endif %}{% endfor %}.</p>
+            </div>
+        {% elif capa_tipo != 'caderno' and disciplina.descricao %}
+            <div class="capa-tema">
+                <span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                <p>{{ disciplina.descricao|truncatewords:45 }}</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <dl class="capa-dados">
+        <div><dt>Professor(a)</dt><dd>{{ professor_nome }}</dd></div>
+        {% if capa_turma %}
+            <div><dt>Turma</dt><dd>{{ capa_turma }}</dd></div>
+        {% elif turmas %}
+            <div><dt>Turma{{ turmas|length|pluralize }}</dt><dd>{{ turmas|join:", " }}</dd></div>
+        {% endif %}
+        {% if disciplina.area %}<div><dt>Área</dt><dd>{{ disciplina.area }}</dd></div>{% endif %}
+        <div><dt>Edição</dt><dd>{{ gerada_em|date:"F \d\e Y"|capfirst }}</dd></div>
+    </dl>
+</section>

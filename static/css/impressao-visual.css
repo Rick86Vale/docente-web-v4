@@ -1,0 +1,100 @@
+/* static/css/impressao-visual.css
+   Padrão visual escolhido na Central de Impressão (apostila e caderno de questões).
+   Carregado depois de impressao.css. O <body> recebe a classe "visual estilo-<chave>" e as
+   variáveis da paleta da disciplina (--v-c1, --v-c2, --v-c3, --v-acento, --v-escuro,
+   --v-claro, --v-palido, --v-grad), calculadas em academico/impressao_visual.py.
+   Cabeçalho, rodapé, listras da borda e ondas do rodapé das páginas internas ficam no
+   @page de templates/academico/impressao/base.html (caixas de margem: saem em todas as páginas). */
+
+/* ---------- Miolo nas cores da disciplina (todos os estilos) ---------- */
+body.visual {
+    --verde: var(--v-acento);
+    --verde-escuro: var(--v-escuro);
+    --verde-claro: var(--v-claro);
+}
+body.visual .marca i { background: var(--v-c2); }
+body.visual .marca i:nth-child(1) { background: var(--v-c1); }
+body.visual .marca i:nth-child(3) { background: var(--v-palido); }
+body.visual .marca i:nth-child(4) { background: var(--v-c3); }
+body.visual .conteudo .callout, body.visual .conteudo blockquote,
+body.visual .conteudo .callout-success { background: var(--v-claro); }
+body.visual .cq-num { background: var(--v-acento); }
+body.visual .cq-alts .l,
+body.visual .gab-grade b,
+body.visual .gab-comentarios dt,
+body.visual .recursos-aula h3 { color: var(--v-acento); }
+body.visual .recursos-aula { border-left-color: var(--v-acento); background: var(--v-claro); }
+@media print { body.visual .recursos-aula { background: var(--v-claro) !important; } }
+
+/* ---------- Capa: base comum ---------- */
+body.visual .capa-topo, body.visual .capa-miolo, body.visual .capa-dados { position: relative; z-index: 1; }
+body.visual .capa-deco { position: absolute; z-index: 0; pointer-events: none; }
+.capa-instituicao { display: block; }
+.capa-icone {
+    display: inline-flex; align-items: center; justify-content: center; align-self: flex-start;
+    width: 24mm; height: 24mm; margin-bottom: 9mm; border-radius: 5mm;
+    background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .32); color: #fff;
+}
+.capa-icone svg { width: 14mm; height: 14mm; }
+
+/* Capa "clara" (capa_clara, listras, ondas): fundo branco e textos escuros */
+body.estilo-capa_clara .capa, body.estilo-listras .capa, body.estilo-ondas .capa { background: #fff; color: var(--texto); }
+body.estilo-capa_clara .capa::before, body.estilo-capa_clara .capa::after,
+body.estilo-listras .capa::before, body.estilo-listras .capa::after,
+body.estilo-ondas .capa::before, body.estilo-ondas .capa::after { display: none; }
+body.estilo-capa_clara .capa h1, body.estilo-listras .capa h1, body.estilo-ondas .capa h1 { color: var(--tinta); }
+body.estilo-capa_clara .capa-sub, body.estilo-listras .capa-sub, body.estilo-ondas .capa-sub { color: var(--v-acento); }
+body.estilo-capa_clara .capa-tema, body.estilo-listras .capa-tema, body.estilo-ondas .capa-tema { color: var(--texto); }
+body.estilo-capa_clara .capa-icone, body.estilo-listras .capa-icone, body.estilo-ondas .capa-icone {
+    background: var(--v-grad); border-color: transparent; color: #fff;
+}
+body.estilo-listras .capa-ident, body.estilo-listras .capa-selo strong,
+body.estilo-ondas .capa-ident, body.estilo-ondas .capa-selo strong { color: var(--tinta); }
+body.estilo-capa_clara .capa-dados, body.estilo-listras .capa-dados { border-top-color: var(--v-palido); }
+body.estilo-capa_clara .capa-dados dt, body.estilo-listras .capa-dados dt { color: var(--suave); }
+body.estilo-capa_clara .capa-dados dd, body.estilo-listras .capa-dados dd { color: var(--tinta); }
+
+/* ---------- 1. Gradiente da disciplina ---------- */
+body.estilo-gradiente .capa { background: var(--v-grad); color: rgba(255, 255, 255, .9); }
+body.estilo-gradiente .capa::before { background: rgba(255, 255, 255, .16); }
+body.estilo-gradiente .capa::after { background: var(--v-palido); }
+body.estilo-gradiente .capa-selo strong { color: #fff; }
+body.estilo-gradiente .capa-sub { color: var(--v-palido); }
+body.estilo-gradiente .capa-tema { color: rgba(255, 255, 255, .88); }
+body.estilo-gradiente .capa .marca i { background: rgba(255, 255, 255, .85); }
+body.estilo-gradiente .capa .marca i:nth-child(1) { background: #fff; }
+body.estilo-gradiente .capa .marca i:nth-child(3) { background: rgba(255, 255, 255, .35); }
+body.estilo-gradiente .capa .marca i:nth-child(4) { background: var(--v-palido); }
+body.estilo-gradiente .capa-dados { border-top-color: rgba(255, 255, 255, .35); }
+body.estilo-gradiente .capa-dados dt { color: rgba(255, 255, 255, .7); }
+
+/* ---------- 2. Capa clara: gradiente só numa faixa no alto ---------- */
+body.estilo-capa_clara .capa-deco { left: 0; right: 0; top: 0; height: 52mm; background: var(--v-grad); }
+body.estilo-capa_clara .capa { padding-left: 18mm; }
+body.estilo-capa_clara .capa-topo { min-height: 24mm; }
+body.estilo-capa_clara .capa-ident, body.estilo-capa_clara .capa-selo strong { color: #fff; }
+body.estilo-capa_clara .capa-topo .marca i { background: rgba(255, 255, 255, .85); }
+body.estilo-capa_clara .capa-topo .marca i:nth-child(1) { background: #fff; }
+body.estilo-capa_clara .capa-topo .marca i:nth-child(3) { background: rgba(255, 255, 255, .35); }
+body.estilo-capa_clara .capa-topo .marca i:nth-child(4) { background: var(--v-palido); }
+
+/* ---------- 3. Listras: faixa listrada na borda esquerda ---------- */
+body.estilo-listras .capa-deco {
+    left: 0; top: 0; bottom: 0; width: 26mm;
+    background: repeating-linear-gradient(135deg, var(--v-c1) 0 5mm, var(--v-c2) 5mm 10mm, var(--v-c3) 10mm 15mm, #fff 15mm 18mm);
+}
+body.estilo-listras .capa { padding-left: 42mm; }
+
+/* ---------- 4. Ondas: ondas no pé da capa ---------- */
+body.estilo-ondas .capa-deco { display: block; left: 0; bottom: 0; width: 100%; height: 70mm; }
+body.estilo-ondas .capa { padding-left: 18mm; }
+body.estilo-ondas .capa-miolo { padding-bottom: 36mm; }
+body.estilo-ondas .capa-dados { border-top-color: rgba(255, 255, 255, .4); }
+body.estilo-ondas .capa-dados dt { color: rgba(255, 255, 255, .75); }
+body.estilo-ondas .capa-dados dd { color: #fff; }
+
+/* Impressão: a regra genérica de impressao.css fixa o recuo da capa; os estilos acima o ajustam */
+@media print {
+    body.estilo-capa_clara .capa, body.estilo-ondas .capa { padding-left: 18mm; }
+    body.estilo-listras .capa { padding-left: 42mm; }
+}

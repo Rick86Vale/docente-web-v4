@@ -1,0 +1,186 @@
+<!-- path: templates/academico/disciplinas/central_impressao.html -->
+{% extends 'base.html' %}
+{% load static icones_disciplinas %}
+{% block title %}Central de impressão · {{ disciplina.nome }} · Docente Web{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/disciplinas.css' %}">
+<style>
+    .ci { --ci-c1: {{ paleta.c1 }}; --ci-c2: {{ paleta.c2 }}; --ci-c3: {{ paleta.c3 }}; --ci-palido: {{ paleta.palido }}; --ci-claro: {{ paleta.claro }}; }
+    .ci-bloco { margin-bottom: 20px; padding: 20px 22px; background: var(--dw-cartao, #fff); border: 1px solid var(--dw-linha, #e2e8f0); border-radius: 16px; }
+    .ci-bloco > h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; color: var(--dw-tinta); font-size: 1.05rem; font-weight: 800; }
+    .ci-bloco > h2 .n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--dc-grad); color: #fff; font-size: .8rem; }
+    .ci-ajuda { margin: 0 0 16px; color: var(--dw-suave); font-size: .88rem; }
+
+    /* Estilos visuais: cartões com miniatura da capa */
+    .ci-estilos { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+    .ci-estilo { position: relative; display: block; cursor: pointer; }
+    .ci-estilo input { position: absolute; opacity: 0; }
+    .ci-estilo .cartao { display: block; height: 100%; padding: 10px; border: 2px solid var(--dw-linha, #e2e8f0); border-radius: 14px; background: #fff; transition: border-color .15s, box-shadow .15s; }
+    .ci-estilo input:checked + .cartao { border-color: var(--ci-c2); box-shadow: 0 0 0 3px var(--ci-claro); }
+    .ci-estilo input:focus-visible + .cartao { outline: 3px solid var(--ci-c2); outline-offset: 2px; }
+    .ci-estilo strong { display: block; margin-top: 10px; color: var(--dw-tinta); font-size: .92rem; }
+    .ci-estilo small { display: block; margin-top: 2px; color: var(--dw-suave); font-size: .78rem; line-height: 1.35; }
+    .ci-estilo .ok { position: absolute; right: 16px; top: 16px; display: none; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: var(--ci-c2); place-items: center; font-size: .75rem; box-shadow: 0 1px 4px rgba(0,0,0,.2); z-index: 2; }
+    .ci-estilo input:checked + .cartao .ok { display: grid; }
+
+    .mini { display: block; position: relative; overflow: hidden; aspect-ratio: 210 / 297; border-radius: 8px; background: #fff; border: 1px solid #e5e7eb; }
+    .mini > span { display: block; }
+    .mini .ic { position: absolute; left: 14%; top: 50%; width: 22%; aspect-ratio: 1; border-radius: 22%; display: grid; place-items: center; color: #fff; background: var(--dc-grad); }
+    .mini .ic { display: grid; }
+    .mini .ic svg { width: 62%; height: 62%; }
+    .mini .tt { position: absolute; left: 14%; right: 18%; top: 72%; height: 6%; border-radius: 3px; background: #1f2937; }
+    .mini .st { position: absolute; left: 14%; width: 34%; top: 81%; height: 3.5%; border-radius: 3px; background: var(--ci-c2); }
+    .mini .dd { position: absolute; left: 14%; right: 14%; bottom: 5%; height: 1.5%; border-radius: 2px; background: #d1d5db; }
+    .mini-gradiente { background: var(--dc-grad); border-color: transparent; }
+    .mini-gradiente::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5%; background: rgba(255,255,255,.16); }
+    .mini-gradiente .ic { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3); }
+    .mini-gradiente .tt { background: #fff; } .mini-gradiente .st { background: var(--ci-palido); } .mini-gradiente .dd { background: rgba(255,255,255,.4); }
+    .mini-capa_clara::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 18%; background: var(--dc-grad); }
+    .mini-listras::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 12%;
+        background: repeating-linear-gradient(135deg, var(--ci-c1) 0 6px, var(--ci-c2) 6px 12px, var(--ci-c3) 12px 18px, #fff 18px 22px); }
+    .mini-listras .ic, .mini-listras .tt, .mini-listras .st, .mini-listras .dd { left: 22%; }
+    .mini-ondas::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: var(--dc-grad);
+        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 64' preserveAspectRatio='none'%3E%3Cpath d='M0 22 C 35 6 70 6 105 20 S 175 36 210 14 V64 H0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 210 64' preserveAspectRatio='none'%3E%3Cpath d='M0 22 C 35 6 70 6 105 20 S 175 36 210 14 V64 H0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+    .mini-ondas .ic { top: 34%; } .mini-ondas .tt { top: 56%; } .mini-ondas .st { top: 65%; } .mini-ondas .dd { background: rgba(255,255,255,.5); z-index: 1; }
+
+    /* Capa: instituição e turma */
+    .ci-capa { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .ci-capa label { display: block; margin-bottom: 6px; color: var(--dw-tinta); font-size: .88rem; font-weight: 700; }
+    .ci .form-select { display: block; width: 100%; min-height: 42px; padding: 8px 12px; font-size: .92rem; }
+    .ci-capa .form-select:disabled { background-color: #f8fafc; }
+    .ci-nota { margin: 6px 0 0; color: var(--dw-suave); font-size: .78rem; }
+
+    /* Materiais */
+    .ci-materiais { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .ci-material { display: flex; flex-direction: column; gap: 12px; padding: 18px; border: 1px solid var(--dw-linha, #e2e8f0); border-radius: 14px; background: linear-gradient(180deg, var(--ci-claro), #fff 60%); }
+    .ci-material h3 { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--dw-tinta); font-size: 1rem; font-weight: 800; }
+    .ci-material h3 i { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--dc-grad); color: #fff; font-size: .95rem; }
+    .ci-material p { margin: 0; color: var(--dw-texto); font-size: .86rem; }
+    .ci-material .opcoes { display: grid; gap: 6px; font-size: .88rem; }
+    .ci-material .opcoes label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+    .ci-material .btn { margin-top: auto; align-self: flex-start; }
+    .ci-modo { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; font-size: .88rem; }
+    .ci-modo label { font-weight: 700; color: var(--dw-tinta); }
+    .ci-modo .form-select { width: auto; min-height: 36px; padding: 6px 10px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dc ci" style="max-width: 980px;">
+    <header class="dc-hero" style="--dc-grad: {{ disciplina.gradiente_css }};">
+        <a href="{% url 'detalhes_disciplina' disciplina.uuid %}" class="dc-hero-voltar">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i> Detalhes da disciplina</a>
+        <div class="dc-hero-cab">
+            <span class="dc-hero-ic">{% icone_disciplina disciplina.icone %}</span>
+            <div>
+                <span class="dc-sobretitulo">Central de impressão</span>
+                <h1>{{ disciplina.nome }}</h1>
+            </div>
+        </div>
+        <p class="dc-hero-descricao">Escolha o visual e os detalhes da capa e gere a apostila ou o caderno de questões.
+            O mesmo padrão vale para os dois materiais, na tela e no PDF.</p>
+    </header>
+
+    <form method="get" target="_blank" id="form-central" style="--dc-grad: {{ disciplina.gradiente_css }};">
+        <!-- 1. Padrão visual -->
+        <section class="ci-bloco" aria-labelledby="ci-t1">
+            <h2 id="ci-t1"><span class="n">1</span> Padrão visual</h2>
+            <p class="ci-ajuda">As cores vêm do gradiente da disciplina. Listras e ondas aparecem também nas páginas internas (borda e rodapé).</p>
+            <div class="ci-estilos" role="radiogroup" aria-labelledby="ci-t1">
+                {% for chave, nome, descricao in estilos %}
+                <label class="ci-estilo">
+                    <input type="radio" name="estilo" value="{{ chave }}" {% if chave == estilo_padrao %}checked{% endif %}>
+                    <span class="cartao">
+                        <span class="ok" aria-hidden="true"><i class="fas fa-check"></i></span>
+                        <span class="mini mini-{{ chave }}" aria-hidden="true">
+                            <span class="ic">{{ icone_capa|safe }}</span><span class="tt"></span><span class="st"></span><span class="dd"></span>
+                        </span>
+                        <strong>{{ nome }}</strong>
+                        <small>{{ descricao }}</small>
+                    </span>
+                </label>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- 2. Capa -->
+        <section class="ci-bloco" aria-labelledby="ci-t2">
+            <h2 id="ci-t2"><span class="n">2</span> Detalhes da capa</h2>
+            <p class="ci-ajuda">O ícone da disciplina sempre aparece na capa. Deixe "Não incluir" nos dois campos para manter os detalhes da capa como sempre foram.</p>
+            <div class="ci-capa">
+                <div>
+                    <label for="ci-instituicao">Nome da instituição</label>
+                    <select name="instituicao" id="ci-instituicao" class="form-select" {% if not instituicoes %}disabled{% endif %}>
+                        <option value="">Não incluir</option>
+                        {% for inst in instituicoes %}<option value="{{ inst.uuid }}">{{ inst.nome }}</option>{% endfor %}
+                    </select>
+                    {% if not instituicoes %}<p class="ci-nota">Nenhuma instituição cadastrada.</p>
+                    {% else %}<p class="ci-nota">Aparece no alto da capa.</p>{% endif %}
+                </div>
+                <div>
+                    <label for="ci-turma">Nome da turma</label>
+                    <select name="turma" id="ci-turma" class="form-select" {% if not turmas %}disabled{% endif %}>
+                        <option value="">Não incluir (mantém a lista de turmas como hoje)</option>
+                        {% for t in turmas %}<option value="{{ t.uuid }}">{{ t.nome }}{% if t.instituicao %} · {{ t.instituicao.nome }}{% endif %}</option>{% endfor %}
+                    </select>
+                    {% if not turmas %}<p class="ci-nota">A disciplina ainda não está em nenhuma turma.</p>
+                    {% else %}<p class="ci-nota">Substitui a lista de turmas nos dados da capa por esta turma.</p>{% endif %}
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Materiais -->
+        <section class="ci-bloco" aria-labelledby="ci-t3">
+            <h2 id="ci-t3"><span class="n">3</span> Gerar material</h2>
+            <p class="ci-ajuda">Abre em nova aba, pronto para imprimir ou salvar em PDF.</p>
+            <div class="ci-materiais">
+                <div class="ci-material">
+                    <h3><i class="fas fa-book" aria-hidden="true"></i> Apostila</h3>
+                    <p>A disciplina inteira com capa, sumário e um capítulo por aula ({{ total_publicadas }} publicada{{ total_publicadas|pluralize }}).</p>
+                    {% if total_rascunhos %}
+                    <div class="opcoes">
+                        <label><input type="checkbox" name="rascunhos" value="1"> Incluir aulas em rascunho ({{ total_rascunhos }})</label>
+                    </div>
+                    {% endif %}
+                    <button type="submit" class="btn btn-primary" formaction="{% url 'apostila_disciplina' disciplina.uuid %}">
+                        <i class="fas fa-print" aria-hidden="true"></i> Abrir apostila</button>
+                </div>
+                <div class="ci-material">
+                    <h3><i class="fas fa-clipboard-list" aria-hidden="true"></i> Caderno de questões</h3>
+                    <p>Questões ligadas aos capítulos, com capa e sumário ({{ total_questoes }} quest{{ total_questoes|pluralize:"ão,ões" }}).</p>
+                    <div class="opcoes" role="radiogroup" aria-label="Gabarito">
+                        <label><input type="radio" name="gabarito" value="1" checked> Com gabarito no final (professor)</label>
+                        <label><input type="radio" name="gabarito" value="0"> Sem gabarito (alunos)</label>
+                    </div>
+                    <button type="submit" class="btn btn-primary" formaction="{% url 'caderno_questoes_disciplina' disciplina.uuid %}" {% if not total_questoes %}disabled title="Nenhuma questão ligada aos capítulos"{% endif %}>
+                        <i class="fas fa-print" aria-hidden="true"></i> Abrir caderno</button>
+                </div>
+            </div>
+            <div class="ci-modo">
+                <label for="ci-modo">Modo de impressão</label>
+                <select name="modo" id="ci-modo" class="form-select form-select-sm">
+                    <option value="normal">Normal</option>
+                    <option value="colunas">Duas colunas</option>
+                    <option value="acessibilidade">Acessibilidade (fonte grande)</option>
+                </select>
+            </div>
+        </section>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Volta com as escolhas anteriores (links "← Central de impressão" da apostila/caderno trazem ?estilo=&instituicao=&turma=)
+    (function () {
+        const p = new URLSearchParams(location.search), f = document.getElementById('form-central');
+        const estilo = p.get('estilo');
+        if (estilo) { const r = f.querySelector('input[name="estilo"][value="' + CSS.escape(estilo) + '"]'); if (r) r.checked = true; }
+        ['instituicao', 'turma'].forEach(function (n) {
+            const s = f.elements[n], v = p.get(n);
+            if (s && v && [...s.options].some(o => o.value === v)) s.value = v;
+        });
+    })();
+</script>
+{% endblock %}

@@ -10,6 +10,7 @@
             counter-increment: page 0;
             @top-left { content: none; } @top-right { content: none; }
             @bottom-left { content: none; } @bottom-right { content: none; }
+            @left-middle { content: none; }
         }
         @page sumario { @top-right { content: "Sum\E1 rio"; } }
         @page gabarito { @top-right { content: "Gabarito"; } }
@@ -19,52 +20,23 @@
 {% endblock %}
 
 {% block barra_esquerda %}
-    <a href="{% url 'detalhes_disciplina' disciplina.uuid %}">← Voltar à disciplina</a>
+    <a href="{% url 'central_impressao' disciplina.uuid %}{% if consulta %}?{{ consulta }}{% endif %}">← Central de impressão</a>
     <span class="info">{{ total_questoes }} quest{{ total_questoes|pluralize:"ão,ões" }} em {{ capitulos|length }} capítulo{{ capitulos|length|pluralize }}</span>
 {% endblock %}
 
 {% block barra_direita %}
     {% if total_questoes %}
         {% if com_gabarito %}
-            <a href="?gabarito=0&amp;modo={{ modo }}" title="Versão para os alunos, sem as respostas">Sem gabarito</a>
+            <a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}gabarito=0&amp;modo={{ modo }}" title="Versão para os alunos, sem as respostas">Sem gabarito</a>
         {% else %}
-            <a href="?modo={{ modo }}">Com gabarito no final</a>
+            <a href="?{% if consulta %}{{ consulta }}&amp;{% endif %}modo={{ modo }}">Com gabarito no final</a>
         {% endif %}
     {% endif %}
 {% endblock %}
 
 {% block conteudo %}
     <!-- ===================== CAPA ===================== -->
-    <section class="folha capa" style="page: capa">
-        <div class="capa-topo">
-            <div class="capa-selo">
-                <span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            </div>
-            <p class="capa-ident">
-                {% if disciplina.codigo %}<b>{{ disciplina.codigo }}</b><br>{% endif %}
-                Caderno de questões<br>
-                {{ total_questoes }} quest{{ total_questoes|pluralize:"ão,ões" }} · {{ capitulos|length }} capítulo{{ capitulos|length|pluralize }}
-            </p>
-        </div>
-
-        <div class="capa-miolo">
-            <h1>{{ disciplina.nome }}</h1>
-            <p class="capa-sub">Caderno de questões</p>
-            {% if capitulos %}
-                <div class="capa-tema">
-                    <span class="marca" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-                    <p>Exercícios organizados por capítulo: {% for cap in capitulos %}{{ cap.titulo }}{% if not forloop.last %}; {% endif %}{% endfor %}.</p>
-                </div>
-            {% endif %}
-        </div>
-
-        <dl class="capa-dados">
-            <div><dt>Professor(a)</dt><dd>{{ professor_nome }}</dd></div>
-            {% if turmas %}<div><dt>Turma{{ turmas|length|pluralize }}</dt><dd>{{ turmas|join:", " }}</dd></div>{% endif %}
-            {% if disciplina.area %}<div><dt>Área</dt><dd>{{ disciplina.area }}</dd></div>{% endif %}
-            <div><dt>Edição</dt><dd>{{ gerada_em|date:"F \d\e Y"|capfirst }}</dd></div>
-        </dl>
-    </section>
+    {% include 'academico/impressao/_capa.html' with capa_tipo='caderno' %}
 
     <!-- ===================== SUMÁRIO ===================== -->
     <section class="folha" style="page: sumario">
