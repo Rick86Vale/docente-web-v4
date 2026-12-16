@@ -1,0 +1,25 @@
+<!-- path: templates/registro_notas/excluir.html -->
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Excluir registro de notas · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/registro-notas.css' %}">{% endblock %}
+
+{% block content %}
+<div class="rn rn-estreito" style="{{ registro.estilo_css }}">
+    <header class="rn-topo">
+        <a href="{% url 'registro_notas:registro' registro.uuid %}" class="voltar"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar às notas</a>
+        <span class="sobre">Excluir registro de notas</span>
+        <h1>{{ registro.disciplina.nome }} · {{ registro.turma.nome }}</h1>
+    </header>
+    <form method="post" class="rn-bloco">
+        {% csrf_token %}
+        <p>Isto apaga o registro, os períodos e <strong>{{ total_manuais }} atividade{{ total_manuais|pluralize }} lançada{{ total_manuais|pluralize }} por você</strong>, com as notas digitadas.</p>
+        <p class="rn-ajuda">Questionários, quiz, tentativas dos alunos, a turma e os alunos <strong>não</strong> são alterados.
+            Se criar o registro de novo, as notas automáticas voltam sozinhas.</p>
+        <div class="rn-rodape-form">
+            <a href="{% url 'registro_notas:registro' registro.uuid %}" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-danger"><i class="fas fa-trash" aria-hidden="true"></i> Excluir registro</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

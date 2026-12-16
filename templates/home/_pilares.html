@@ -1,4 +1,4 @@
-{# Seção "O que você pode fazer no Docente Web" (home do professor): 5 pilares numerados. #}
+{# Seção "O que você pode fazer no Docente Web" (home do professor): 7 pilares numerados. #}
 {# Computador: abas numeradas + painel. Celular: sanfona. Sem JS: tudo aberto. CSS/JS: home-pilares.* #}
 <section class="hp" id="recursos" aria-labelledby="hp-titulo" data-hp>
   <header class="hp-abertura">
@@ -15,6 +15,8 @@
       <button type="button" class="hp-aba" id="hp-aba-3" data-hp-aba="3"><span class="hp-aba-num">03</span><span class="hp-aba-texto"><strong>Quiz ao vivo gamificado</strong><small>Turma inteira jogando junto</small></span></button>
       <button type="button" class="hp-aba" id="hp-aba-4" data-hp-aba="4"><span class="hp-aba-num">04</span><span class="hp-aba-texto"><strong>Estatísticas e diagnóstico pedagógico</strong><small>O que os dados dizem da turma</small></span></button>
       <button type="button" class="hp-aba" id="hp-aba-5" data-hp-aba="5"><span class="hp-aba-num">05</span><span class="hp-aba-texto"><strong>Gestão de turmas e acessibilidade</strong><small>Quem vê o quê, em qualquer tela</small></span></button>
+      <button type="button" class="hp-aba" id="hp-aba-6" data-hp-aba="6"><span class="hp-aba-num">06</span><span class="hp-aba-texto"><strong>Provas impressas e Central de Impressão</strong><small>Papel com várias versões e correção no celular</small></span></button>
+      <button type="button" class="hp-aba" id="hp-aba-7" data-hp-aba="7"><span class="hp-aba-num">07</span><span class="hp-aba-texto"><strong>Registro de notas</strong><small>Médias por período, sem planilha</small></span></button>
     </div>
 
     <div class="hp-paineis">
@@ -38,7 +40,7 @@
                 <li>Aulas com texto formatado, imagens, tabelas e <strong>blocos de código destacados</strong></li>
                 <li>Vídeos, PDFs e links úteis anexados a cada aula</li>
                 <li>Slides gerados do próprio conteúdo, com modelo visual por disciplina</li>
-                <li>Apostila completa e caderno de questões prontos para imprimir</li>
+                <li>Apostila completa e caderno de questões pela <strong>Central de Impressão</strong>, com capa e padrão visual à escolha</li>
                 <li><strong>Acompanhamento de leitura</strong>: a aula só conta como lida após o tempo mínimo</li>
                 <li>Tutoriais liberados pelo professor apenas para as turmas escolhidas</li>
               </ul>
@@ -83,6 +85,8 @@
                 <li>Proteção contra cópia e registro de infrações (sair da tela, imprimir, ferramentas do navegador), com desconto na nota</li>
                 <li>Correção de dissertativas com nota e comentário para o aluno</li>
                 <li><strong>Link público</strong> para respondentes sem cadastro</li>
+                <li><strong>Aplicar em sala</strong>: abre o questionário por alguns minutos, com painel ao vivo para encerrar ou prorrogar</li>
+                <li>Clonar um questionário para reaproveitar em outra turma</li>
               </ul>
             </div>
             <div>
@@ -204,7 +208,7 @@
                 <li>Matrícula pelo código, cadastro manual ou importação por CSV</li>
                 <li>Disciplinas vinculadas à turma: <strong>só os matriculados têm acesso</strong></li>
                 <li>Mural de avisos e agenda de eventos em cada turma</li>
-                <li>Progresso de leitura por aluno e backups dos seus conteúdos</li>
+                <li>Progresso de leitura e <strong>notas de cada aluno</strong> na mesma tela, e backups dos seus conteúdos</li>
                 <li><strong>Lupa de acessibilidade</strong> e leitura adaptada para celular e computador</li>
               </ul>
             </div>
@@ -226,6 +230,88 @@
         </div>
       </article>
 
+
+      {# ---------------- 06 ---------------- #}
+      <article class="hp-painel" id="hp-painel-6" data-hp-painel="6">
+        <h3 class="hp-sanfona"><button type="button" data-hp-sanfona="6" aria-controls="hp-conteudo-6"><span class="hp-aba-num">06</span><span>Provas impressas e Central de Impressão</span><i class="fas fa-chevron-down" aria-hidden="true"></i></button></h3>
+        <div class="hp-conteudo" id="hp-conteudo-6">
+          <div class="hp-cabeca">
+            <span class="hp-numero" aria-hidden="true">06</span>
+            <div>
+              <span class="hp-rotulo"><i class="fas fa-print" aria-hidden="true"></i> Papel</span>
+              <h3 class="hp-titulo">Provas impressas e Central de Impressão</h3>
+            </div>
+          </div>
+          <p class="hp-lead">Quando a avaliação é no papel, o Docente Web monta a prova a partir do banco de questões, gera várias versões embaralhadas e ajuda a corrigir pelo celular.</p>
+          <div class="hp-colunas">
+            <div>
+              <h4>Recursos</h4>
+              <ul class="hp-recursos">
+                <li>Prova montada com questões do banco, <strong>objetivas e discursivas</strong></li>
+                <li><strong>Várias versões</strong> com questões e alternativas em ordem diferente</li>
+                <li>Cabeçalho da instituição, layout da folha e tamanho da letra ajustáveis</li>
+                <li>Gabarito de cada versão e <strong>QR Code</strong> que abre a correção certa</li>
+                <li><strong>Leitor no celular</strong>: marque as respostas da folha e a nota sai na hora</li>
+                <li>Central de Impressão da disciplina: apostila e caderno de questões com capa</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Na prática</h4>
+              <ol class="hp-fluxo">
+                <li>Escolha as questões e quantas versões quer</li>
+                <li>Ajuste o cabeçalho e imprima todas as versões</li>
+                <li>Aplique a prova em sala</li>
+                <li>Corrija pelo celular e veja as correções salvas</li>
+              </ol>
+            </div>
+          </div>
+          <div class="hp-links">
+            <a href="{% url 'provas:criar' %}" class="btn btn-primary btn-sm">Nova prova</a>
+            <a href="{% url 'provas:listar' %}" class="btn btn-secondary btn-sm">Minhas provas</a>
+            <a href="{% url 'provas:leitor' %}" class="btn btn-secondary btn-sm">Leitor de provas</a>
+          </div>
+        </div>
+      </article>
+
+      {# ---------------- 07 ---------------- #}
+      <article class="hp-painel" id="hp-painel-7" data-hp-painel="7">
+        <h3 class="hp-sanfona"><button type="button" data-hp-sanfona="7" aria-controls="hp-conteudo-7"><span class="hp-aba-num">07</span><span>Registro de notas</span><i class="fas fa-chevron-down" aria-hidden="true"></i></button></h3>
+        <div class="hp-conteudo" id="hp-conteudo-7">
+          <div class="hp-cabeca">
+            <span class="hp-numero" aria-hidden="true">07</span>
+            <div>
+              <span class="hp-rotulo"><i class="fas fa-table-list" aria-hidden="true"></i> Notas</span>
+              <h3 class="hp-titulo">Registro de notas</h3>
+            </div>
+          </div>
+          <p class="hp-lead">Um diário de notas por disciplina e turma: lance atividades e provas, e as notas dos questionários e do quiz chegam sozinhas. As médias são calculadas na hora.</p>
+          <div class="hp-colunas">
+            <div>
+              <h4>Recursos</h4>
+              <ul class="hp-recursos">
+                <li>Regime <strong>mensal, bimestral ou trimestral</strong>, com nome e datas de cada período</li>
+                <li>Atividades e provas com nota máxima e peso; a prova entra junto ou com peso fixo (%)</li>
+                <li><strong>Notas automáticas</strong> dos questionários assíncronos e do quiz, identificadas na tabela</li>
+                <li>Você escolhe quais questionários e quiz <strong>entram na média</strong></li>
+                <li>Média por período e média geral, com <strong>relatório da turma</strong> em PDF ou planilha</li>
+                <li>Cada aluno vê só as próprias notas, em "Minhas notas"</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Na prática</h4>
+              <ol class="hp-fluxo">
+                <li>Crie o registro da disciplina na turma</li>
+                <li>Escolha o regime e quantos períodos</li>
+                <li>Lance as notas; as automáticas já aparecem</li>
+                <li>Gere o relatório da turma ao fim do período</li>
+              </ol>
+            </div>
+          </div>
+          <div class="hp-links">
+            <a href="{% url 'registro_notas:painel' %}" class="btn btn-primary btn-sm">Registro de notas</a>
+          </div>
+        </div>
+      </article>
     </div>
   </div>
 </section>

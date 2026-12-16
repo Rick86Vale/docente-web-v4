@@ -1,0 +1,191 @@
+{% load static impressao_extras %}<!DOCTYPE html>
+<!-- path: templates/registro_notas/relatorio.html — relatório de notas da turma (tela + impressão/PDF) -->
+<html lang="pt-br">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Relatório de notas · {{ registro.disciplina.nome }} · {{ registro.turma.nome }}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @page { size: A4 landscape; margin: 12mm 12mm 14mm;
+            @bottom-left { content: {{ rodape|css_texto:110 }}; font: 7pt Arial, sans-serif; color: #64748b; }
+            @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 7pt Arial, sans-serif; color: #64748b; } }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #e5e7eb; color: #1e293b; font: 10pt "Inter", "Helvetica Neue", Arial, sans-serif;
+               -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        .barra { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between;
+                 padding: 10px 16px; background: #0f172a; color: #fff; font-size: 13px; }
+        .barra form, .barra .grupo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
+        .barra a, .barra button, .barra select { min-height: 36px; padding: 6px 12px; border: 1px solid rgba(255,255,255,.25); border-radius: 8px;
+                 background: transparent; color: #fff; font: inherit; text-decoration: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+        .barra select option { color: #111; }
+        .barra .principal { background: #fff; color: #0f172a; border-color: #fff; font-weight: 700; }
+        .barra label { color: #cbd5e1; font-size: 12px; }
+        .folha { width: min(297mm, 100%); margin: 18px auto; padding: 12mm; background: #fff; box-shadow: 0 2px 14px rgba(0,0,0,.12); }
+        .cab { display: flex; justify-content: space-between; gap: 18px; padding: 12px 16px; border-radius: 10px; background: {{ registro_grad }}; color: #fff; }
+        .cab h1 { margin: 2px 0 0; font-size: 17pt; line-height: 1.15; }
+        .cab .sobre { font-size: 7.5pt; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+        .cab dl { display: grid; grid-template-columns: auto auto; gap: 2px 12px; margin: 0; font-size: 8.5pt; align-content: center; }
+        .cab dt { opacity: .8; } .cab dd { margin: 0; font-weight: 700; }
+        .criterio { margin: 8px 2px 0; color: #475569; font-size: 8.5pt; }
+        h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 16px 0 6px; font-size: 12pt; color: #0f172a;
+             border-bottom: 2px solid {{ registro_cor }}; padding-bottom: 3px; break-after: avoid; }
+        h2 small { color: #64748b; font-size: 8.5pt; font-weight: 600; }
+        table { width: 100%; border-collapse: collapse; font-size: 8.5pt; }
+        th, td { padding: 4px 5px; border: 1px solid #cbd5e1; text-align: center; }
+        thead th { background: #f1f5f9; font-size: 7.5pt; vertical-align: bottom; }
+        thead th .vale { display: block; font-weight: 500; color: #64748b; }
+        thead th .tag { display: inline-block; margin-bottom: 2px; padding: 0 4px; border-radius: 3px; font-size: 6.5pt; font-weight: 800; text-transform: uppercase; }
+        .tag.q { background: #e0f2fe; color: #075985; } .tag.z { background: #fef3c7; color: #92400e; } .tag.p { background: #fce7f3; color: #9d174d; }
+        th.fora, td.fora { color: #94a3b8; }
+        th.fora .vale::after { content: " · fora da média"; }
+        td.aluno, th.aluno { text-align: left; white-space: nowrap; }
+        td.aluno small { color: #64748b; }
+        td.n { width: 26px; color: #64748b; }
+        .media { background: {{ registro_claro }}; font-weight: 800; }
+        .final { background: {{ registro_cor }}; color: #fff; font-weight: 800; }
+        tbody tr:nth-child(even) td:not(.media):not(.final) { background: #fafafa; }
+        tr { break-inside: avoid; }
+        .zero { color: #b91c1c; font-weight: 700; }
+        .resumo { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 5px 2px 0; color: #475569; font-size: 8pt; }
+        .resumo b { color: #0f172a; }
+        .legenda { margin-top: 14px; color: #64748b; font-size: 7.5pt; }
+        .assinatura { display: flex; justify-content: flex-end; margin-top: 26px; }
+        .assinatura div { width: 80mm; padding-top: 4px; border-top: 1px solid #334155; text-align: center; font-size: 8pt; color: #334155; }
+        .bloco { break-inside: auto; }
+        @media print {
+            body { background: #fff; }
+            .barra { display: none; }
+            .folha { width: auto; margin: 0; padding: 0; box-shadow: none; }
+        }
+        @media (max-width: 700px) { .folha { padding: 12px; } .cab { flex-direction: column; } .tabela { overflow-x: auto; } }
+    </style>
+</head>
+<body>
+    <div class="barra">
+        <div class="grupo">
+            <a href="{% url 'registro_notas:registro' registro.uuid %}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar às notas</a>
+        </div>
+        <form method="get" id="form-rel">
+            <label for="r-per">Período</label>
+            <select name="periodo" id="r-per" onchange="this.form.submit()">
+                <option value="todos" {% if escolha == 'todos' %}selected{% endif %}>Todos + média geral</option>
+                {% for b in boletim.periodos %}<option value="{{ b.periodo.ordem }}" {% if escolha == b.periodo.ordem|stringformat:'s' %}selected{% endif %}>{{ b.periodo.nome }}</option>{% endfor %}
+            </select>
+            <label for="r-cont">Conteúdo</label>
+            <select name="conteudo" id="r-cont" onchange="this.form.submit()">
+                <option value="completo" {% if conteudo == 'completo' %}selected{% endif %}>Notas de cada atividade</option>
+                <option value="medias" {% if conteudo == 'medias' %}selected{% endif %}>Só as médias</option>
+            </select>
+            <button type="submit" name="formato" value="csv"><i class="fas fa-file-excel" aria-hidden="true"></i> Baixar planilha (Excel)</button>
+            <button type="button" class="principal" onclick="window.print()"><i class="fas fa-print" aria-hidden="true"></i> Imprimir / salvar PDF</button>
+        </form>
+    </div>
+
+    <main class="folha">
+        <header class="cab">
+            <div>
+                <span class="sobre">Relatório de notas{% if escolha != 'todos' %} · {{ blocos.0.periodo.nome }}{% endif %}</span>
+                <h1>{{ registro.disciplina.nome }}</h1>
+                <div style="font-size: 10pt; opacity: .92;">{{ registro.turma.nome }}{% if registro.turma.instituicao_id %} · {{ registro.turma.instituicao.nome }}{% endif %}</div>
+            </div>
+            <dl>
+                <dt>Professor(a)</dt><dd>{{ registro.professor.get_full_name|default:registro.professor.username }}</dd>
+                <dt>Regime</dt><dd>{{ registro.get_regime_display }} · {{ boletim.periodos|length }} período{{ boletim.periodos|length|pluralize }}</dd>
+                <dt>Alunos</dt><dd>{{ alunos|length }}</dd>
+                <dt>Emitido em</dt><dd>{{ agora|date:"d/m/Y H:i" }}</dd>
+            </dl>
+        </header>
+        <p class="criterio">
+            Médias de 0 a {{ boletim.escala|floatformat:2 }}.
+            {% if registro.prova_percentual %}Provas valem {{ registro.peso_prova }}% da média do período e as atividades {{ peso_atividades }}%.
+            {% else %}A prova entra na média junto com as atividades, pelo peso de cada uma.{% endif %}
+            {% if registro.ausente_conta_zero %}Atividade encerrada sem nota conta zero.{% else %}Atividade sem nota fica fora da média.{% endif %}
+            A média geral é a média dos períodos que já têm média.
+        </p>
+
+        {% for b in blocos %}
+        <section class="bloco">
+            <h2>{{ b.periodo.nome }}
+                <small>{% if b.periodo.data_inicio and b.periodo.data_fim %}{{ b.periodo.data_inicio|date:"d/m/Y" }} a {{ b.periodo.data_fim|date:"d/m/Y" }} · {% endif %}{{ b.atividades|length }} atividade{{ b.atividades|length|pluralize }}</small></h2>
+            <div class="tabela">
+            <table>
+                <thead>
+                    <tr>
+                        <th class="n">#</th>
+                        <th class="aluno">Aluno</th>
+                        {% if conteudo == 'completo' %}{% for a in b.atividades %}
+                        <th class="{% if not a.contabilizar %}fora{% endif %}">
+                            {% if a.origem == 'QUESTIONARIO' %}<span class="tag q">Questionário</span>{% elif a.origem == 'QUIZ' %}<span class="tag z">Quiz</span>{% endif %}
+                            {% if a.e_prova %}<span class="tag p">Prova</span>{% endif %}
+                            <div>{{ a.titulo }}</div>
+                            <span class="vale">vale {{ a.nota_maxima|floatformat:"-2" }}{% if a.peso != 1 %} · peso {{ a.peso|floatformat:"-2" }}{% endif %}</span>
+                        </th>
+                        {% endfor %}{% endif %}
+                        {% if b.tem_provas and registro.prova_percentual %}<th class="media">Média atividades</th><th class="media">Média provas</th>{% endif %}
+                        <th class="final">Média {{ b.periodo.nome }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for l in b.linhas %}
+                    <tr>
+                        <td class="n">{{ forloop.counter }}</td>
+                        <td class="aluno">{{ l.aluno.user.get_full_name|default:l.aluno.user.username }} <small>· {{ l.aluno.user.username }}</small></td>
+                        {% if conteudo == 'completo' %}{% for c in l.celulas %}
+                        <td class="{% if not c.conta %}fora{% endif %}">
+                            {% if c.situacao == 'na' %}n/a{% elif c.valor is not None %}{{ c.valor|floatformat:2 }}{% elif c.situacao == 'zero' %}<span class="zero">0,00</span>{% else %}—{% endif %}
+                        </td>
+                        {% endfor %}{% endif %}
+                        {% if b.tem_provas and registro.prova_percentual %}
+                        <td class="media">{{ l.media_atividades|floatformat:2|default:"—" }}</td><td class="media">{{ l.media_provas|floatformat:2|default:"—" }}</td>
+                        {% endif %}
+                        <td class="media">{{ l.media|floatformat:2|default:"—" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% if b.resumo %}
+            <div class="resumo">
+                <span>Média da turma: <b>{{ b.resumo.media|floatformat:2 }}</b></span>
+                <span>Maior: <b>{{ b.resumo.maior|floatformat:2 }}</b></span>
+                <span>Menor: <b>{{ b.resumo.menor|floatformat:2 }}</b></span>
+                <span>Alunos com média: <b>{{ b.resumo.com_media }} de {{ alunos|length }}</b></span>
+            </div>
+            {% endif %}
+        </section>
+        {% endfor %}
+
+        {% if escolha == 'todos' %}
+        <section class="bloco">
+            <h2>Quadro geral <small>médias por período e média geral</small></h2>
+            <div class="tabela">
+            <table>
+                <thead><tr><th class="n">#</th><th class="aluno">Aluno</th>
+                    {% for b in boletim.periodos %}<th>{{ b.periodo.nome }}</th>{% endfor %}<th class="final">Média geral</th></tr></thead>
+                <tbody>
+                    {% for g in boletim.geral %}
+                    <tr><td class="n">{{ forloop.counter }}</td>
+                        <td class="aluno">{{ g.aluno.user.get_full_name|default:g.aluno.user.username }} <small>· {{ g.aluno.user.username }}</small></td>
+                        {% for m in g.medias %}<td>{{ m|floatformat:2|default:"—" }}</td>{% endfor %}
+                        <td class="media">{{ g.final|floatformat:2|default:"—" }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% if resumo_geral %}
+            <div class="resumo">
+                <span>Média geral da turma: <b>{{ resumo_geral.media|floatformat:2 }}</b></span>
+                <span>Maior: <b>{{ resumo_geral.maior|floatformat:2 }}</b></span>
+                <span>Menor: <b>{{ resumo_geral.menor|floatformat:2 }}</b></span>
+            </div>
+            {% endif %}
+        </section>
+        {% endif %}
+
+        <p class="legenda">— sem nota · 0,00 em vermelho: não entregue (conta zero) · n/a: atividade só para alunos selecionados ·
+            colunas em cinza: fora da média · Questionário/Quiz: notas trazidas automaticamente do sistema.</p>
+        <div class="assinatura"><div>{{ registro.professor.get_full_name|default:registro.professor.username }}<br>Professor(a)</div></div>
+    </main>
+</body>
+</html>

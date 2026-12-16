@@ -35,6 +35,13 @@ def index(request):
         return render(request, 'home/professor.html', contexto_home_professor(user))
     return render(request, 'home/aluno.html', contexto_home_aluno(user))
 
+@login_required
+@user_passes_test(eh_professor)
+def area_professor(request):
+    """Área do professor: atalhos, números, primeiros passos e turmas (antes ficavam no alto da home)."""
+    from ..home import contexto_home_professor
+    return render(request, 'home/area_professor.html', contexto_home_professor(request.user))
+
 # --- 2. INSTITUIÇÕES ---
 @login_required
 @user_passes_test(eh_professor)

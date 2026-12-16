@@ -11,7 +11,9 @@ ARQUIVO .zip
 O QUE ENTRA (tudo ligado ao professor): áreas, instituições, disciplinas, turmas, aulas (vídeos,
 PDFs, links, comentários), alunos das turmas (sem senha), aulas lidas, tutoriais, avisos, eventos,
 notas, questões e alternativas, questionários (valores, público-alvo, tentativas, respostas,
-infrações), quizzes por aula e partidas do quiz ao vivo (itens, participações, respostas).
+infrações), quizzes por aula, partidas do quiz ao vivo (itens, participações, respostas) e o
+Registro de Notas (regime, períodos, atividades e notas lançadas pelo professor; as automáticas
+de questionário/quiz não entram: voltam sozinhas na sincronização).
 
 RESTAURAÇÃO: "restaura o que falta, nunca altera nem apaga o que existe".
   - Registros com UUID: se já existe um na conta, é mantido como está; se não existe, é recriado.
@@ -86,6 +88,11 @@ MODELOS = OrderedDict([
     ('quiz.ItemPartida',               {'rotulo': 'Questões das partidas', 'pai': 'partida', 'casar': ('partida', 'questao')}),
     ('quiz.Participacao',              {'rotulo': 'Participações no quiz ao vivo', 'pai': 'partida', 'casar': ('partida', 'aluno')}),
     ('quiz.RespostaQuiz',              {'rotulo': 'Respostas do quiz ao vivo', 'pai': 'participacao', 'casar': ('participacao', 'item')}),
+    # Registro de Notas: só o que o professor lançou (atividades automáticas voltam sozinhas, na sincronização)
+    ('registro_notas.RegistroNotas',   {'rotulo': 'Registros de notas', 'dono': 'professor'}),
+    ('registro_notas.Periodo',         {'rotulo': 'Períodos dos registros de notas', 'pai': 'registro', 'casar': ('registro', 'ordem')}),
+    ('registro_notas.Atividade',       {'rotulo': 'Atividades lançadas no registro de notas', 'dono': 'registro__professor'}),
+    ('registro_notas.Nota',            {'rotulo': 'Notas lançadas no registro de notas', 'pai': 'atividade', 'casar': ('atividade', 'aluno')}),
 ])
 
 # Campos que apontam para o professor dono do conteúdo (na restauração: quem está restaurando)
@@ -143,6 +150,8 @@ def _consultas(professor):
         | models.Q(pk__in=M('questoes.ExcecaoAlunoQuestionario').objects.filter(questionario__in=questionarios).values('aluno'))
         | models.Q(pk__in=M('academico.NotaAluno').objects.filter(professor=professor).values('aluno'))
     ).distinct()
+    registros = M('registro_notas.RegistroNotas').objects.filter(professor=professor)
+    atividades_rn = M('registro_notas.Atividade').objects.filter(registro__in=registros, origem='MANUAL')
     areas = M('academico.AreaConhecimento').objects.filter(
         models.Q(professor=professor) | models.Q(pk__in=disciplinas.values('area'))).distinct()
 
@@ -178,6 +187,10 @@ def _consultas(professor):
         ('quiz.ItemPartida', M('quiz.ItemPartida').objects.filter(partida__in=partidas)),
         ('quiz.Participacao', participacoes),
         ('quiz.RespostaQuiz', M('quiz.RespostaQuiz').objects.filter(participacao__in=participacoes)),
+        ('registro_notas.RegistroNotas', registros),
+        ('registro_notas.Periodo', M('registro_notas.Periodo').objects.filter(registro__in=registros)),
+        ('registro_notas.Atividade', atividades_rn),
+        ('registro_notas.Nota', M('registro_notas.Nota').objects.filter(atividade__in=atividades_rn, aluno__in=alunos)),
     ])
 
 
@@ -631,6 +644,11 @@ class Restauracao:
             obj.slug = f"{base}-{n}"
         if rotulo == 'questoes.Questionario' and obj.token_link and modelo.objects.filter(token_link=obj.token_link).exists():
             obj.gerar_token_link()
+        if rotulo == 'registro_notas.RegistroNotas':
+            # Um registro por disciplina + turma: se já existe, as atividades/notas do backup vão para ele
+            existente = modelo.objects.filter(disciplina_id=obj.disciplina_id, turma_id=obj.turma_id).first()
+            if existente:
+                return existente
         if rotulo == 'academico.Aula' and modelo.objects.filter(disciplina_id=obj.disciplina_id, ordem=obj.ordem).exists():
             ultima = modelo.objects.filter(disciplina_id=obj.disciplina_id).aggregate(m=models.Max('ordem'))['m'] or 0
             obj.ordem = ultima + 1

@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     'quiz',
     'acesso',
     'provas',
+    'registro_notas',
     
 ]
 

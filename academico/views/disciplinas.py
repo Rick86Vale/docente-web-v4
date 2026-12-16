@@ -193,7 +193,8 @@ def importar_disciplina(request):
 @user_passes_test(eh_professor)
 def progresso_aluno_individual(request, turma_id, aluno_id):
     from academico.models import Turma, Aluno, Aula, AulaLida, Disciplina
-    
+    from registro_notas.views import boletins_para_professor
+
     turma = get_object_or_404(Turma, pk=turma_id, professor=request.user)
     aluno = get_object_or_404(Aluno, pk=aluno_id, turmas=turma)
     
@@ -226,7 +227,8 @@ def progresso_aluno_individual(request, turma_id, aluno_id):
         'turma': turma,
         'progresso_por_disciplina': progresso_por_disciplina,
         # Adicione isto para corrigir o erro:
-        'disciplina': disciplinas.first() if disciplinas.exists() else None 
+        'disciplina': disciplinas.first() if disciplinas.exists() else None,
+        'boletins': boletins_para_professor(request.user, aluno, turma=turma),
     })
 
 

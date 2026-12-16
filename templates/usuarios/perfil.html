@@ -20,9 +20,9 @@
                 <h2>{{ user.get_full_name|default:user.username }}</h2>
                 <div class="usuario">@{{ user.username }}</div>
             </div>
-            <span class="ct-selo {% if user.tipo_usuario == 'ALUNO' %}aluno{% elif user.tipo_usuario == 'ADMIN' %}admin{% endif %}">
+            <span class="selo-nivel {{ nivel_css }}" title="Nível {{ nivel_nome|lower }}">
                 <i class="fas {% if user.tipo_usuario == 'ALUNO' %}fa-graduation-cap{% elif user.tipo_usuario == 'ADMIN' %}fa-screwdriver-wrench{% else %}fa-chalkboard-user{% endif %}" aria-hidden="true"></i>
-                {{ user.get_tipo_usuario_display }}
+                {% if is_admin %}Administrador{% else %}{{ user.get_tipo_usuario_display }}{% endif %}<span class="selo-nivel-grau">Nível {{ nivel_nome|lower }}</span>
             </span>
         </div>
     </section>

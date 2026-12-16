@@ -7,16 +7,32 @@ def user_role(request):
     """
     from .papeis import eh_administrador
     if request.user.is_authenticated:
+        admin = eh_administrador(request.user)
         return {
-            'is_admin': eh_administrador(request.user),
+            'is_admin': admin,
             'is_professor': request.user.tipo_usuario == 'PROFESSOR',
             'is_aluno': request.user.tipo_usuario == 'ALUNO',
+            **nivel_do_usuario(request.user, admin),
         }
     return {
-        'is_admin': False, 
-        'is_professor': False, 
-        'is_aluno': False
+        'is_admin': False,
+        'is_professor': False,
+        'is_aluno': False,
+        'nivel_css': '', 'nivel_anel': '', 'nivel_nome': '', 'nivel_perfil': '',
     }
+
+
+def nivel_do_usuario(user, admin=None):
+    """Nível do perfil (static/css/niveis.css): aluno básico, professor avançado,
+    administrador avançado com visual próprio (preto/grafite)."""
+    from .papeis import eh_administrador
+    if admin is None:
+        admin = eh_administrador(user)
+    if admin:
+        return {'nivel_css': 'nivel-admin', 'nivel_anel': 'anel-admin', 'nivel_nome': 'Avançado', 'nivel_perfil': 'Administração'}
+    if getattr(user, 'tipo_usuario', None) == 'PROFESSOR':
+        return {'nivel_css': 'nivel-avancado', 'nivel_anel': 'anel-avancado', 'nivel_nome': 'Avançado', 'nivel_perfil': 'Professor'}
+    return {'nivel_css': 'nivel-basico', 'nivel_anel': 'anel-basico', 'nivel_nome': 'Básico', 'nivel_perfil': 'Aluno'}
 
 # Menu direto para as disciplinas
 def disciplinas_navbar(request):

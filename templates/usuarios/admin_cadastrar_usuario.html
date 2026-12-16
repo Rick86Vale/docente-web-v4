@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load static %}
+{% load static niveis %}
 {% block title %}Cadastrar usuário · Docente Web{% endblock %}
 {% block extra_css %}<link rel="stylesheet" href="{% static 'css/admin.css' %}">{% endblock %}
 
@@ -29,6 +29,7 @@
                         <input type="radio" name="tipo_usuario" value="{{ valor }}" {% if form.tipo_usuario.value == valor %}checked{% endif %}>
                         <i class="fas {% if valor == 'ADMIN' %}fa-user-shield{% elif valor == 'PROFESSOR' %}fa-chalkboard-user{% else %}fa-user-graduate{% endif %}" aria-hidden="true"></i>
                         <strong>{{ rotulo }}</strong>
+                        <span class="selo-nivel {% if valor == 'ADMIN' %}nivel-admin{% elif valor == 'PROFESSOR' %}nivel-avancado{% else %}nivel-basico{% endif %}" style="align-self: flex-start; font-size: .62rem; padding: 2px 8px;">Nível {% if valor == 'ALUNO' %}básico{% else %}avançado{% endif %}</span>
                         <span>{% if valor == 'ADMIN' %}Gestão, indicadores e cadastros.{% elif valor == 'PROFESSOR' %}Disciplinas, turmas, aulas e avaliações.{% else %}Estuda e responde atividades das turmas.{% endif %}</span>
                     </label>
                     {% endfor %}
@@ -99,7 +100,7 @@
                 <ul class="ad-lista">
                     {% for u in recentes %}
                     <li><span><strong>{{ u.get_full_name|default:u.username }}</strong><br><span class="ad-nota" style="margin: 0;">{{ u.username }} · {{ u.date_joined|date:"d/m/Y" }}</span></span>
-                        <span class="ad-selo {% if u.tipo_usuario == 'ADMIN' %}escuro{% endif %}">{{ u.get_tipo_usuario_display }}</span></li>
+                        <span class="selo-nivel {{ u|nivel_css }}" title="Nível {{ u|nivel_nome|lower }}">{{ u.get_tipo_usuario_display }}</span></li>
                     {% endfor %}
                 </ul>
             </section>

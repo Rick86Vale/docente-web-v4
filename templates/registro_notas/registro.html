@@ -1,0 +1,221 @@
+<!-- path: templates/registro_notas/registro.html -->
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Notas · {{ registro.disciplina.nome }} · {{ registro.turma.nome }} · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/registro-notas.css' %}">{% endblock %}
+
+{% block content %}
+<div class="rn" style="{{ registro.estilo_css }}">
+    <header class="rn-topo">
+        <a href="{% url 'registro_notas:painel' %}" class="voltar"><i class="fas fa-arrow-left" aria-hidden="true"></i> Registro de Notas</a>
+        <span class="sobre">{{ registro.turma.nome }}{% if registro.turma.instituicao_id %} · {{ registro.turma.instituicao.nome }}{% endif %}</span>
+        <h1>{{ registro.disciplina.nome }}</h1>
+        <div class="meta">
+            <span class="rn-chip"><i class="fas fa-calendar-days" aria-hidden="true"></i> {{ registro.get_regime_display }} · {{ boletim.periodos|length }} período{{ boletim.periodos|length|pluralize }}</span>
+            <span class="rn-chip"><i class="fas fa-user-graduate" aria-hidden="true"></i> {{ alunos|length }} aluno{{ alunos|length|pluralize }}</span>
+            <span class="rn-chip"><i class="fas fa-ruler" aria-hidden="true"></i> Médias de 0 a {{ boletim.escala|floatformat:"-2" }}</span>
+            {% if registro.prova_percentual %}<span class="rn-chip"><i class="fas fa-file-pen" aria-hidden="true"></i> Provas: {{ registro.peso_prova }}% da média</span>
+            {% else %}<span class="rn-chip" title="A prova é mais uma nota na média, com o peso dela"><i class="fas fa-file-pen" aria-hidden="true"></i> Provas entram na média</span>{% endif %}
+            {% if not registro.visivel_aluno %}<span class="rn-chip"><i class="fas fa-eye-slash" aria-hidden="true"></i> Oculto aos alunos</span>{% endif %}
+        </div>
+        <div class="acoes">
+            <a href="{% url 'registro_notas:atividade_nova' registro.uuid %}{% if atual %}?periodo={{ atual.periodo.ordem }}{% endif %}" class="btn btn-claro">
+                <i class="fas fa-plus" aria-hidden="true"></i> Nova atividade</a>
+            <a href="{% url 'registro_notas:atividade_nova' registro.uuid %}?tipo=prova{% if atual %}&amp;periodo={{ atual.periodo.ordem }}{% endif %}" class="btn btn-vidro">
+                <i class="fas fa-file-pen" aria-hidden="true"></i> Nota de prova</a>
+            <a href="{% url 'registro_notas:relatorio' registro.uuid %}{% if atual %}?periodo={{ atual.periodo.ordem }}{% endif %}" class="btn btn-vidro" target="_blank" rel="noopener">
+                <i class="fas fa-file-lines" aria-hidden="true"></i> Relatório da turma</a>
+            <a href="{% url 'registro_notas:configurar' registro.uuid %}" class="btn btn-vidro">
+                <i class="fas fa-sliders" aria-hidden="true"></i> Configurar regime</a>
+        </div>
+    </header>
+
+    <nav class="rn-abas" aria-label="Períodos">
+        {% for b in boletim.periodos %}
+        <a href="?p={{ b.periodo.ordem }}" class="{% if aba == b.periodo.ordem %}ativa{% endif %}"{% if aba == b.periodo.ordem %} aria-current="page"{% endif %}>
+            {% if registro.periodo_atual_id == b.periodo.pk %}<span class="ponto" title="Período em andamento"></span>{% endif %}
+            {{ b.periodo.nome }}</a>
+        {% endfor %}
+        <a href="?p=geral" class="{% if aba == 'geral' %}ativa{% endif %}"{% if aba == 'geral' %} aria-current="page"{% endif %}>
+            <i class="fas fa-chart-column" aria-hidden="true"></i> Geral</a>
+    </nav>
+
+    {% if credenciais %}
+    <div class="rn-credencial" role="status" style="margin-bottom: 14px;">
+        <strong><i class="fas fa-key" aria-hidden="true"></i> Anote agora (aparece só uma vez):</strong>
+        {{ credenciais.nome }} — matrícula <code>{{ credenciais.matricula }}</code>, senha provisória <code>{{ credenciais.senha }}</code>.
+    </div>
+    {% endif %}
+
+    {% if not alunos %}
+    <div class="rn-bloco rn-vazio"><i class="fas fa-user-graduate" aria-hidden="true"></i>
+        A turma {{ registro.turma.nome }} ainda não tem alunos. Inclua abaixo ou pela <a href="{% url 'listar_alunos_turma' registro.turma.uuid %}">página da turma</a> (lá dá para importar CSV).</div>
+
+    {% elif atual %}
+    {# ===================== Aba de um período ===================== #}
+    <div class="rn-acoes-periodo">
+        <span class="info">
+            {% if atual.periodo.data_inicio and atual.periodo.data_fim %}<i class="far fa-calendar" aria-hidden="true"></i> {{ atual.periodo.data_inicio|date:"d/m/Y" }} a {{ atual.periodo.data_fim|date:"d/m/Y" }} · {% endif %}
+            {{ atual.atividades|length }} atividade{{ atual.atividades|length|pluralize }}
+        </span>
+    </div>
+
+    {% if not atual.atividades %}
+    <div class="rn-bloco rn-vazio"><i class="fas fa-list-check" aria-hidden="true"></i>
+        Nenhuma atividade em {{ atual.periodo.nome }}.<br>
+        <a href="{% url 'registro_notas:atividade_nova' registro.uuid %}?periodo={{ atual.periodo.ordem }}">Lance a primeira atividade</a>
+        — questionários e quiz desta turma aparecem aqui sozinhos.</div>
+    {% else %}
+    <form method="post" id="form-media">{% csrf_token %}</form>
+    <form method="post" id="form-notas">
+        {% csrf_token %}
+        <input type="hidden" name="p" value="{{ atual.periodo.ordem }}">
+        <div class="rn-tabela-caixa">
+            <table class="rn-tabela">
+                <thead>
+                    <tr>
+                        <th class="aluno" scope="col">Aluno</th>
+                        {% for a in atual.atividades %}
+                        <th class="col-atv{% if not a.contabilizar %} fora{% endif %}" scope="col">
+                            {% if a.origem == 'QUESTIONARIO' %}<span class="rn-selo questionario" title="Nota automática do questionário assíncrono"><i class="fas fa-clock" aria-hidden="true"></i> Questionário</span>
+                            {% elif a.origem == 'QUIZ' %}<span class="rn-selo quiz" title="Nota automática do quiz ao vivo (acertos)"><i class="fas fa-bolt" aria-hidden="true"></i> Quiz</span>{% endif %}
+                            {% if a.e_prova %}<span class="rn-selo prova">Prova</span>{% endif %}
+                            <a href="{% url 'registro_notas:atividade_editar' registro.uuid a.uuid %}" title="Editar atividade">{{ a.titulo }}</a>
+                            <span class="vale">vale {{ a.nota_maxima|floatformat:"-2" }}{% if a.peso != 1 %} · peso {{ a.peso|floatformat:"-2" }}{% endif %}</span>
+                            <button type="submit" form="form-media" formaction="{% url 'registro_notas:alternar_media' registro.uuid a.uuid %}"
+                                    class="rn-media-btn{% if not a.contabilizar %} fora{% endif %}"
+                                    title="{% if a.contabilizar %}Clique para tirar da média{% else %}Clique para pôr na média{% endif %}"
+                                    aria-label="{{ a.titulo }}: {% if a.contabilizar %}entra na média — tirar{% else %}fora da média — incluir{% endif %}">
+                                <i class="fas {% if a.contabilizar %}fa-check{% else %}fa-ban{% endif %}" aria-hidden="true"></i>
+                                {% if a.contabilizar %}Na média{% else %}Fora da média{% endif %}</button>
+                        </th>
+                        {% endfor %}
+                        {% if atual.tem_provas and registro.prova_percentual %}
+                        <th class="media" scope="col">Média<br>atividades</th>
+                        <th class="media" scope="col">Média<br>provas</th>
+                        {% endif %}
+                        <th class="media final" scope="col">Média<br>{{ atual.periodo.nome }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for linha in atual.linhas %}
+                    <tr>
+                        <th class="aluno" scope="row">{{ linha.aluno.user.get_full_name|default:linha.aluno.user.username }}
+                            <small>{{ linha.aluno.user.username }}</small></th>
+                        {% for c in linha.celulas %}
+                        <td>
+                            {% if c.situacao == 'na' %}<span class="na" title="Questionário só para alunos selecionados">não se aplica</span>
+                            {% elif c.atividade.automatica %}
+                                {% if c.valor is not None %}<span class="auto" title="Nota automática">{{ c.valor|floatformat:2 }}</span>
+                                {% elif c.situacao == 'zero' %}<span class="zero" title="Não respondeu — conta zero">0</span>
+                                {% else %}<span class="pend" title="Ainda sem nota">—</span>{% endif %}
+                            {% else %}
+                                <input type="text" inputmode="decimal" class="nota" name="n_{{ c.atividade.pk }}_{{ linha.aluno.pk }}"
+                                       value="{% if c.valor is not None %}{{ c.valor|floatformat:2 }}{% endif %}"
+                                       placeholder="{% if c.situacao == 'zero' %}0{% else %}—{% endif %}"
+                                       aria-label="{{ c.atividade.titulo }} — {{ linha.aluno.user.get_full_name|default:linha.aluno.user.username }}"
+                                       autocomplete="off">
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                        {% if atual.tem_provas and registro.prova_percentual %}
+                        <td class="media">{{ linha.media_atividades|floatformat:2|default:"—" }}</td>
+                        <td class="media">{{ linha.media_provas|floatformat:2|default:"—" }}</td>
+                        {% endif %}
+                        <td class="media final">{{ linha.media|floatformat:2|default:"—" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if tem_manuais %}
+        <div class="rn-barra-salvar">
+            <span class="aviso" id="aviso-notas">Digite as notas e salve. Campo vazio = sem nota. Vírgula ou ponto.</span>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-floppy-disk" aria-hidden="true"></i> Salvar notas de {{ atual.periodo.nome }}</button>
+        </div>
+        {% endif %}
+    </form>
+    <div class="rn-legenda">
+        <span><span class="rn-selo questionario">Questionário</span> / <span class="rn-selo quiz">Quiz</span> nota automática, não precisa digitar</span>
+        <span><b>—</b> sem nota (fora da média)</span>
+        {% if registro.ausente_conta_zero %}<span><b class="zero" style="color:#b91c1c">0</b> em branco depois de fechada: conta zero</span>{% endif %}
+        <span>Clique no nome da atividade para editar período, peso ou se entra na média.</span>
+    </div>
+    {% endif %}
+
+    {% else %}
+    {# ===================== Aba Geral ===================== #}
+    <div class="rn-tabela-caixa">
+        <table class="rn-tabela">
+            <thead>
+                <tr>
+                    <th class="aluno" scope="col">Aluno</th>
+                    {% for b in boletim.periodos %}<th class="media" scope="col"><a href="?p={{ b.periodo.ordem }}" style="color:inherit">{{ b.periodo.nome }}</a></th>{% endfor %}
+                    <th class="media final" scope="col">Média geral</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for g in boletim.geral %}
+                <tr>
+                    <th class="aluno" scope="row">{{ g.aluno.user.get_full_name|default:g.aluno.user.username }}<small>{{ g.aluno.user.username }}</small></th>
+                    {% for m in g.medias %}<td>{{ m|floatformat:2|default:"—" }}</td>{% endfor %}
+                    <td class="media final">{{ g.final|floatformat:2|default:"—" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="rn-legenda">A média geral é a média simples dos períodos que já têm média.</p>
+    {% endif %}
+
+    <section class="rn-bloco" style="margin-top: 18px;">
+        <details class="rn-incluir">
+            <summary>Incluir aluno na turma {{ registro.turma.nome }}</summary>
+            <p class="rn-ajuda" style="margin: 8px 0 0;">Informe a matrícula ou o e-mail de um aluno que já tem conta para vinculá-lo,
+                ou nome e sobrenome para cadastrar um novo (a senha provisória aparece uma vez).</p>
+            <form method="post" action="{% url 'registro_notas:adicionar_aluno' registro.uuid %}" class="campos">
+                {% csrf_token %}
+                <input type="hidden" name="p" value="{{ aba }}">
+                <div><label for="ia-mat">Matrícula</label><input type="text" name="matricula" id="ia-mat" autocomplete="off" placeholder="Se já tem conta"></div>
+                <div><label for="ia-nome">Nome</label><input type="text" name="nome" id="ia-nome" autocomplete="off"></div>
+                <div><label for="ia-sob">Sobrenome</label><input type="text" name="sobrenome" id="ia-sob" autocomplete="off"></div>
+                <div><label for="ia-email">E-mail</label><input type="email" name="email" id="ia-email" autocomplete="off"></div>
+                <button type="submit" class="btn btn-secondary"><i class="fas fa-user-plus" aria-hidden="true"></i> Incluir</button>
+            </form>
+        </details>
+    </section>
+
+    <p style="text-align: right; margin: 6px 0 0;">
+        <a href="{% url 'registro_notas:excluir' registro.uuid %}" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash" aria-hidden="true"></i> Excluir registro</a></p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Marca campos alterados e avisa antes de sair sem salvar
+    (function () {
+        const form = document.getElementById('form-notas');
+        if (!form) return;
+        let sujo = false;
+        const aviso = document.getElementById('aviso-notas');
+        form.querySelectorAll('input.nota').forEach(function (inp) {
+            const original = inp.value;
+            inp.addEventListener('input', function () {
+                inp.classList.toggle('alterada', inp.value !== original);
+                sujo = !!form.querySelector('input.nota.alterada');
+                if (aviso) { aviso.textContent = sujo ? 'Há notas não salvas.' : 'Digite as notas e salve. Campo vazio = sem nota. Vírgula ou ponto.'; aviso.classList.toggle('pendente', sujo); }
+            });
+            // Enter desce para o aluno de baixo (mesma atividade), como numa planilha
+            inp.addEventListener('keydown', function (e) {
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                const col = inp.closest('td').cellIndex, prox = inp.closest('tr').nextElementSibling;
+                const alvo = prox && prox.cells[col] && prox.cells[col].querySelector('input.nota');
+                if (alvo) { alvo.focus(); alvo.select(); }
+            });
+        });
+        form.addEventListener('submit', function () { sujo = false; });
+        window.addEventListener('beforeunload', function (e) { if (sujo) { e.preventDefault(); e.returnValue = ''; } });
+    })();
+</script>
+{% endblock %}

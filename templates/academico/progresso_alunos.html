@@ -1,5 +1,6 @@
 <!-- Path: academico/progresso_aluno_individual.html -->
 {% extends 'base.html' %}
+{% load static %}
 
 {% block content %}
 <div style="max-width: 900px; margin: 0 auto; padding: 20px;">
@@ -47,8 +48,19 @@
         </tbody>
     </table>
 
-    <!-- Seção: Notas e Avaliações Agrupadas por Disciplina -->
-    <h3 style="color: #0f172a; margin-bottom: 20px;">Notas e Avaliações</h3>
+
+    {# Registro de Notas do aluno nesta turma (mesmo boletim que ele vê em "Minhas notas") #}
+    <link rel="stylesheet" href="{% static 'css/registro-notas.css' %}">
+    <section class="rn rn-embutido" aria-labelledby="rn-aluno-t">
+        <h3 id="rn-aluno-t" class="rn-embutido-titulo"><i class="fas fa-table-list" aria-hidden="true"></i> Registro de notas</h3>
+        {% include 'registro_notas/_boletins.html' with visao_professor=True %}
+        {% if not boletins %}<div class="rn-bloco rn-vazio" style="padding: 20px;">Nenhum registro de notas desta turma ainda.
+            <a href="{% url 'registro_notas:painel' %}">Criar no Registro de Notas</a>.</div>{% endif %}
+    </section>
+
+    {% if aluno.notas_avulsas.exists %}
+    <!-- Seção: notas antigas, importadas por CSV (NotaAluno) -->
+    <h3 style="color: #0f172a; margin-bottom: 20px;">Notas importadas por planilha</h3>
     
     {% for item in progresso_por_disciplina %}
         <div style="background: #fff; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 20px; overflow: hidden; border: 1px solid #e2e8f0;">
@@ -80,6 +92,7 @@
     {% empty %}
         <p style="color: #94a3b8;">Nenhuma disciplina disponível para exibir notas.</p>
     {% endfor %}
+    {% endif %}
 
     <!-- Voltar -->
     <div style="margin-top: 30px;">

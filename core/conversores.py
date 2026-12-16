@@ -66,6 +66,8 @@ CONVERSORES = {
     "quiz": "questoes.QuizCapitulo",
     "partida": "quiz.PartidaQuiz",
     "usuario": "usuarios.CustomUser",
+    "registro": "registro_notas.RegistroNotas",
+    "atividade": "registro_notas.Atividade",
 }
 
 

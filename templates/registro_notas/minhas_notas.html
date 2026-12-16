@@ -1,0 +1,26 @@
+<!-- path: templates/registro_notas/minhas_notas.html -->
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Minhas notas · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/registro-notas.css' %}">{% endblock %}
+
+{% block content %}
+<div class="rn">
+    <header class="rn-topo">
+        <span class="sobre">Área do aluno</span>
+        <h1><i class="fas fa-star-half-stroke" aria-hidden="true"></i> Minhas notas</h1>
+        <p style="margin: 8px 0 0; color: rgba(255,255,255,.9);">Suas notas em cada disciplina, por período, com a média calculada. Só você vê esta página.</p>
+        {% if boletins|length > 1 %}
+        <div class="meta">
+            {% for b in boletins %}<a class="rn-chip" href="#b-{{ b.registro.uuid }}" style="text-decoration: none;">{{ b.registro.disciplina.nome }}</a>{% endfor %}
+        </div>
+        {% endif %}
+    </header>
+
+    {% include 'registro_notas/_boletins.html' %}
+    {% if not boletins %}
+    <div class="rn-bloco rn-vazio"><i class="fas fa-star-half-stroke" aria-hidden="true"></i>
+        Nenhuma nota publicada ainda. Quando seu professor abrir o registro de notas da disciplina, ele aparece aqui.</div>
+    {% endif %}
+</div>
+{% endblock %}

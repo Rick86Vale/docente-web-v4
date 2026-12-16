@@ -113,3 +113,11 @@ a.home-numero:hover { border-color: var(--cor); }
     .home-cartao { padding: 14px 16px; }
 }
 @media (max-width: 760px) { .content { padding: 20px 14px !important; } }
+
+/* Home do professor: faixa curta de boas-vindas acima dos recursos (o painel foi para a Área do professor) */
+.home-faixa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px;
+              margin-bottom: 22px; padding: 14px 18px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; }
+.home-faixa strong { display: block; color: #0f172a; font-size: 1.1rem; }
+.home-faixa span { color: #64748b; font-size: .92rem; }
+.home-rodape-link { margin: 26px 0 0; text-align: center; }
+.home-rodape-link a { font-weight: 700; text-decoration: none; }

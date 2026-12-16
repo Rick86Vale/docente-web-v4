@@ -1,0 +1,151 @@
+<!-- path: templates/registro_notas/configurar.html -->
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Configurar notas · {{ registro.disciplina.nome }} · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/registro-notas.css' %}">{% endblock %}
+
+{% block content %}
+<div class="rn rn-estreito" style="{{ registro.estilo_css }}">
+    <header class="rn-topo">
+        <a href="{% url 'registro_notas:registro' registro.uuid %}" class="voltar"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar às notas</a>
+        <span class="sobre">Configurar regime letivo · {{ registro.turma.nome }}</span>
+        <h1>{{ registro.disciplina.nome }}</h1>
+    </header>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+        <section class="rn-bloco">
+            <h2>1. Regime letivo</h2>
+            <p class="rn-ajuda">Ao trocar o regime, os períodos que ainda têm o nome padrão são renomeados (ex.: "1º Bimestre" → "1º Trimestre").</p>
+            <div class="rn-regimes" role="radiogroup" aria-label="Regime letivo">
+                {% for op in form.regime %}
+                <label>{{ op.tag }}<strong>{{ op.choice_label }}</strong>
+                    <small>{% if op.data.value == 'MENSAL' %}Um período por mês{% elif op.data.value == 'BIMESTRAL' %}Um período a cada 2 meses{% else %}Um período a cada 3 meses{% endif %}</small></label>
+                {% endfor %}
+            </div>
+            <div class="rn-form-linha" style="margin-top: 14px;">
+                <div class="rn-campo">
+                    <label for="{{ form.quantidade.id_for_label }}">{{ form.quantidade.label }}</label>
+                    {{ form.quantidade }}
+                    <div class="help">{{ form.quantidade.help_text }}</div>
+                    {% for e in form.quantidade.errors %}<div class="erro">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="rn-campo">
+                    <label for="{{ form.periodo_atual.id_for_label }}">{{ form.periodo_atual.label }}</label>
+                    {{ form.periodo_atual }}
+                    <div class="help">{{ form.periodo_atual.help_text }}</div>
+                </div>
+                <div class="rn-campo">
+                    <label for="{{ form.escala.id_for_label }}">{{ form.escala.label }}</label>
+                    {{ form.escala }}
+                    <div class="help">{{ form.escala.help_text }}</div>
+                    {% for e in form.escala.errors %}<div class="erro">{{ e }}</div>{% endfor %}
+                </div>
+            </div>
+        </section>
+
+        <section class="rn-bloco">
+            <h2>2. Períodos</h2>
+            <p class="rn-ajuda">Dê o nome que preferir. Com as datas preenchidas, cada questionário ou quiz cai sozinho no período certo;
+                sem datas, vai para o período em andamento.</p>
+            <table class="rn-periodos">
+                <thead><tr><th>Nº</th><th>Nome</th><th>Início</th><th>Fim</th></tr></thead>
+                <tbody>
+                    {% for p in periodos %}
+                    <tr>
+                        <td>{{ p.ordem }}</td>
+                        <td><input type="text" name="nome_{{ p.pk }}" value="{{ p.nome }}" maxlength="60" aria-label="Nome do período {{ p.ordem }}"></td>
+                        <td><input type="date" name="inicio_{{ p.pk }}" value="{{ p.data_inicio|date:'Y-m-d' }}" aria-label="Início de {{ p.nome }}"></td>
+                        <td><input type="date" name="fim_{{ p.pk }}" value="{{ p.data_fim|date:'Y-m-d' }}" aria-label="Fim de {{ p.nome }}"></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section class="rn-bloco">
+            <h2>3. Cálculo da média</h2>
+            <p class="rn-ajuda">A nota de prova sempre conta na média. Escolha como ela entra:</p>
+            <div class="rn-regimes rn-regimes-2" role="radiogroup" aria-label="{{ form.calculo_prova.label }}">
+                {% for op in form.calculo_prova %}
+                <label>{{ op.tag }}<strong>{{ op.choice_label }}</strong>
+                    <small>{% if op.data.value == 'JUNTO' %}Ex.: Lista (peso 1), Trabalho (peso 2) e Prova (peso 2): média ponderada das três.
+                    {% else %}Ex.: provas 40% + atividades 60% da média do período.{% endif %}</small></label>
+                {% endfor %}
+            </div>
+            <div class="rn-campo" id="campo-peso-prova" style="max-width: 260px; margin-top: 12px;">
+                <label for="{{ form.peso_prova.id_for_label }}">{{ form.peso_prova.label }}</label>
+                {{ form.peso_prova }}
+                <div class="help">{{ form.peso_prova.help_text }} O restante vem das atividades.</div>
+                {% for e in form.peso_prova.errors %}<div class="erro">{{ e }}</div>{% endfor %}
+            </div>
+            <div style="height: 10px;"></div>
+            <label class="rn-check">{{ form.ausente_conta_zero }}<span><strong>{{ form.ausente_conta_zero.label }}</strong><small>{{ form.ausente_conta_zero.help_text }}</small></span></label>
+        </section>
+
+        <section class="rn-bloco">
+            <h2>4. Notas automáticas e alunos</h2>
+            <label class="rn-check">{{ form.importar_questionarios }}<span><strong>{{ form.importar_questionarios.label }}</strong>
+                <small>Questionários desta disciplina atribuídos à turma. Nota máxima = soma dos valores das questões.</small></span></label>
+            <label class="rn-check">{{ form.importar_quiz }}<span><strong>{{ form.importar_quiz.label }}</strong>
+                <small>Partidas encerradas desta disciplina. Nota = acertos; vale = número de questões.</small></span></label>
+            <label class="rn-check">{{ form.automaticas_entram_na_media }}<span><strong>{{ form.automaticas_entram_na_media.label }}</strong>
+                <small>{{ form.automaticas_entram_na_media.help_text }}</small></span></label>
+            <label class="rn-check">{{ form.visivel_aluno }}<span><strong>{{ form.visivel_aluno.label }}</strong>
+                <small>Cada aluno vê só as próprias notas, em "Minhas notas".</small></span></label>
+        </section>
+
+        <section class="rn-bloco" id="automaticas">
+            <h2>5. Questionários e quiz que entram na nota</h2>
+            {% if automaticas %}
+            <p class="rn-ajuda">Marque os que fazem parte da nota. Desmarcado: as notas continuam visíveis no registro, mas fora da média.
+                Também dá para trocar direto na tabela, no alto de cada coluna.</p>
+            <input type="hidden" name="lista_automaticas" value="1">
+            <div class="rn-auto-lista">
+                {% for a in automaticas %}
+                <label class="rn-check">
+                    <input type="checkbox" name="conta_{{ a.pk }}" {% if a.contabilizar %}checked{% endif %}>
+                    <span>
+                        {% if a.origem == 'QUIZ' %}<span class="rn-selo quiz"><i class="fas fa-bolt" aria-hidden="true"></i> Quiz</span>
+                        {% else %}<span class="rn-selo questionario"><i class="fas fa-clock" aria-hidden="true"></i> Questionário</span>{% endif %}
+                        <strong style="display: inline;">{{ a.titulo }}</strong>
+                        <small style="display: block;">{{ a.periodo.nome }}{% if a.data %} · {{ a.data|date:"d/m/Y" }}{% endif %} · vale {{ a.nota_maxima|floatformat:"-2" }}{% if a.peso != 1 %} · peso {{ a.peso|floatformat:"-2" }}{% endif %}</small>
+                    </span>
+                </label>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="rn-ajuda" style="margin: 0;">Nenhum questionário assíncrono ou partida de quiz desta disciplina na turma ainda.</p>
+            {% endif %}
+        </section>
+
+        <div class="rn-rodape-form">
+            <a href="{% url 'registro_notas:registro' registro.uuid %}" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" name="continuar" value="1" class="btn btn-secondary">Salvar e continuar editando</button>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-floppy-disk" aria-hidden="true"></i> Salvar</button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const campo = document.getElementById('campo-peso-prova');
+        function mostra() {
+            const r = document.querySelector('input[name="calculo_prova"]:checked');
+            campo.style.display = r && r.value === 'PERCENTUAL' ? '' : 'none';
+        }
+        document.querySelectorAll('input[name="calculo_prova"]').forEach(function (r) { r.addEventListener('change', mostra); });
+        mostra();
+        // Trocar o regime sugere a quantidade de períodos
+        const sugestao = { MENSAL: {{ sugestao.MENSAL }}, BIMESTRAL: {{ sugestao.BIMESTRAL }}, TRIMESTRAL: {{ sugestao.TRIMESTRAL }} };
+        const qtd = document.getElementById('{{ form.quantidade.id_for_label }}');
+        document.querySelectorAll('input[name="regime"]').forEach(function (r) {
+            r.addEventListener('change', function () { if (r.checked) qtd.value = sugestao[r.value]; });
+        });
+    })();
+</script>
+{% endblock %}

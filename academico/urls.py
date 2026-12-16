@@ -9,6 +9,7 @@ urlpatterns = [
     # SEÇÃO 0: INDEX
     # ==========================================
     path('', academico.index, name='index'),
+    path('area-do-professor/', academico.area_professor, name='area_professor'),
 
     # ==========================================
     # SEÇÃO 1: ADMINISTRADOR

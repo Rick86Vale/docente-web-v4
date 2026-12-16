@@ -1,5 +1,6 @@
 <!-- Path: templates/academico/alunos/detalhe_aluno.html -->
 {% extends 'base.html' %}
+{% load static %}
 
 {% block content %}
 <style>
@@ -36,7 +37,7 @@
 <div class="da">
   <div class="da-topo">
     <div>
-      <span class="da-etiqueta">Aluno</span>
+      <span class="selo-nivel nivel-basico" title="Nível básico"><i class="fas fa-graduation-cap" aria-hidden="true"></i> Aluno<span class="selo-nivel-grau">Nível básico</span></span>
       <h1>{{ usuario.get_full_name|default:usuario.username }}</h1>
       <span class="da-mat">{{ usuario.username }}</span>
     </div>
@@ -106,6 +107,16 @@
     </div>
     {% else %}<span class="da-vazio">Nenhuma disciplina vinculada às turmas deste aluno.</span>{% endif %}
   </div>
+
+
+  {# Registro de Notas do aluno (mesmo boletim que ele vê em "Minhas notas") #}
+  <link rel="stylesheet" href="{% static 'css/registro-notas.css' %}">
+  <section class="rn rn-embutido" aria-labelledby="rn-aluno-t">
+    <h2 id="rn-aluno-t" class="rn-embutido-titulo"><i class="fas fa-table-list" aria-hidden="true"></i> Registro de notas</h2>
+    {% include 'registro_notas/_boletins.html' with visao_professor=True %}
+    {% if not boletins %}<div class="rn-bloco rn-vazio" style="padding: 20px;">Nenhum registro de notas {% if turma %}desta turma{% else %}das turmas deste aluno{% endif %} ainda.
+        <a href="{% url 'registro_notas:painel' %}">Criar no Registro de Notas</a>.</div>{% endif %}
+  </section>
 
   <div class="da-grade">
     <div class="da-cartao">

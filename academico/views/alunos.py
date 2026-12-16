@@ -13,6 +13,7 @@ from django.db import transaction
 from django.views.decorators.http import require_POST
 from academico.models import Aluno, AulaLida, Disciplina, NotaAluno, Turma
 from academico.alunos_turma import gerar_senha_provisoria
+from registro_notas.views import boletins_para_professor
 from academico.forms import ConfirmarSenhaProfessorForm
 from usuarios.views import eh_professor
 
@@ -118,6 +119,7 @@ def detalhe_aluno(request, pk):
         # Senha provisória recém-gerada: exibida UMA vez e removida da sessão
         'nova_senha': request.session.pop(f'nova_senha_aluno_{aluno.pk}', None),
         'pode_excluir': _pode_excluir(request.user, aluno),
+        'boletins': boletins_para_professor(request.user, aluno),
     })
 
 

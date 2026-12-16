@@ -199,6 +199,15 @@
         body.menu-aberto { overflow: hidden; }
     }
 
+    /* Barra cheia (1280–1599px): "Registro de Notas" vira "Notas" para caber sem cortar o usuário */
+    @media (min-width: 1280px) and (max-width: 1599px) {
+        .navbar .rotulo-extra { display: none; }
+    }
+    @media (min-width: 1280px) and (max-width: 1439px) {
+        .navbar { gap: 16px; }
+        .navbar .nav-item { padding: 0 9px; gap: 7px; }
+    }
+
     @media (max-width: 480px) {
         .navbar .logo-texto small { display: none; }
         .navbar .logo-mark { width: 36px; height: 36px; }
@@ -219,7 +228,7 @@
             <span class="logo-mark" aria-hidden="true">DW</span>
             <span class="logo-texto">
                 <strong>DOCENTE WEB</strong>
-                {% if user.is_authenticated %}<small>{% if is_admin %}Administração{% elif user.tipo_usuario == 'PROFESSOR' %}Área do professor{% else %}Área do aluno{% endif %}</small>{% endif %}
+                {% if user.is_authenticated %}<small class="selo-nivel {{ nivel_css }}" title="Nível {{ nivel_nome|lower }}">{% if is_admin %}Administração{% elif user.tipo_usuario == 'PROFESSOR' %}Área do professor{% else %}Área do aluno{% endif %}</small>{% endif %}
             </span>
         </a>
     </div>
@@ -266,6 +275,13 @@
                     <li><a href="{% url 'provas:criar' %}"><i class="fas fa-plus"></i> Nova prova (gerar versões)</a></li>
                     <li class="so-celular"><a href="{% url 'provas:leitor' %}"><i class="fas fa-camera"></i> Corrigir pelo celular</a></li>
                 </ul>
+            </li>
+
+            <!-- REGISTRO DE NOTAS -->
+            <li>
+                <a href="{% url 'registro_notas:painel' %}" class="nav-item{% if p|slice:':7' == '/notas/' %} ativo{% endif %}" title="Registro de Notas">
+                    <i class="fas fa-table-list" aria-hidden="true"></i> <span><span class="rotulo-extra">Registro de </span>Notas</span>
+                </a>
             </li>
         {% endif %}
 
@@ -381,23 +397,26 @@
             <li><a href="{% url 'mural_em_construcao' %}" class="nav-item{% if p == '/mural/' or '/avisos/' in p %} ativo{% endif %}"><i class="fas fa-bullhorn" aria-hidden="true"></i> Mural de avisos</a></li>
             <li><a href="{% url 'listar_questionarios_aluno' %}" class="nav-item{% if p|slice:':10' == '/questoes/' %} ativo{% endif %}"><i class="fas fa-clock" aria-hidden="true"></i> Questionários Assíncronos</a></li>
             <li><a href="{% url 'quiz:aluno' %}" class="nav-item{% if p|slice:':6' == '/quiz/' %} ativo{% endif %}"><i class="fas fa-bolt" aria-hidden="true"></i> Quiz ao vivo</a></li>
+            <li><a href="{% url 'registro_notas:minhas_notas' %}" class="nav-item{% if p|slice:':7' == '/notas/' %} ativo{% endif %}"><i class="fas fa-star-half-stroke" aria-hidden="true"></i> Minhas notas</a></li>
             <li><a href="{% url 'listar_tutoriais' %}" class="nav-item{% if p|slice:':11' == '/tutoriais/' and 'guia-markdown' not in p %} ativo{% endif %}"><i class="fas fa-circle-play" aria-hidden="true"></i> Tutoriais</a></li>
         {% endif %}
 
         <!-- USUÁRIO: perfil, backups e sair -->
         <li class="dropdown item-usuario">
             <a href="#" class="nav-item dropdown-toggle usuario-btn" aria-haspopup="true" aria-expanded="false" aria-label="Menu da conta de {{ user.get_full_name|default:user.username }}">
-                <span class="avatar" aria-hidden="true">{% if user.first_name %}{{ user.first_name|first|upper }}{{ user.last_name|first|upper }}{% else %}{{ user.username|first|upper }}{% endif %}</span>
+                <span class="avatar {{ nivel_anel }}" aria-hidden="true">{% if user.first_name %}{{ user.first_name|first|upper }}{{ user.last_name|first|upper }}{% else %}{{ user.username|first|upper }}{% endif %}</span>
                 <span class="usuario-nome">{{ user.first_name|default:user.username }}</span>
             </a>
             <ul class="dropdown-menu direita">
                 <li class="usuario-topo">
-                    <span class="avatar" aria-hidden="true">{% if user.first_name %}{{ user.first_name|first|upper }}{{ user.last_name|first|upper }}{% else %}{{ user.username|first|upper }}{% endif %}</span>
-                    <span><strong>{{ user.get_full_name|default:user.username }}</strong><small>{{ user.username }}</small></span>
+                    <span class="avatar {{ nivel_anel }}" aria-hidden="true">{% if user.first_name %}{{ user.first_name|first|upper }}{{ user.last_name|first|upper }}{% else %}{{ user.username|first|upper }}{% endif %}</span>
+                    <span><strong>{{ user.get_full_name|default:user.username }}</strong><small>{{ user.username }}</small>
+                        <span class="selo-nivel {{ nivel_css }}">{{ nivel_perfil }}<span class="selo-nivel-grau">Nível {{ nivel_nome|lower }}</span></span></span>
                 </li>
                 <li class="menu-sep" role="separator"></li>
                 <li><a href="{% url 'perfil' %}"><i class="fas fa-user"></i> Meu perfil</a></li>
                 {% if user.tipo_usuario == 'PROFESSOR' %}
+                    <li><a href="{% url 'area_professor' %}"><i class="fas fa-gauge"></i> Área do professor</a></li>
                     <li><a href="{% url 'meu_painel_backup' %}"><i class="fas fa-database"></i> Meus backups</a></li>
                 {% endif %}
                 <li class="menu-sep" role="separator"></li>

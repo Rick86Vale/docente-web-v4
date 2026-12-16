@@ -1,0 +1,79 @@
+<!-- path: templates/registro_notas/painel.html -->
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Registro de Notas · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/registro-notas.css' %}">{% endblock %}
+
+{% block content %}
+<div class="rn">
+    <header class="rn-topo">
+        <span class="sobre">Área do professor</span>
+        <h1><i class="fas fa-table-list" aria-hidden="true"></i> Registro de Notas</h1>
+        <p style="margin: 8px 0 0; max-width: 760px; color: rgba(255,255,255,.9);">
+            Um diário de notas por disciplina e turma, dividido em meses, bimestres ou trimestres.
+            As notas dos questionários assíncronos e do quiz ao vivo entram sozinhas; trabalhos e atividades você lança aqui.</p>
+    </header>
+
+    <section class="rn-bloco" aria-labelledby="rn-novo-t">
+        <h2 id="rn-novo-t">Novo registro</h2>
+        {% if combinacoes %}
+        <p class="rn-ajuda">Escolha a disciplina e a turma (só aparecem turmas que têm a disciplina vinculada e ainda não têm registro).</p>
+        <form method="post" class="rn-novo">
+            {% csrf_token %}
+            <div>
+                <label for="rn-comb">Disciplina · turma</label>
+                <select name="combinacao" id="rn-comb" required>
+                    {% for valor, rotulo in combinacoes %}<option value="{{ valor }}">{{ rotulo }}</option>{% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="rn-regime">Regime letivo</label>
+                <select name="regime" id="rn-regime">
+                    {% for valor, rotulo in regimes %}<option value="{{ valor }}" {% if valor == 'BIMESTRAL' %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="rn-qtd">Períodos</label>
+                <input type="number" name="quantidade" id="rn-qtd" min="1" max="12" value="4">
+            </div>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-plus" aria-hidden="true"></i> Criar</button>
+        </form>
+        {% else %}
+        <p class="rn-ajuda" style="margin: 0;">Todas as suas turmas com disciplina vinculada já têm registro.
+            Para criar outro, vincule uma disciplina a uma turma em <a href="{% url 'listar_turmas' %}">Turmas</a>.</p>
+        {% endif %}
+    </section>
+
+    {% if registros %}
+    <div class="rn-grade">
+        {% for r in registros %}
+        <a href="{% url 'registro_notas:registro' r.uuid %}" class="rn-cartao" style="{{ r.estilo_css }}">
+            <div class="faixa">
+                <strong>{{ r.disciplina.nome }}</strong>
+                <span>{{ r.turma.nome }}{% if r.turma.instituicao_id %} · {{ r.turma.instituicao.nome }}{% endif %}</span>
+            </div>
+            <div class="corpo">
+                <span><i class="fas fa-calendar-days" aria-hidden="true"></i>{{ r.get_regime_display }} · {{ r.total_periodos }} período{{ r.total_periodos|pluralize }}</span>
+                <span><i class="fas fa-user-graduate" aria-hidden="true"></i>{{ r.total_alunos }} aluno{{ r.total_alunos|pluralize }}</span>
+                <span><i class="fas fa-list-check" aria-hidden="true"></i>{{ r.total_atividades }} atividade{{ r.total_atividades|pluralize }}</span>
+                {% if not r.visivel_aluno %}<span title="Os alunos não veem este registro"><i class="fas fa-eye-slash" aria-hidden="true"></i>Oculto aos alunos</span>{% endif %}
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="rn-bloco rn-vazio"><i class="fas fa-table-list" aria-hidden="true"></i>Nenhum registro de notas ainda. Crie o primeiro acima.</div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Sugere a quantidade de períodos ao trocar o regime (o professor pode mudar)
+    (function () {
+        const sugestao = { MENSAL: {{ sugestao.MENSAL }}, BIMESTRAL: {{ sugestao.BIMESTRAL }}, TRIMESTRAL: {{ sugestao.TRIMESTRAL }} };
+        const regime = document.getElementById('rn-regime'), qtd = document.getElementById('rn-qtd');
+        if (regime && qtd) regime.addEventListener('change', function () { qtd.value = sugestao[this.value]; });
+    })();
+</script>
+{% endblock %}

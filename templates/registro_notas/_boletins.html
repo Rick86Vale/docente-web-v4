@@ -1,0 +1,49 @@
+{% comment %}Boletins individuais (um por disciplina/turma). Contexto: boletins (registro_notas.views.boletins_do_aluno);
+visao_professor=True mostra o atalho para o registro e avisa se ele está oculto aos alunos.{% endcomment %}
+{% for b in boletins %}
+    <article class="rn-boletim" id="b-{{ b.registro.uuid }}" style="{{ b.registro.estilo_css }}">
+        <header>
+            <div>
+                <h2>{{ b.registro.disciplina.nome }}</h2>
+                <small>{% if visao_professor and not b.registro.visivel_aluno %}<i class="fas fa-eye-slash" title="Oculto aos alunos"></i> {% endif %}{{ b.registro.turma.nome }} · {{ b.registro.get_regime_display }} · médias de 0 a {{ b.escala|floatformat:"-2" }}
+                    {% if b.registro.prova_percentual %} · provas valem {{ b.registro.peso_prova }}% da média{% endif %}</small>
+            </div>
+            <div class="rn-final"><span>Média geral</span><strong>{{ b.final|floatformat:2|default:"—" }}</strong>
+                {% if visao_professor %}<a href="{% url 'registro_notas:registro' b.registro.uuid %}" class="rn-abrir">Abrir registro <i class="fas fa-arrow-right" aria-hidden="true"></i></a>{% endif %}</div>
+        </header>
+        <div class="rn-periodos-aluno">
+            {% for per in b.periodos %}
+            <section class="rn-per" aria-label="{{ per.periodo.nome }}">
+                <header>
+                    <strong>{{ per.periodo.nome }}{% if b.registro.periodo_atual_id == per.periodo.pk %} <small style="color: #16a34a; font-weight: 700;">· em andamento</small>{% endif %}</strong>
+                    <span class="media-per{% if per.linha.media is None %} sem{% endif %}" title="Média do período">{{ per.linha.media|floatformat:2|default:"sem média" }}</span>
+                </header>
+                {% if per.celulas %}
+                <ul>
+                    {% for c in per.celulas %}
+                    <li>
+                        <span class="nome">
+                            {% if c.atividade.origem == 'QUESTIONARIO' %}<span class="rn-selo questionario"><i class="fas fa-clock" aria-hidden="true"></i> Questionário</span>
+                            {% elif c.atividade.origem == 'QUIZ' %}<span class="rn-selo quiz"><i class="fas fa-bolt" aria-hidden="true"></i> Quiz</span>{% endif %}
+                            {% if c.atividade.e_prova %}<span class="rn-selo prova">Prova</span>{% endif %}
+                            {{ c.atividade.titulo }}
+                            <small>vale {{ c.atividade.nota_maxima|floatformat:"-2" }}{% if c.atividade.peso != 1 %} · peso {{ c.atividade.peso|floatformat:"-2" }}{% endif %}{% if not c.conta %} · não entra na média{% endif %}</small>
+                        </span>
+                        {% if c.valor is not None %}<span class="valor">{{ c.valor|floatformat:2 }}</span>
+                        {% elif c.situacao == 'zero' %}<span class="valor zero" title="Não entregue">0</span>
+                        {% else %}<span class="valor pend">aguardando</span>{% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% if per.tem_provas and b.registro.prova_percentual %}
+                <div class="parciais"><span>Atividades: <b>{{ per.linha.media_atividades|floatformat:2|default:"—" }}</b></span>
+                    <span>Provas: <b>{{ per.linha.media_provas|floatformat:2|default:"—" }}</b></span></div>
+                {% endif %}
+                {% else %}
+                <p class="rn-ajuda" style="margin: 0; padding: 12px 14px;">Nenhuma atividade neste período ainda.</p>
+                {% endif %}
+            </section>
+            {% endfor %}
+        </div>
+    </article>
+{% endfor %}

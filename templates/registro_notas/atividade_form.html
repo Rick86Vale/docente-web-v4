@@ -1,0 +1,62 @@
+<!-- path: templates/registro_notas/atividade_form.html -->
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if atividade %}Editar atividade{% else %}Nova atividade{% endif %} · {{ registro.disciplina.nome }} · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/registro-notas.css' %}">{% endblock %}
+
+{% block content %}
+<div class="rn rn-estreito" style="{{ registro.estilo_css }}">
+    <header class="rn-topo">
+        <a href="{% url 'registro_notas:registro' registro.uuid %}{% if atividade %}?p={{ atividade.periodo.ordem }}{% endif %}" class="voltar">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar às notas</a>
+        <span class="sobre">{{ registro.disciplina.nome }} · {{ registro.turma.nome }}</span>
+        <h1>{% if atividade %}{{ atividade.titulo }}{% else %}Nova atividade{% endif %}</h1>
+        {% if atividade.automatica %}
+        <div class="meta"><span class="rn-chip"><i class="fas {% if atividade.origem == 'QUIZ' %}fa-bolt{% else %}fa-clock{% endif %}" aria-hidden="true"></i>
+            Nota automática: {{ atividade.get_origem_display }}</span></div>
+        {% endif %}
+    </header>
+
+    <form method="post" class="rn-bloco" novalidate>
+        {% csrf_token %}
+        {% if atividade.automatica %}
+        <p class="rn-ajuda">As notas vêm sozinhas do {{ atividade.get_origem_display|lower }} e não precisam ser digitadas.
+            Aqui você escolhe o período, o peso e se ela entra na média.</p>
+        {% endif %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+
+        <div class="rn-campo">
+            <label for="{{ form.titulo.id_for_label }}">{{ form.titulo.label }}</label>
+            {{ form.titulo }}
+            {% if form.titulo.help_text %}<div class="help">{{ form.titulo.help_text }}</div>{% endif %}
+            {% for e in form.titulo.errors %}<div class="erro">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="rn-form-linha">
+            {% for campo in form %}{% if campo.name in 'periodo tipo nota_maxima peso data' and campo.name != 'titulo' %}
+            <div class="rn-campo">
+                <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                {{ campo }}
+                {% if campo.name == 'peso' %}<div class="help">Peso 2 vale o dobro na média do período.</div>
+                {% elif campo.name == 'tipo' %}<div class="help">A prova sempre entra na média{% if registro.prova_percentual %} (com {{ registro.peso_prova }}% do período){% endif %}.</div>
+                {% elif campo.help_text %}<div class="help">{{ campo.help_text }}</div>{% endif %}
+                {% for e in campo.errors %}<div class="erro">{{ e }}</div>{% endfor %}
+            </div>
+            {% endif %}{% endfor %}
+        </div>
+        <label class="rn-check">{{ form.contabilizar }}<span><strong>{{ form.contabilizar.label }}</strong>
+            <small>Desmarcado: a nota fica registrada (e visível), mas não conta na média.</small></span></label>
+
+        <div class="rn-rodape-form" style="margin-top: 8px;">
+            {% if atividade and not atividade.automatica %}
+            <button type="submit" form="form-excluir" class="btn btn-outline-danger" style="margin-right: auto;"
+                    onclick="return confirm('Excluir a atividade e todas as notas dela?');"><i class="fas fa-trash" aria-hidden="true"></i> Excluir</button>
+            {% endif %}
+            <a href="{% url 'registro_notas:registro' registro.uuid %}" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-floppy-disk" aria-hidden="true"></i> Salvar</button>
+        </div>
+    </form>
+    {% if atividade and not atividade.automatica %}
+    <form method="post" id="form-excluir" action="{% url 'registro_notas:atividade_excluir' registro.uuid atividade.uuid %}">{% csrf_token %}</form>
+    {% endif %}
+</div>
+{% endblock %}

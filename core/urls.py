@@ -32,6 +32,7 @@ urlpatterns = [
     path('quiz/', include('quiz.urls')),
     # Provas elaboradas a partir do banco de questões, com versões (PRV26-XXXX-V1, -V2, ...)
     path('provas/', include('provas.urls')),
+    path('notas/', include('registro_notas.urls')),
     # Mural de avisos do aluno em reformulação
     path('mural/', em_construcao, {'modulo': 'mural'}, name='mural_em_construcao'),
     # Área principal na raiz: /turmas/, /disciplinas/, /aulas/, /alunos/, ... ('' = início)

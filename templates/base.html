@@ -13,6 +13,7 @@
     {% block tema_css %}<link rel="stylesheet" href="{% static 'css/tema.css' %}">{% endblock %}
     {# Administrador: tema próprio em preto/grafite/cinza (professor e aluno não carregam este arquivo) #}
     {% if is_admin and not modo_visitante %}<link rel="stylesheet" href="{% static 'css/tema-admin.css' %}">{% endif %}
+    <link rel="stylesheet" href="{% static 'css/niveis.css' %}">
     
     <!-- Bibliotecas auxiliares globais -->
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
