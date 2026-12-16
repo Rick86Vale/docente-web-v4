@@ -1,95 +1,63 @@
 <!-- path: templates/academico/disciplinas/detalhes_disciplina.html -->
 {% extends 'base.html' %}
 
+{% load static icones_disciplinas %}
+{% block title %}{{ disciplina.nome }} · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/disciplinas.css' %}">{% endblock %}
+
 {% block content %}
-<div class="dd-pagina" style="max-width: 900px; margin: 0 auto; padding: 20px;">
-    <style>
-        .dd-pagina, .dd-pagina * { box-sizing: border-box; }
-        .dd-sobretitulo { display: inline-block; margin-bottom: 6px; color: #64748b; font-size: .75rem; font-weight: 700;
-                          letter-spacing: .08em; text-transform: uppercase; }
-        @media (max-width: 575.98px) {
-            .dd-pagina { padding: 12px !important; }
-            .dd-cabecalho { flex-wrap: wrap; gap: 12px; }
-            .dd-cabecalho h1 { font-size: 1.45rem; line-height: 1.2; overflow-wrap: anywhere; }
-            .dd-painel > .btn, .dd-painel > a { flex: 1 1 100%; justify-content: center; min-height: 44px; }
-        }
-    </style>
-    
-    <!-- Cabeçalho -->
-    <div class="dd-cabecalho" style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 25px; border-bottom: 2px solid #f1f5f9; padding-bottom: 20px;">
-        <div>
-            <span class="dd-sobretitulo">Detalhes da Disciplina</span>
-            <h1 style="margin: 0; color: #0f172a;">{{ disciplina.nome }}</h1>
-            <div style="color: #64748b; margin-top: 5px; display: flex; gap: 15px; flex-wrap: wrap; font-size: 0.9rem;">
-                <span><strong>Área:</strong> {{ disciplina.area|default:"Não definida" }}</span>
-                {% if disciplina.data_criacao %}
-                    <span><strong>Criada em:</strong> {{ disciplina.data_criacao|date:"d/m/Y H:i" }}</span>
-                {% endif %}
-                {% if disciplina.data_atualizacao %}
-                    <span><strong>Última atualização:</strong> {{ disciplina.data_atualizacao|date:"d/m/Y H:i" }}</span>
-                {% endif %}
+<div class="dc dd-pagina" style="max-width: 980px;">
+    <!-- Topo com o padrão de cores (gradiente) da disciplina -->
+    <header class="dc-hero" style="--dc-grad: {{ disciplina.gradiente_css }};">
+        <a href="{% if e_autor %}{% url 'listar_disciplinas' %}{% else %}{% url 'index' %}{% endif %}" class="dc-hero-voltar">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i> {% if e_autor %}Minhas disciplinas{% else %}Início{% endif %}</a>
+        <div class="dc-hero-cab">
+            <span class="dc-hero-ic">{% icone_disciplina disciplina.icone %}</span>
+            <div>
+                <span class="dc-sobretitulo">Detalhes da disciplina</span>
+                <h1>{{ disciplina.nome }}</h1>
             </div>
         </div>
-        <div style="display: flex; gap: 10px; align-items: center;">
-            <a href="{% url 'listar_videos_disciplina' disciplina.uuid %}" class="btn btn-outline-primary btn-sm">
-                <i class="fas fa-video"></i> Vídeos da Disciplina
-            </a>
-            <span style="background: #0f172a; color: #fff; padding: 6px 14px; border-radius: 20px; font-weight: bold; font-family: monospace;">
-                {{ disciplina.codigo }}
-            </span>
+        <div class="dc-hero-meta">
+            <span class="dc-chip codigo" title="Código da disciplina">{{ disciplina.codigo }}</span>
+            <span class="dc-chip"><i class="fas fa-layer-group" aria-hidden="true"></i> {{ disciplina.area|default:"Sem área definida" }}</span>
+            {% if e_autor and disciplina.data_criacao %}<span class="dc-chip"><i class="far fa-calendar" aria-hidden="true"></i> Criada em {{ disciplina.data_criacao|date:"d/m/Y" }}</span>{% endif %}
+            {% if e_autor and disciplina.data_atualizacao %}<span class="dc-chip"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i> Atualizada em {{ disciplina.data_atualizacao|date:"d/m/Y H:i" }}</span>{% endif %}
         </div>
-    </div>
+        <p class="dc-hero-descricao">{{ disciplina.descricao|default:"Nenhuma descrição fornecida." }}</p>
+        <div class="dc-hero-acoes">
+            {% if e_autor %}{% with primeira_aula=disciplina.aulas.all.first %}{% if primeira_aula %}
+            <a href="{% url 'visualizar_aula' primeira_aula.uuid %}" class="btn btn-claro"><i class="fas fa-play" aria-hidden="true"></i> Iniciar curso</a>
+            {% endif %}{% endwith %}{% endif %}
+            <a href="{% url 'listar_videos_disciplina' disciplina.uuid %}" class="btn btn-vidro"><i class="fas fa-video" aria-hidden="true"></i> Vídeos da disciplina</a>
+        </div>
+    </header>
 
-    <!-- Descrição -->
-    <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin-bottom: 30px;">
-        <h4 style="margin: 0 0 10px 0; color: #64748b; text-transform: uppercase; font-size: 0.8em;">Descrição</h4>
-        <p style="margin: 0; line-height: 1.6; color: #1e293b;">{{ disciplina.descricao|default:"Nenhuma descrição fornecida." }}</p>
-    </div>
-
-    <!-- Painel do Professor -->
+    <!-- Painel do professor -->
     {% if e_autor %}
-        <div class="dd-painel" style="display: flex; gap: 10px; margin-bottom: 40px; flex-wrap: wrap; align-items: center;">
-            {% with primeira_aula=disciplina.aulas.all.first %}
-                {% if primeira_aula %}
-                <a href="{% url 'visualizar_aula' primeira_aula.uuid %}" class="btn btn-primary">
-                    <i class="fas fa-play"></i> Iniciar Curso
-                </a>
-                {% endif %}
-            {% endwith %}
-
-
-            <!-- Apostila (capa + sumário + aulas) e pacote completo com imagens -->
+    <section class="dc-painel" aria-label="Ações da disciplina">
+        <h2 class="dc-painel-titulo">Materiais e gestão</h2>
+        <div class="dc-painel-botoes">
             <a href="{% url 'apostila_disciplina' disciplina.uuid %}" class="btn btn-secondary" target="_blank" rel="noopener"
                title="Abre a disciplina inteira em formato de apostila, pronta para imprimir ou salvar em PDF">
-                <i class="fas fa-book"></i> Imprimir Apostila
-            </a>
+                <i class="fas fa-book" aria-hidden="true"></i> Imprimir apostila</a>
             <a href="{% url 'caderno_questoes_disciplina' disciplina.uuid %}" class="btn btn-secondary" target="_blank" rel="noopener"
-               title="Abre todas as questões da disciplina ligadas a capítulos, com capa, sumário e gabarito, prontas para imprimir">
-                <i class="fas fa-clipboard-list"></i> Imprimir caderno de questões
-            </a>
+               title="Todas as questões da disciplina ligadas a capítulos, com capa, sumário e gabarito, prontas para imprimir">
+                <i class="fas fa-clipboard-list" aria-hidden="true"></i> Caderno de questões</a>
             <a href="{% url 'exportar_disciplina_zip' disciplina.uuid %}" class="btn btn-secondary"
-               title="Baixa um .zip com todas as aulas, imagens e uma apostila em HTML que abre sem internet">
-                <i class="fas fa-file-zipper"></i> Exportar Disciplina (.zip)
-            </a>
-
-            <!-- Botões de Editar e Excluir Disciplina -->
-            <a href="{% url 'editar_disciplina' disciplina.uuid %}" class="btn btn-outline-secondary" title="Editar Disciplina">
-                <i class="fas fa-edit"></i> Editar Disciplina
-            </a>
-            <a href="{% url 'excluir_disciplina' disciplina.uuid %}" class="btn btn-outline-danger" title="Excluir Disciplina">
-                <i class="fas fa-trash"></i> Excluir Disciplina
-            </a>
+               title="Pacote .zip completo: aulas, imagens, recursos das aulas, cores e uma apostila em HTML que abre sem internet">
+                <i class="fas fa-file-zipper" aria-hidden="true"></i> Exportar disciplina (.zip)</a>
+            <span class="dc-direita">
+                <a href="{% url 'editar_disciplina' disciplina.uuid %}" class="btn btn-outline-secondary"><i class="fas fa-pen" aria-hidden="true"></i> Editar</a>
+                <a href="{% url 'excluir_disciplina' disciplina.uuid %}" class="btn btn-outline-danger"><i class="fas fa-trash" aria-hidden="true"></i> Excluir</a>
+            </span>
         </div>
+    </section>
     {% endif %}
 
     <!-- Cronograma e Status do Aluno -->
     {% if not e_autor %} 
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-            <h3 style="color: #0f172a; margin: 0;">Cronograma de Aulas</h3>
-            <a href="{% url 'listar_videos_disciplina' disciplina.uuid %}" class="btn btn-outline-primary btn-sm">
-                <i class="fas fa-video"></i> Ver Vídeos da Disciplina
-            </a>
-        </div>
+        <h2 class="dc-area-titulo" style="margin-top: 6px;">Cronograma de aulas</h2>
         <div style="display: flex; flex-direction: column; gap: 10px;">
             {% for aula in disciplina.aulas.all %}
                 {% if aula.publicado %}
@@ -126,13 +94,6 @@
             {% endfor %}
         </div>
     {% endif %}
-
-    <!-- Botão de Voltar -->
-    <div style="margin-top: 40px; margin-bottom: 30px;">
-        <a href="{% url 'listar_disciplinas' %}" class="btn btn-outline-secondary">
-            <i class="fas fa-arrow-left"></i> Voltar para a lista de disciplinas
-        </a>
-    </div>
 
     <!-- Gerenciamento das aulas (somente o professor dono): edição, recursos, slides e publicação -->
     {% if e_autor %}
@@ -192,10 +153,8 @@
             .gd-sep { display: none; }
         }
     </style>
-    <div style="margin-top: 30px; border-top: 2px solid #f1f5f9; padding-top: 25px;">
-        <h3 style="color: #0f172a; margin-bottom: 6px; font-size: 1.2rem;">
-            <i class="fas fa-list-alt"></i> Gerenciamento de Aulas da Disciplina
-        </h3>
+    <div>
+        <h2 class="dc-area-titulo" style="margin-bottom: 4px;">Aulas da disciplina <small>{{ aulas_gestao|length }}</small></h2>
         <p style="color: #64748b; font-size: .85rem; margin: 0 0 15px;">
             Recursos, slides e publicação de cada aula.
             {% if aulas_gestao|length > 1 %}Arraste pela alça <i class="fas fa-grip-vertical" aria-hidden="true"></i> (ou use as setas ↑ ↓ nela) para mudar a ordem.{% endif %}

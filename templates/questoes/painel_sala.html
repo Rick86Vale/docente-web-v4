@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Painel da aula · {{ aplicacao.titulo }} · Docente Web{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/quiz.css' %}">
+<style>
+    .ps-grade { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+    @media (max-width: 900px) { .ps-grade { grid-template-columns: 1fr; } }
+    .ps-selo { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: .78rem; font-weight: 800; }
+    .ps-selo::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .ps-selo.aberto { background: var(--dw-verde-claro); color: #15803d; }
+    .ps-selo.aberto::before { animation: qv-pulso 1.2s infinite; }
+    .ps-selo.encerrado { background: #fee2e2; color: #b91c1c; }
+    .ps-relogio { font-size: 2rem; font-weight: 800; color: var(--dw-indigo-esc); font-variant-numeric: tabular-nums; margin: 8px 0 2px; }
+    .ps-info { font-size: .85rem; color: var(--dw-suave); line-height: 1.55; }
+    .ps-numeros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+    .ps-numeros div { background: #f8fafc; border: 1px solid var(--dw-linha); border-radius: 10px; padding: 10px; text-align: center; }
+    .ps-numeros strong { display: block; font-size: 1.6rem; line-height: 1.1; }
+    .ps-numeros span { font-size: .7rem; color: var(--dw-suave); text-transform: uppercase; font-weight: 700; letter-spacing: .04em; }
+    .ps-numeros .n-nao strong { color: #64748b; } .ps-numeros .n-resp strong { color: #b45309; } .ps-numeros .n-ent strong { color: #15803d; }
+    .ps-acoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .ps-acoes form { margin: 0; display: contents; }
+    .ps-acoes .btn { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .ps-acoes .largo { grid-column: 1 / -1; }
+    .ps-link { font-size: .85rem; word-break: break-all; background: #f8fafc; border: 1px dashed var(--dw-campo); border-radius: 8px; padding: 8px 10px; }
+    .ps-filtros { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .ps-filtros button { border: 1px solid var(--dw-campo); background: #fff; border-radius: 999px; padding: 4px 12px; font-size: .82rem; font-weight: 700; color: var(--dw-texto); }
+    .ps-filtros button[aria-pressed="true"] { background: var(--dw-indigo-claro); border-color: var(--dw-indigo-borda); color: var(--dw-indigo-esc); }
+    .ps-tabela { width: 100%; border-collapse: collapse; font-size: .92rem; }
+    .ps-tabela th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--dw-suave); padding: 8px 10px; border-bottom: 2px solid var(--dw-linha); }
+    .ps-tabela td { padding: 9px 10px; border-bottom: 1px solid #eef2f6; vertical-align: middle; }
+    .ps-tabela .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .ps-estado { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: .78rem; font-weight: 800; white-space: nowrap; }
+    .ps-estado.nao_iniciou { background: #f1f5f9; color: #475569; }
+    .ps-estado.respondendo { background: var(--dw-ambar-claro); color: #92400e; }
+    .ps-estado.entregou { background: var(--dw-verde-claro); color: #166534; }
+    .ps-alerta { color: #b91c1c; font-weight: 700; font-size: .8rem; }
+    .ps-pend { color: #92400e; font-size: .78rem; font-weight: 700; }
+    .ps-vazio { color: var(--dw-suave); text-align: center; padding: 30px 10px; }
+    @media (max-width: 640px) { .ps-tabela .opcional { display: none; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="qv">
+    <div class="qv-topo">
+        <div>
+            <h1><span class="qv-icone"><i class="fas fa-chalkboard-user" aria-hidden="true"></i></span> Painel da aula</h1>
+            <p>{{ aplicacao.titulo }} · turmas: {{ aplicacao.turmas.all|join:", " }} ·
+               aplicação em sala de <a href="{% url 'detalhe_questionario' aplicacao.aplicacao_de.uuid %}">{{ aplicacao.aplicacao_de.titulo }}</a></p>
+        </div>
+        <a href="{% url 'listar_questionarios' %}" class="btn btn-secondary"><i class="fas fa-arrow-left" aria-hidden="true"></i> Questionários</a>
+    </div>
+
+    <div class="ps-grade">
+        <section class="qv-cartao">
+            <h2>Situação</h2>
+            <span class="ps-selo" id="selo">…</span>
+            <div class="ps-relogio" id="relogio" aria-live="off">--:--</div>
+            <p class="ps-info" id="fecha">Carregando…</p>
+
+            <div class="ps-numeros" aria-live="polite">
+                <div class="n-nao"><strong id="n-nao">0</strong><span>Não iniciaram</span></div>
+                <div class="n-resp"><strong id="n-resp">0</strong><span>Respondendo</span></div>
+                <div class="n-ent"><strong id="n-ent">0</strong><span>Entregaram</span></div>
+            </div>
+
+            <div class="ps-acoes">
+                <form method="post" action="{% url 'encerrar_sala' aplicacao.uuid %}" id="form-encerrar">{% csrf_token %}
+                    <button type="submit" class="btn btn-danger largo" id="btn-encerrar"><i class="fas fa-flag-checkered" aria-hidden="true"></i> Encerrar agora</button>
+                </form>
+                <form method="post" action="{% url 'prorrogar_sala' aplicacao.uuid %}">{% csrf_token %}
+                    <button type="submit" class="btn btn-outline-primary" id="btn-prorrogar"><i class="fas fa-clock-rotate-left" aria-hidden="true"></i> +{{ prorrogacao }} min</button>
+                </form>
+                <form method="post" action="{% url 'alternar_revisao_questionario' aplicacao.uuid %}">{% csrf_token %}
+                    <input type="hidden" name="voltar" value="sala">
+                    {% if aplicacao.liberar_revisao %}
+                        <input type="hidden" name="liberar" value="0">
+                        <button type="submit" class="btn btn-outline-secondary"><i class="fas fa-lock" aria-hidden="true"></i> Bloquear revisão</button>
+                    {% else %}
+                        <input type="hidden" name="liberar" value="1">
+                        <button type="submit" class="btn btn-outline-success" onclick="return confirm('Liberar a revisão detalhada e o gabarito para os alunos após o envio?');"><i class="fas fa-unlock" aria-hidden="true"></i> Liberar revisão</button>
+                    {% endif %}
+                </form>
+                <a href="{% url 'notas_questionario' aplicacao.uuid %}" class="btn btn-info text-white"><i class="fas fa-list-check" aria-hidden="true"></i> Ver Notas</a>
+                <a href="{% url 'estatisticas_questionario' aplicacao.uuid %}" class="btn btn-outline-primary"><i class="fas fa-chart-column" aria-hidden="true"></i> Estatísticas</a>
+            </div>
+
+            <h2 style="margin-top:18px">Como os alunos entram</h2>
+            <p class="ps-info">Pelo menu <strong>Questionários disponíveis</strong> (alunos das turmas acima), ou por este endereço:</p>
+            <div class="ps-link">{{ url_aluno }}</div>
+            <p class="ps-info" style="margin-top:10px">Cada aluno tem {% if aplicacao.duracao_minutos %}<strong>{{ aplicacao.duracao_minutos }} min</strong> a partir de quando abrir o questionário (sem passar do fechamento){% else %}até o fechamento{% endif %}.
+               Ao encerrar antes, quem ainda estiver respondendo tem {{ tolerancia }} minutos para enviar.</p>
+        </section>
+
+        <section class="qv-cartao">
+            <h2>Turma</h2>
+            <div class="ps-filtros" role="group" aria-label="Filtrar alunos">
+                <button type="button" data-filtro="" aria-pressed="true">Todos</button>
+                <button type="button" data-filtro="nao_iniciou" aria-pressed="false">Não iniciaram</button>
+                <button type="button" data-filtro="respondendo" aria-pressed="false">Respondendo</button>
+                <button type="button" data-filtro="entregou" aria-pressed="false">Entregaram</button>
+            </div>
+            <div class="table-responsive">
+            <table class="ps-tabela">
+                <thead><tr><th>Aluno</th><th>Situação</th><th class="opcional">Saídas da página</th><th class="num">Nota</th></tr></thead>
+                <tbody id="corpo"><tr><td colspan="4" class="ps-vazio">Carregando…</td></tr></tbody>
+            </table>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const URL_ESTADO = "{% url 'api_sala' aplicacao.uuid %}";
+    const TOLERANCIA = {{ tolerancia }};
+    const $ = id => document.getElementById(id);
+    let filtro = '', ultimo = null, fechaLocal = null;
+
+    const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const ROTULO = { nao_iniciou: 'Não iniciou', respondendo: 'Respondendo', entregou: 'Entregou' };
+
+    function linha(a) {
+        let situacao = `<span class="ps-estado ${a.estado}">${ROTULO[a.estado]}</span>`;
+        if (a.estado === 'respondendo' && a.segundos_restantes != null) situacao += ` <small class="text-muted">${mmss(a.segundos_restantes)} restantes</small>`;
+        if (a.estado === 'entregou' && a.entregue) situacao += ` <small class="text-muted">às ${esc(a.entregue)}</small>`;
+        if (a.acessos > 1 && a.estado === 'respondendo') situacao += ` <small class="ps-alerta" title="Abriu o questionário mais de uma vez">${a.acessos}º acesso</small>`;
+        const saidas = a.infracoes ? `<span class="ps-alerta">${a.infracoes}</span>` : '<span class="text-muted">0</span>';
+        let nota = '—';
+        if (a.estado === 'entregou') {
+            nota = `<a href="${a.url}">${esc(a.nota)}</a>`;
+            if (a.pendentes) nota += `<div class="ps-pend">${a.pendentes} p/ corrigir</div>`;
+        }
+        return `<tr data-estado="${a.estado}"><td>${esc(a.nome)}</td><td>${situacao}</td><td class="opcional">${saidas}</td><td class="num">${nota}</td></tr>`;
+    }
+
+    function desenhar() {
+        if (!ultimo) return;
+        const d = ultimo, aberto = d.situacao === 'aberto';
+        $('selo').className = 'ps-selo ' + (aberto ? 'aberto' : 'encerrado');
+        $('selo').textContent = aberto ? 'Aberto para a turma' : 'Encerrado';
+        $('fecha').textContent = aberto ? (d.fecha_em ? `Fecha às ${d.fecha_em}. Depois disso ninguém mais inicia.` : 'Sem horário de fechamento.')
+                                        : `Encerrado às ${d.fecha_em}. Use +10 min para reabrir por mais um tempo.`;
+        $('btn-encerrar').disabled = !aberto;
+        $('n-nao').textContent = d.contagem.nao_iniciou;
+        $('n-resp').textContent = d.contagem.respondendo;
+        $('n-ent').textContent = d.contagem.entregou;
+        const lista = d.alunos.filter(a => !filtro || a.estado === filtro);
+        $('corpo').innerHTML = lista.length ? lista.map(linha).join('')
+            : `<tr><td colspan="4" class="ps-vazio">${d.total ? 'Nenhum aluno nesta situação.' : 'As turmas desta aplicação não têm alunos matriculados.'}</td></tr>`;
+    }
+
+    function atualizar() {
+        fetch(URL_ESTADO, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+            .then(r => r.ok ? r.json() : Promise.reject(r.status))
+            .then(d => {
+                ultimo = d;
+                fechaLocal = d.segundos_para_fechar != null ? Date.now() + d.segundos_para_fechar * 1000 : null;
+                desenhar();
+            })
+            .catch(() => { $('fecha').textContent = 'Sem conexão com o servidor; tentando de novo…'; });
+    }
+
+    setInterval(() => {   // relógio local entre uma consulta e outra
+        if (!ultimo) return;
+        $('relogio').textContent = ultimo.situacao === 'aberto' && fechaLocal ? mmss(Math.max(0, (fechaLocal - Date.now()) / 1000)) : '00:00';
+    }, 500);
+
+    document.querySelectorAll('.ps-filtros button').forEach(b => b.addEventListener('click', () => {
+        filtro = b.dataset.filtro;
+        document.querySelectorAll('.ps-filtros button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        desenhar();
+    }));
+
+    $('form-encerrar').addEventListener('submit', e => {
+        const resp = ultimo ? ultimo.contagem.respondendo : 0;
+        const msg = resp ? `Ainda há ${resp} aluno(s) respondendo. Ao encerrar, eles têm ${TOLERANCIA} minutos para enviar; depois disso as respostas não são aceitas.\n\nEncerrar agora?`
+                         : 'Encerrar agora? Ninguém mais poderá iniciar o questionário.';
+        if (!confirm(msg)) e.preventDefault();
+    });
+
+    atualizar();
+    setInterval(atualizar, 4000);
+})();
+</script>
+{% endblock %}

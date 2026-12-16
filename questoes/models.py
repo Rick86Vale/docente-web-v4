@@ -203,6 +203,10 @@ class Questionario(models.Model):
     acesso_link = models.BooleanField(default=False, verbose_name="Acesso por link (sem cadastro)")
     token_link = models.CharField(max_length=32, unique=True, null=True, blank=True, editable=False,
                                   verbose_name="Token do link público")
+    # Aplicação em sala: cópia aberta na hora para a turma da aula, com as mesmas questões, notas e
+    # parâmetros do questionário de origem (que continua com o próprio agendamento e as próprias notas).
+    aplicacao_de = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name='aplicacoes_em_sala', verbose_name="Aplicação em sala de")
 
     def gerar_token_link(self):
         """Novo token aleatório (o link anterior deixa de funcionar). Não salva."""
@@ -249,6 +253,10 @@ class Questionario(models.Model):
             agora = timezone.now()
             return self.data_inicio <= agora <= self.data_fim
         return False
+
+    @property
+    def e_aplicacao_em_sala(self):
+        return self.aplicacao_de_id is not None
 
     @property
     def nota_total(self):

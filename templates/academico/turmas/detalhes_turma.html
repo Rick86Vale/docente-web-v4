@@ -15,6 +15,8 @@
         </div>
         <div class="dt-acoes">
             <a href="{% url 'listar_turmas' %}" class="btn btn-secondary"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar para turmas</a>
+            <a href="{% url 'editar_turma' turma.uuid %}" class="btn btn-secondary"><i class="fas fa-pen" aria-hidden="true"></i> Editar</a>
+            <a href="{% url 'excluir_turma' turma.uuid %}" class="btn btn-outline-danger" data-confirmar-exclusao="{{ turma.nome }}"><i class="fas fa-trash" aria-hidden="true"></i> Excluir turma</a>
         </div>
     </header>
 
@@ -67,4 +69,5 @@
 
 {% block extra_js %}
 <script src="{% static 'js/copiar.js' %}" defer></script>
+<script src="{% static 'js/confirmar-exclusao.js' %}" defer></script>
 {% endblock %}

@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import ItemVersao, Prova, VersaoProva
+from .models import CorrecaoFolha, ItemVersao, Prova, VersaoProva
 
 
 class VersaoInline(admin.TabularInline):
@@ -20,3 +20,10 @@ class ProvaAdmin(admin.ModelAdmin):
 class ItemVersaoAdmin(admin.ModelAdmin):
     list_display = ('versao', 'posicao', 'identificador_questao', 'comum', 'letra_correta')
     list_filter = ('comum',)
+
+
+@admin.register(CorrecaoFolha)
+class CorrecaoFolhaAdmin(admin.ModelAdmin):
+    list_display = ('versao', 'aluno', 'matricula', 'nota', 'acertos', 'erros', 'brancos', 'anuladas', 'professor', 'criada_em')
+    search_fields = ('versao__codigo', 'aluno', 'matricula')
+    readonly_fields = ('criada_em',)

@@ -27,5 +27,6 @@ def criar(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
-    dependencies = [('acesso', '0001_initial')]
+    # usuarios.0003: o campo tipo_usuario precisa existir (banco novo, testes)
+    dependencies = [('acesso', '0001_initial'), ('usuarios', '0003_alter_customuser_tipo_usuario')]
     operations = [migrations.RunPython(criar, migrations.RunPython.noop)]

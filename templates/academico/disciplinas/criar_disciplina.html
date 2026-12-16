@@ -1,65 +1,86 @@
 {% extends 'base.html' %}
-
-{% block extra_css %}
-<style>
-    .form-card {
-        background: #ffffff;
-        padding: 2.5rem;
-        border-radius: 12px;
-        box-shadow: 0 10px 25px rgba(0,0,0,0.05);
-        max-width: 800px; /* Aumentado para acomodar melhor a descrição */
-        margin: 2rem auto;
-    }
-
-    h1 { color: #0f172a; margin-bottom: 1.5rem; font-weight: 600; text-align: center; }
-
-    .form-group { margin-bottom: 1.5rem; }
-    .form-group label { display: block; margin-bottom: 0.5rem; font-weight: 500; color: #475569; }
-    
-    .form-group input, .form-group select, .form-group textarea {
-        width: 100%;
-        padding: 0.8rem;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        font-size: 1rem;
-    }
-
-    /* Destacando a descrição */
-    .form-group textarea {
-        min-height: 250px; /* Altura maior para a descrição */
-        resize: vertical;
-        font-family: inherit;
-    }
-
-    .acoes-form { display: flex; gap: 10px; margin-top: 2rem; justify-content: flex-end; }
-
-
-</style>
-{% endblock %}
+{% load static icones_disciplinas %}
+{% block title %}{% if disciplina %}Editar {{ disciplina.nome }}{% else %}Nova disciplina{% endif %} · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/disciplinas.css' %}">{% endblock %}
 
 {% block content %}
-<div class="form-card">
-    <h1>{% if form.instance.pk %}Editar Disciplina{% else %}Nova Disciplina{% endif %}</h1>
-
-    <form method="post">
-        {% csrf_token %}
-        
-        {% for field in form %}
-            <div class="form-group">
-                {{ field.label_tag }}
-                {{ field }}
-                {% if field.errors %}
-                    <div style="color: #dc2626; font-size: 0.8rem; margin-top: 5px;">{{ field.errors.0 }}</div>
-                {% endif %}
-            </div>
-        {% endfor %}
-
-        <div class="acoes-form">
-            <a href="{% url 'listar_disciplinas' %}" class="btn btn-secondary">Cancelar</a>
-            <button type="submit" class="btn btn-primary">
-                <i class="fas fa-save"></i> Salvar Disciplina
-            </button>
+<div class="dc">
+    <header class="dc-topo">
+        <div>
+            <span class="dc-sobretitulo">{% if disciplina %}Editar disciplina{% else %}Nova disciplina{% endif %}</span>
+            <h1>{% if disciplina %}{{ disciplina.nome }}{% else %}Criar disciplina{% endif %}</h1>
+            <p>{% if disciplina %}O padrão de cores continua o mesmo; troque o ícone quando quiser.{% else %}Dê um nome, escolha um ícone e o sistema atribui um padrão de cores exclusivo.{% endif %}</p>
         </div>
+    </header>
+
+    <form method="post" class="dc-form" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors.0 }}</div>{% endif %}
+        <div class="dc-form-grade">
+            <section class="dc-painel dc-form-campos">
+                <div class="dc-campo">
+                    <label for="{{ form.nome.id_for_label }}">Nome da disciplina</label>
+                    {{ form.nome }}
+                    {% if form.nome.errors %}<div class="dc-erro">{{ form.nome.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="dc-campo">
+                    <label for="{{ form.area.id_for_label }}">Área de conhecimento <span class="dc-opcional">(opcional)</span></label>
+                    {{ form.area }}
+                    {% if form.area.errors %}<div class="dc-erro">{{ form.area.errors.0 }}</div>{% endif %}
+                </div>
+                <div class="dc-campo" style="margin-bottom: 0;">
+                    <label for="{{ form.descricao.id_for_label }}">Descrição <span class="dc-opcional">(opcional)</span></label>
+                    {{ form.descricao }}
+                    {% if form.descricao.errors %}<div class="dc-erro">{{ form.descricao.errors.0 }}</div>{% endif %}
+                </div>
+            </section>
+
+            <aside class="dc-form-lateral">
+                <div class="dc-previa" style="--dc-grad: {{ gradiente_previa }};" aria-live="polite">
+                    <span class="dc-previa-ic" data-previa-ic>{% icone_disciplina icone_atual 'dc-ic' %}</span>
+                    <strong data-previa-nome>{{ form.nome.value|default:"Nome da disciplina" }}</strong>
+                    <span data-previa-icone-nome></span>
+                </div>
+                <p class="dc-ajuda"><i class="fas fa-palette" aria-hidden="true"></i>
+                    {% if disciplina %}Padrão de cores desta disciplina (fixo).{% else %}Padrão de cores atribuído automaticamente, diferente das suas outras disciplinas.{% endif %}</p>
+                <div class="dc-form-acoes">
+                    <a href="{% if disciplina %}{% url 'detalhes_disciplina' disciplina.uuid %}{% else %}{% url 'listar_disciplinas' %}{% endif %}" class="btn btn-secondary">Cancelar</a>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-floppy-disk" aria-hidden="true"></i> {% if disciplina %}Salvar alterações{% else %}Criar disciplina{% endif %}</button>
+                </div>
+            </aside>
+        </div>
+
+        <!-- Centro de ícones -->
+        <section class="dc-painel dc-icones" aria-labelledby="titulo-icones" data-centro-icones data-sprite="{% static 'img/icones-disciplinas.svg' %}">
+            <div class="dc-icones-topo">
+                <h2 class="dc-painel-titulo" id="titulo-icones" style="margin: 0;">Ícone da disciplina</h2>
+                <input type="search" class="dc-icones-busca" placeholder="Buscar ícone (ex.: redes, química, pão)" aria-label="Buscar ícone" data-busca-icone>
+            </div>
+            <div class="dc-icones-filtros" role="group" aria-label="Filtrar por área">
+                <button type="button" class="dc-filtro ativo" data-filtro="">Todos</button>
+                {% for chave, nome, itens in categorias_icones %}<button type="button" class="dc-filtro" data-filtro="{{ chave }}">{{ nome }}</button>{% endfor %}
+            </div>
+            {% if form.icone.errors %}<div class="dc-erro">{{ form.icone.errors.0 }}</div>{% endif %}
+            <div role="radiogroup" aria-label="Ícones">
+            {% for chave, nome, itens in categorias_icones %}
+                <div class="dc-icones-grupo" data-grupo="{{ chave }}">
+                    <h3>{{ nome }}</h3>
+                    <div class="dc-icones-grade">
+                        {% for i in itens %}
+                        <label class="dc-icone" title="{{ i.nome }}" data-categoria="{{ i.categoria }}" data-busca="{{ i.busca }}">
+                            <input type="radio" name="icone" value="{{ i.chave }}" data-nome="{{ i.nome }}"{% if i.chave == icone_atual %} checked{% endif %}>
+                            {% icone_disciplina i.chave 'dc-ic' %}
+                            <span>{{ i.nome }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endfor %}
+            </div>
+            <p class="dc-vazio-busca" data-nenhum hidden>Nenhum ícone encontrado. Tente outra palavra ou escolha um dos <b>Gerais</b>.</p>
+        </section>
     </form>
 </div>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static 'js/disciplinas-icones.js' %}" defer></script>{% endblock %}

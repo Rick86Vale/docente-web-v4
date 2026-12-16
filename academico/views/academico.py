@@ -114,10 +114,26 @@ def editar_turma(request, pk):
 @login_required
 @user_passes_test(eh_professor_ou_staff)
 def excluir_turma(request, pk):
-    def acao_excluir(req, p):
-        get_object_or_404(Turma, pk=p, professor=req.user).delete()
-        return redirect('listar_turmas')
-    return verificar_senha_e_executar(request, acao_excluir, pk)
+    """Exclui a turma do professor: tela de aviso (o que será apagado) + confirmação com a senha."""
+    turma = get_object_or_404(Turma, pk=pk, professor=request.user)
+    erro = ''
+    if request.method == 'POST':
+        if request.user.check_password(request.POST.get('password_confirm') or ''):
+            nome = turma.nome
+            turma.delete()
+            messages.success(request, f"Turma “{nome}” excluída.")
+            return redirect('listar_turmas')
+        erro = "Senha incorreta. A turma não foi excluída."
+    impacto = {
+        'alunos': turma.alunos_na_turma.count(),
+        'avisos': turma.avisos.count(),
+        'eventos': turma.eventos.count(),
+        'disciplinas': turma.disciplinas.count(),
+        'questionarios': turma.questionarios_atribuidos.count(),
+        'quizzes': turma.partidas_quiz.count(),
+    }
+    return render(request, 'academico/turmas/excluir_turma.html',
+                  {'turma': turma, 'impacto': impacto, 'erro': erro}, status=400 if erro else 200)
 
 @login_required
 @user_passes_test(eh_professor)

@@ -1,26 +1,6 @@
 /* Detalhe da prova: arrastar e soltar para mudar a ordem das questões da versão aberta. */
 (function () {
     'use strict';
-    // Layout de impressão escolhido aqui vai junto nos links de imprimir (?layout=...)
-    var sel = document.querySelector('[data-layout-impressao]');
-    if (sel) {
-        try { sel.value = localStorage.getItem('dw-prova-layout') || 'padrao'; } catch (e) { /* ok */ }
-        if (!sel.value) sel.value = 'padrao';
-        var atualizar = function () {
-            document.querySelectorAll('[data-link-impressao]').forEach(function (a) {
-                var u = new URL(a.href, window.location.href);
-                u.searchParams.set('layout', sel.value);
-                a.href = u.pathname + u.search;
-            });
-            try { localStorage.setItem('dw-prova-layout', sel.value); } catch (e) { /* ok */ }
-        };
-        sel.addEventListener('change', atualizar);
-        atualizar();
-    }
-})();
-
-(function () {
-    'use strict';
     var lista = document.querySelector('[data-itens]');
     if (!lista) return;
     var status = document.querySelector('[data-salvo]');
@@ -102,5 +82,28 @@
         var anterior = ordemAntes;
         arrastado = null; ordemAntes = null;
         if (mudou) { renumerar(); salvar(anterior); }
+    });
+})();
+
+/* Linhas para resposta de cada questão: salva sozinho ao alterar (vale para todas as versões). */
+(function () {
+    'use strict';
+    document.querySelectorAll('[data-linhas-form]').forEach(function (form) {
+        var campo = form.querySelector('[data-linhas-input]');
+        var token = form.querySelector('input[name=csrfmiddlewaretoken]').value;
+        form.addEventListener('submit', function (e) { e.preventDefault(); salvar(); });
+        campo.addEventListener('change', salvar);
+        function salvar() {
+            var n = Math.max(0, Math.min(60, parseInt(campo.value, 10) || 0));
+            campo.value = n;
+            campo.classList.remove('salvo', 'erro');
+            fetch(form.action, {
+                method: 'POST', credentials: 'same-origin',
+                headers: { 'X-CSRFToken': token, 'Accept': 'application/json' },
+                body: new FormData(form)
+            }).then(function (r) { return r.json(); })
+              .then(function (d) { campo.classList.add(d.ok ? 'salvo' : 'erro'); campo.title = d.ok ? 'Salvo' : 'Não foi possível salvar'; })
+              .catch(function () { campo.classList.add('erro'); campo.title = 'Não foi possível salvar'; });
+        }
     });
 })();

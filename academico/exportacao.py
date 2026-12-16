@@ -206,21 +206,25 @@ def contexto_apostila(disciplina, aulas):
 
 
 def dados_disciplina(disciplina, aulas, mapa=None, pdfs_locais=None, arquivos_md=None):
-    """Conteúdo do disciplina.json (usado pelo ZIP e pela exportação só em JSON)."""
+    """Conteúdo do disciplina.json do pacote: é o que a importação lê para recriar a disciplina."""
     mapa, pdfs_locais, arquivos_md = mapa or {}, pdfs_locais or {}, arquivos_md or {}
     return {
         'formato': 'docente-web/disciplina',
-        'versao': 3,
+        'versao': 6,
         'exportado_em': timezone.localtime().isoformat(timespec='seconds'),
         'nome': disciplina.nome,
         'codigo': disciplina.codigo,
         'descricao': disciplina.descricao or '',
         'area': str(disciplina.area) if disciplina.area else '',
+        'modelo_slides': disciplina.modelo_slides,
+        'gradiente': disciplina.gradiente,
+        'icone': disciplina.icone,
         'aulas': [{
             'ordem': aula.ordem,
             'titulo': aula.titulo,
             'publicado': aula.publicado,
             'sempre_ultima': aula.sempre_ultima,
+            'edicao_concluida': aula.edicao_concluida,
             **({'arquivo': arquivos_md[aula.pk]} if aula.pk in arquivos_md else {}),
             'conteudo': _reescrever(aula.conteudo, mapa),
             'videos': [{'titulo': v.titulo, 'url': v.url,
@@ -431,7 +435,8 @@ def baixar_pdfs_das_aulas(aulas):
 
 
 # ======================================================================================
-# Importação: aceita o pacote .zip gerado acima (com imagens) e o .json antigo.
+# Importação do pacote .zip gerado acima. Aceita também .json de versões anteriores do sistema
+# (exportação só de dados e backups antigos de exclusão), que não trazem imagens.
 # ======================================================================================
 class ErroImportacao(Exception):
     """Problema no arquivo enviado; a mensagem é exibida ao professor."""
@@ -515,12 +520,33 @@ def _restaurar_imagens(texto, urls):
     return re.sub(r'(^|[\s("\'=])(?:\.\./)?(imagens/[^\s"\'()<>]+)', troca, texto)
 
 
+def _gradiente_importado(valor, professor):
+    """Restaura o gradiente do arquivo. Se o professor já tiver uma disciplina com exatamente o mesmo
+    gradiente (ex.: importou uma cópia da própria disciplina), mantém as mesmas cores, na mesma ordem,
+    e só muda o ângulo, para as duas continuarem distinguíveis. Inválido/ausente: None."""
+    from . import gradientes
+    from .models import Disciplina
+
+    g = gradientes.normalizar(valor)
+    if g is None:
+        return None
+    em_uso = list(Disciplina.objects.filter(professor=professor).values_list('gradiente', flat=True))
+    if not any(gradientes.mesmo(g, u) for u in em_uso):
+        return g
+    for angulo in (180, 90, 45, 225, 270, 315, 0, 160, 110, 200):
+        candidato = {**g, 'angulo': (g['angulo'] + angulo) % 360}
+        if not any(gradientes.mesmo(candidato, u) for u in em_uso):
+            return candidato
+    return g
+
+
 def importar_disciplina_de_arquivo(arquivo, professor, area=None):
     """Cria a disciplina a partir de um .zip (com imagens) ou .json. Retorna (disciplina, resumo)."""
     from django.core.files.storage import default_storage
     from django.db import transaction
 
-    from .models import Aula, Disciplina, LinkUtil, PDF, Video
+    from .models import AreaConhecimento, Aula, Disciplina, LinkUtil, PDF, Video
+    from .slides_modelos import MODELO_PADRAO, MODELOS_SLIDES
 
     if arquivo.size > _TAMANHO_MAX_ENVIO:
         raise ErroImportacao("O arquivo enviado é grande demais (máximo de 200 MB).")
@@ -546,6 +572,14 @@ def importar_disciplina_de_arquivo(arquivo, professor, area=None):
     # Ordena pela ordem original e renumera 1, 2, 3... (evita ordens repetidas no arquivo)
     aulas.sort(key=lambda a: (bool(a.get('sempre_ultima')), _int(a.get('ordem'), 10**6)))
 
+    # Área: a escolhida na tela; senão, a área do arquivo se o professor tiver uma com o mesmo nome
+    if area is None and str(dados.get('area') or '').strip():
+        area = AreaConhecimento.objects.filter(professor=professor, nome__iexact=str(dados['area']).strip()).first()
+    modelo_slides = dados.get('modelo_slides') if dados.get('modelo_slides') in MODELOS_SLIDES else MODELO_PADRAO
+    gradiente = _gradiente_importado(dados.get('gradiente'), professor)
+    from .icones import valido as icone_valido
+    icone = dados.get('icone') if icone_valido(dados.get('icone')) else ''   # desconhecido: ícone padrão
+
     urls, salvos = _salvar_imagens(imagens)
     try:
         with transaction.atomic():
@@ -554,6 +588,9 @@ def importar_disciplina_de_arquivo(arquivo, professor, area=None):
                 descricao=str(dados.get('descricao') or ''),
                 professor=professor,
                 area=area,
+                modelo_slides=modelo_slides,
+                gradiente=gradiente or {},
+                icone=icone,   # vazio (arquivo antigo/inválido): o save() escolhe um novo
             )
             resumo = {'aulas': 0, 'imagens': len(urls), 'recursos': 0}
             for posicao, a in enumerate(aulas, start=1):
@@ -563,6 +600,7 @@ def importar_disciplina_de_arquivo(arquivo, professor, area=None):
                     ordem=posicao,
                     publicado=bool(a.get('publicado', False)),
                     sempre_ultima=bool(a.get('sempre_ultima', False)),
+                    edicao_concluida=bool(a.get('edicao_concluida', False)),
                     conteudo=_restaurar_imagens(str(a.get('conteudo') or ''), urls),
                 )
                 resumo['aulas'] += 1

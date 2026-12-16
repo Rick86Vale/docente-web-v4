@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+{% load static provas_extras %}
+{% block title %}Corrigir pelo celular · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static_v 'css/provas-leitor.css' %}">{% endblock %}
+
+{% block content %}
+<div class="lt" id="leitor" data-codigo="{{ versao.codigo|default:'' }}" data-url-base="{% url 'provas:leitor' %}">
+    {% csrf_token %}
+
+    {# Aberto no computador: o leitor usa a câmera traseira do celular #}
+    <section class="lt-desktop" data-desktop hidden>
+        <span class="lt-desktop-ic" aria-hidden="true"><i class="fas fa-mobile-screen-button"></i></span>
+        <h1>Abra o leitor no celular</h1>
+        <p>A correção pela câmera foi feita para o <b>smartphone do professor</b>: ela usa a câmera traseira para ler o QR Code e as bolinhas da Folha de Resposta.</p>
+        {% qr_svg url_esta_tela as qr_tela %}
+        {% if qr_tela %}<div class="lt-desktop-qr" role="img" aria-label="QR Code para abrir esta tela no celular">{{ qr_tela }}</div>
+        <p class="lt-mudo">Aponte a câmera do celular para o QR Code acima (entre com a mesma conta de professor).</p>
+        {% else %}<p class="lt-mudo">No celular, entre com a mesma conta e abra: <code class="lt-url">{{ url_esta_tela }}</code> — ou leia o QR Code impresso na Folha de Resposta, que abre o leitor já na versão certa.</p>{% endif %}
+        <div class="lt-desktop-acoes">
+            <a href="{% url 'provas:listar' %}" class="btn btn-secondary"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar às provas</a>
+            <button type="button" class="btn btn-link" data-forcar>Usar mesmo assim neste aparelho</button>
+        </div>
+    </section>
+
+    <div class="lt-app" data-app>
+        <header class="lt-topo">
+            <a href="{% url 'provas:listar' %}" class="lt-voltar" aria-label="Voltar às provas"><i class="fas fa-arrow-left" aria-hidden="true"></i></a>
+            <div class="lt-topo-txt">
+                <h1>Corrigir pelo celular</h1>
+                <span class="lt-versao-atual" data-versao-rotulo>Nenhuma prova carregada</span>
+            </div>
+            <label class="lt-notamax" title="Valor total da prova">
+                <span>Nota máx.</span>
+                <input type="number" inputmode="decimal" min="0.5" max="1000" step="0.5" value="10" data-nota-max>
+            </label>
+        </header>
+
+        <ol class="lt-passos" aria-label="Etapas">
+            <li data-passo="a" class="atual"><span>1</span> QR Code</li>
+            <li data-passo="b"><span>2</span> Folha</li>
+            <li data-passo="c"><span>3</span> Nota</li>
+        </ol>
+
+        <div class="lt-aviso" data-aviso role="status" aria-live="polite" hidden></div>
+
+        {# Câmera (compartilhada pelas etapas A e B) #}
+        <div class="lt-camera" data-camera hidden>
+            <video data-video playsinline muted autoplay></video>
+            <div class="lt-mira-qr" data-mira-qr aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <div class="lt-guia" data-guia aria-hidden="true" hidden>
+                <i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i>
+                <span class="lt-guia-txt">Encaixe os 4 quadrados pretos da grade nos cantos</span>
+            </div>
+            <span class="lt-status" data-status></span>
+            <button type="button" class="lt-lanterna" data-lanterna hidden aria-pressed="false" aria-label="Lanterna"><i class="fas fa-bolt" aria-hidden="true"></i></button>
+        </div>
+
+        {# Etapa A — QR Code #}
+        <section class="lt-etapa" data-etapa="a">
+            <p class="lt-dica" data-dica-qr>Aponte para o <b>QR Code</b> no quadro de identificação da Folha de Resposta.</p>
+            <div class="lt-botoes">
+                <button type="button" class="btn btn-primary lt-btn-grande" data-abrir-camera><i class="fas fa-camera" aria-hidden="true"></i> Abrir câmera</button>
+            </div>
+            <details class="lt-manual" data-manual>
+                <summary><i class="fas fa-keyboard" aria-hidden="true"></i> Sem QR Code? Digite o código ou escolha a prova</summary>
+                <form class="lt-manual-form" data-form-codigo>
+                    <label for="lt-codigo">Código da versão (abaixo do QR Code)</label>
+                    <div class="lt-linha">
+                        <input id="lt-codigo" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="P2612X3N3-01" data-codigo-input>
+                        <button type="submit" class="btn btn-primary">Carregar</button>
+                    </div>
+                </form>
+                {% if provas %}
+                <label for="lt-escolha">Ou escolha</label>
+                <select id="lt-escolha" data-escolha>
+                    <option value="">Selecione a prova e a versão…</option>
+                    {% for p in provas %}<optgroup label="{{ p.codigo }} · {{ p.titulo|truncatechars:40 }}">
+                        {% for v in p.versoes.all %}<option value="{{ v.codigo }}">{{ v.codigo }} — versão {{ v.numero|stringformat:"02d" }}</option>{% endfor %}
+                    </optgroup>{% endfor %}
+                </select>
+                {% endif %}
+            </details>
+        </section>
+
+        {# Etapa B — enquadrar e ler a grade #}
+        <section class="lt-etapa" data-etapa="b" hidden>
+            <div class="lt-cartao lt-gab" data-gab-resumo></div>
+            <div class="lt-botoes">
+                <button type="button" class="btn btn-primary lt-btn-grande" data-capturar><i class="fas fa-circle-dot" aria-hidden="true"></i> Ler a folha</button>
+                <label class="btn btn-secondary lt-foto">
+                    <i class="fas fa-image" aria-hidden="true"></i> Usar uma foto
+                    <input type="file" accept="image/*" capture="environment" data-foto>
+                </label>
+            </div>
+            <label class="lt-check"><input type="checkbox" data-auto checked> Ler sozinho quando as 4 marcas aparecerem</label>
+            <button type="button" class="lt-link" data-trocar-versao><i class="fas fa-qrcode" aria-hidden="true"></i> Ler outro QR Code</button>
+        </section>
+
+        {# Etapa C — resultado e conferência #}
+        <section class="lt-etapa" data-etapa="c" hidden>
+            <div class="lt-nota" data-nota-cartao>
+                <div class="lt-nota-valor"><b data-nota>0</b><span>/ <span data-nota-max-txt>10</span></span></div>
+                <div class="lt-nota-meta" data-nota-meta></div>
+            </div>
+            <ul class="lt-contagem" data-contagem></ul>
+            <p class="lt-duvidas" data-duvidas hidden></p>
+
+            <div class="lt-filtro" role="radiogroup" aria-label="Mostrar no espelho">
+                <label><input type="radio" name="lt-filtro" value="todas" checked> Todas</label>
+                <label><input type="radio" name="lt-filtro" value="conferir"> Erros, brancos e dúvidas</label>
+            </div>
+            <p class="lt-mudo lt-espelho-ajuda">Toque numa bolinha para corrigir a leitura; a nota é recalculada na hora. <span class="lt-leg"><i class="lt-b gab"></i> gabarito</span></p>
+            <ol class="lt-espelho" data-espelho></ol>
+
+            <details class="lt-foto-conf">
+                <summary><i class="fas fa-image" aria-hidden="true"></i> Ver a foto conferida</summary>
+                <canvas data-conferencia></canvas>
+            </details>
+
+            <div class="lt-cartao lt-aluno">
+                <label for="lt-aluno">Aluno <span class="lt-mudo">(opcional)</span></label>
+                <input id="lt-aluno" type="text" autocomplete="off" data-aluno placeholder="Nome do aluno">
+                <label for="lt-matricula">Matrícula <span class="lt-mudo">(opcional)</span></label>
+                <input id="lt-matricula" type="text" inputmode="numeric" autocomplete="off" data-matricula>
+            </div>
+            <div class="lt-botoes lt-botoes-fim">
+                <button type="button" class="btn btn-primary lt-btn-grande" data-salvar-proxima><i class="fas fa-floppy-disk" aria-hidden="true"></i> Salvar e ler a próxima</button>
+                <button type="button" class="btn btn-secondary" data-proxima><i class="fas fa-forward" aria-hidden="true"></i> Próxima sem salvar</button>
+            </div>
+            <a class="lt-link" data-link-correcoes href="#" hidden><i class="fas fa-list-check" aria-hidden="true"></i> Folhas salvas desta prova</a>
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static_v 'js/provas-omr.js' %}"></script>
+<script src="{% static_v 'js/provas-leitor.js' %}"></script>
+{% endblock %}

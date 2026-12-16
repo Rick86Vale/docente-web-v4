@@ -1,0 +1,20 @@
+{# Indicador das etapas da prova. Espera: etapa (1, 2 ou 3) e prova (pode ser None na etapa 1 de uma prova nova) #}
+<nav class="pv-etapas" aria-label="Etapas da prova">
+    <ol>
+        <li class="{% if etapa == 1 %}atual{% elif etapa > 1 %}feita{% endif %}">
+            {% if prova and etapa != 1 %}<a href="{% url 'provas:configurar' prova.uuid %}">{% else %}<span>{% endif %}
+                <b>1</b><span class="txt">Configuração<small>cabeçalho, tipo e versões</small></span>
+            {% if prova and etapa != 1 %}</a>{% else %}</span>{% endif %}
+        </li>
+        <li class="{% if etapa == 2 %}atual{% elif etapa > 2 %}feita{% endif %}">
+            {% if prova and etapa != 2 %}<a href="{% url 'provas:questoes' prova.uuid %}">{% else %}<span>{% endif %}
+                <b>2</b><span class="txt">Questões<small>escolha e ordem</small></span>
+            {% if prova and etapa != 2 %}</a>{% else %}</span>{% endif %}
+        </li>
+        <li class="{% if etapa == 3 %}atual{% endif %}">
+            {% if prova and etapa != 3 and not prova.rascunho %}<a href="{% url 'provas:impressao' prova.uuid %}">{% else %}<span>{% endif %}
+                <b>3</b><span class="txt">Impressão<small>versões e layout</small></span>
+            {% if prova and etapa != 3 and not prova.rascunho %}</a>{% else %}</span>{% endif %}
+        </li>
+    </ol>
+</nav>

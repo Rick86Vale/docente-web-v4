@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% load static provas_extras %}
+{% block title %}Correções · {{ prova.codigo }} · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static_v 'css/provas.css' %}">{% endblock %}
+
+{% block content %}
+<div class="pv">
+    <a href="{% url 'provas:impressao' prova.uuid %}" class="pv-voltar"><i class="fas fa-arrow-left" aria-hidden="true"></i> {{ prova.codigo }}</a>
+    <header class="pv-topo">
+        <div>
+            <h1><span class="pv-icone" aria-hidden="true"><i class="fas fa-list-check"></i></span> FOLHAS CORRIGIDAS <span class="pv-selo pv-codigo">{{ prova.codigo }}</span></h1>
+            <p class="pv-sub"><b>{{ prova.titulo }}</b> — folhas de resposta lidas e salvas pelo leitor do celular{% if media is not None %} · média <b>{{ media }}</b>{% endif %}.</p>
+        </div>
+        <a href="{% url 'provas:leitor' %}" class="btn btn-primary pv-so-celular"><i class="fas fa-camera" aria-hidden="true"></i> Corrigir pelo celular</a>
+    </header>
+
+    <section class="pv-cartao">
+        {% if correcoes %}
+        <div class="pv-tabela-rolagem">
+        <table class="pv-tabela">
+            <thead><tr><th>Data</th><th>Versão</th><th>Aluno</th><th>Matrícula</th><th class="num">Acertos</th><th class="num">Erros</th><th class="num">Brancos</th><th class="num">Anuladas</th><th class="num">Nota</th><th><span class="sr-only">Ações</span></th></tr></thead>
+            <tbody>
+            {% for c in correcoes %}
+            <tr>
+                <td>{{ c.criada_em|date:"d/m/Y H:i" }}</td>
+                <td class="pv-codigo">{{ c.versao.codigo }}</td>
+                <td>{{ c.aluno|default:"—" }}</td>
+                <td>{{ c.matricula|default:"—" }}</td>
+                <td class="num">{{ c.acertos }}</td>
+                <td class="num">{{ c.erros }}</td>
+                <td class="num">{{ c.brancos }}</td>
+                <td class="num">{{ c.anuladas }}</td>
+                <td class="num"><b>{{ c.nota }}</b> <small>/ {{ c.nota_maxima|floatformat:"-2" }}</small>{% if c.ajustes_manuais %} <span class="pv-selo ambar" title="Bolinhas corrigidas à mão na conferência">{{ c.ajustes_manuais }} ajuste{{ c.ajustes_manuais|pluralize }}</span>{% endif %}</td>
+                <td><form method="post" action="{% url 'provas:excluir_correcao' prova.uuid c.pk %}" onsubmit="return confirm('Excluir esta correção?');">{% csrf_token %}<button type="submit" class="btn btn-sm btn-danger" aria-label="Excluir correção de {{ c.aluno|default:'sem nome' }}"><i class="fas fa-trash" aria-hidden="true"></i></button></form></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% else %}
+        <div class="pv-vazio"><i class="fas fa-camera" aria-hidden="true"></i>Nenhuma folha corrigida ainda. No celular, leia o QR Code da Folha de Resposta (ou abra <b>Provas › Corrigir pelo celular</b>) para corrigir e salvar as notas.</div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

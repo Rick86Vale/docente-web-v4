@@ -13,6 +13,14 @@
         table { border-collapse: collapse; min-width: 100%; font-size: 10pt; }
         th, td { border: 1px solid #9ca3af; padding: 5px 8px; text-align: center; white-space: nowrap; }
         th { background: #f3f4f6; }
+        h2 { font-size: 13pt; margin: 22px 0 4px; }
+        .esperadas { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+        .esperadas li { border: 1px solid #d1d5db; border-left: 4px solid #4338ca; border-radius: 6px; padding: 10px 12px; break-inside: avoid; }
+        .esperadas .topo { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font-size: 9.5pt; color: #4b5563; }
+        .esperadas .topo b { font-family: ui-monospace, Menlo, monospace; color: #111827; }
+        .esperadas .enun { margin: 6px 0; font-size: 10pt; }
+        .esperadas .resp { margin: 0; padding: 8px 10px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 5px; font-size: 10pt; }
+        .esperadas .resp.vazia { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
         td small { display: block; color: #6b7280; font-size: 8pt; font-family: ui-monospace, Menlo, monospace; }
         td.exc { background: #fffbeb; }
         .barra { margin-bottom: 16px; }
@@ -35,5 +43,21 @@
             </tbody>
         </table>
     </div>
+
+    {% if esperadas %}
+    <h2>Respostas esperadas — questões discursivas</h2>
+    <p class="sub">A mesma questão pode estar em posições diferentes em cada versão.</p>
+    <ol class="esperadas">
+        {% for e in esperadas %}
+        <li>
+            <div class="topo"><b>{{ e.questao.identificador }}</b>
+                <span>{% for codigo, pos in e.posicoes %}{% if pos %}{{ codigo }}: questão {{ pos }}{% else %}{{ codigo }}: —{% endif %}{% if not forloop.last %} · {% endif %}{% endfor %}</span></div>
+            <p class="enun">{{ e.questao.enunciado|linebreaksbr }}</p>
+            {% if e.questao.gabarito %}<p class="resp"><strong>Resposta esperada:</strong> {{ e.questao.gabarito|linebreaksbr }}</p>
+            {% else %}<p class="resp vazia">Resposta esperada não cadastrada nesta questão.</p>{% endif %}
+        </li>
+        {% endfor %}
+    </ol>
+    {% endif %}
 </body>
 </html>

@@ -50,6 +50,9 @@
         display: grid; grid-template-columns: 3fr 1.3fr; gap: 1.6mm 4mm; }
     .cab-campos .campo { display: flex; align-items: flex-end; gap: 1.6mm; white-space: nowrap; font-weight: 600; }
     .cab-campos .campo::after { content: ""; flex: 1; border-bottom: .8pt solid #6b7280; height: 1.1em; }
+    .cab-campos .campo .valor { font-weight: 500; }
+    body.embed { background: #cbd5e1; }
+    body.embed .folha { margin: 14px auto; }
     .cab-campos .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
     .cab-nota { grid-column: 2; border-top: 1pt solid var(--cor); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.4mm; }
     .cab-nota small { font-size: .74em; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--suave); }
@@ -87,6 +90,10 @@
     body.modo-grande .alts.em-grade img { max-height: 48mm; }
     body.modo-extragrande .alts.em-grade img, body.modo-extragrande .alts img { max-height: 62mm; }
     .linhas { margin-top: 2mm; }
+    /* Muitas linhas: a questão pode continuar na página seguinte (o enunciado fica junto das primeiras linhas) */
+    .questao.longa { break-inside: auto; page-break-inside: auto; -webkit-column-break-inside: auto; }
+    .questao.longa .enun { break-after: avoid; }
+    .linhas div { break-inside: avoid; }
     .linhas div { border-bottom: .7pt solid var(--linha); height: 8mm; }
     body.modo-duas .linhas div { height: 7mm; }
     body.modo-grande .linhas div { height: 11mm; }
@@ -99,6 +106,16 @@
     .q-corpo table { width: 100%; max-width: 100%; border-collapse: collapse; table-layout: fixed; margin: 1.6mm 0; font-size: .92em; }
     .q-corpo th, .q-corpo td { border: .6pt solid var(--linha); padding: 1mm 1.6mm; overflow-wrap: anywhere; vertical-align: top; }
     .q-corpo img { max-width: 100%; height: auto; }
+
+    /* --- Versão do professor (com respostas) --- */
+    .faixa-professor { margin: 0 0 3mm; padding: 1.4mm 3mm; border: 1pt solid #b91c1c; border-radius: 1.5mm; color: #b91c1c; background: #fef2f2;
+        font: 700 8.5pt/1.3 "Inter", Arial, sans-serif; text-transform: uppercase; letter-spacing: .05em; text-align: center; column-span: all; }
+    .alts li.correta { font-weight: 700; background: #dcfce7; border-radius: 1mm; box-shadow: 0 0 0 .8mm #dcfce7; }
+    .alts li.correta .marca::after { content: " ✓"; color: #15803d; }
+    .resposta-esperada { margin-top: 2mm; padding: 2mm 3mm; border: .8pt solid #86efac; border-left: 1.6mm solid #16a34a; border-radius: 1.5mm;
+        background: #f0fdf4; font-size: .94em; overflow-wrap: anywhere; break-inside: avoid; }
+    .resposta-esperada.vazia { border-color: #fecaca; border-left-color: #dc2626; background: #fef2f2; color: #991b1b; }
+    .gab-diss { font-size: .92em; }
 
     /* --- Gabarito e rodapés --- */
     .gab { break-before: page; column-span: all; }
@@ -119,6 +136,64 @@
         body.modo-duas .corpo { column-count: 1; }
     }
 
+    /* ===== Folha de Resposta (pág. 1) e seu verso (pág. 2) de cada versão =====
+       Medidas fixas (mm/pt): não mudam com os modos Duas colunas / Letra grande, para a leitura óptica. */
+    .folha.fr, .folha.rosto { font: 8.6pt/1.32 "Inter", system-ui, -apple-system, "Segoe UI", Arial, sans-serif; color: #000; }
+    .folha.fr .cab, .folha.rosto .cab { font-size: 9pt; grid-template-columns: minmax(0, 1fr) 36mm; border-width: 1.2pt; margin-bottom: 2.4mm; }
+    .cab.cab-simples .cab-id { border-right: 1pt solid var(--cor); }
+    .fr-titulo { margin: 0 0 1.8mm; text-align: center; font-size: 13pt; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    .fr-box { border: .9pt solid #000; border-radius: 1.6mm; padding: 2mm 2.6mm; }
+    .fr-box h3 { margin: 0 0 1.2mm; font-size: 8.4pt; font-weight: 800; letter-spacing: .03em; }
+    .fr-topo { display: grid; grid-template-columns: minmax(0, 1fr) 52mm; gap: 2.6mm; margin-bottom: 2mm; }
+    .fr-instr ol { margin: 0; padding-left: 4.6mm; font-size: 7.6pt; line-height: 1.3; }
+    .fr-instr li + li { margin-top: .6mm; }
+    .fr-exemplo { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+    .fr-mini { width: 34mm; }
+    .bolha { display: inline-block; width: 3.3mm; height: 3.3mm; border: 1px solid #000; border-radius: 50%; background: #fff; vertical-align: middle; flex: none; }
+    .bolha.cheia { background: #000; }
+    .fr-linha { display: grid; grid-template-columns: 6.8mm repeat(5, minmax(0, 1fr)); align-items: center; justify-items: center; height: 4.55mm; }
+    .fr-linha .n { justify-self: start; padding-left: .5mm; font-weight: 700; font-size: 7.3pt; font-variant-numeric: tabular-nums; }
+    .fr-letras { height: 3.8mm; font-weight: 800; font-size: 7.8pt; }
+    .fr-id { display: grid; grid-template-columns: 33mm minmax(0, 1fr); gap: 2.6mm; margin-bottom: 2mm; }
+    .fr-qr { border: .9pt solid #000; border-radius: 1.6mm; padding: 2mm; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2mm; }
+    .fr-qr-img { width: 26mm; height: 26mm; }
+    .fr-qr-img svg { width: 100%; height: 100%; display: block; }
+    .fr-qr-fallback { width: 26mm; height: 26mm; border: .8pt dashed #6b7280; border-radius: 1mm; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; gap: 1mm; background: repeating-linear-gradient(45deg, #fff 0 2mm, #f3f4f6 2mm 4mm); }
+    .fr-qr-fallback small { font-size: 6.4pt; text-transform: uppercase; letter-spacing: .1em; color: #4b5563; }
+    .fr-qr-fallback b { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 7.6pt; background: #fff; padding: .4mm 1mm; }
+    .fr-qr-cod { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 7pt; font-weight: 700; }
+    .fr-dados { border: .9pt solid #000; border-radius: 1.6mm; padding: 1.6mm 2.6mm 1.4mm; display: flex; flex-direction: column; gap: 1.5mm; }
+    .fr-dados-cab { display: flex; align-items: baseline; gap: 4mm; padding-bottom: 1.2mm; border-bottom: .6pt solid #9ca3af; }
+    .fr-dados-cab > b { font-size: 8.6pt; text-transform: uppercase; letter-spacing: .03em; margin-right: auto; }
+    .fr-data { white-space: nowrap; }
+    .fr-cod { white-space: nowrap; color: #b91c1c; font-weight: 700; }
+    .fr-cod b { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10pt; font-weight: 800; }
+    .fr-campo { display: flex; align-items: flex-end; gap: 1.6mm; white-space: nowrap; font-weight: 600; min-height: 5mm; }
+    .fr-preencher { flex: 1; min-width: 0; border-bottom: .7pt solid #000; min-height: 4mm; font-weight: 500; overflow: hidden; text-overflow: ellipsis; padding-left: 1mm; }
+    .fr-preencher.curto { flex: none; display: inline-block; width: 22mm; text-align: center; letter-spacing: .1em; }
+    .fr-campos2 { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 4mm; }
+    .fr-assinatura { border-top: .6pt solid #9ca3af; padding-top: 1.4mm; min-height: 7.4mm; }
+    .fr-fiscal { display: flex; flex-wrap: wrap; align-items: center; gap: 1.2mm 6mm; padding: 1.6mm 2.6mm; border: .9pt solid #000; border-radius: 1.6mm;
+        background: #f3f4f6; font-size: 7.6pt; margin-bottom: 2mm; }
+    .fr-fiscal > b { font-size: 7.8pt; letter-spacing: .03em; width: 100%; }
+    .fr-fiscal > span { display: inline-flex; align-items: center; gap: 1.4mm; }
+    .fr-aviso { margin: 0 0 1.6mm; font-size: 7.1pt; color: #374151; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .fr-prof { font-size: 7.4pt; letter-spacing: .03em; color: #b91c1c; text-transform: none; font-weight: 700; vertical-align: middle; }
+    .fr-grade-moldura { position: relative; width: 184mm; max-width: 100%; margin-inline: auto; padding: 5.5mm 6.5mm; }
+    /* Leitor pelo celular (provas/static/js/provas-omr.js): largura fixa em mm = geometria fixa entre as 4 marcas */
+    .fid { position: absolute; width: 4.5mm; height: 4.5mm; background: #000; }
+    .fid.tl { top: 0; left: 0; } .fid.tr { top: 0; right: 0; } .fid.bl { bottom: 0; left: 0; } .fid.br { bottom: 0; right: 0; }
+    .fr-fileira { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2.6mm; }
+    .fr-fileira + .fr-fileira { margin-top: 3mm; }
+    .fr-bloco { border: .6pt solid #6b7280; border-radius: 1mm; padding: .6mm 1mm .8mm; }
+    .fr-bloco .fr-letras { border-bottom: .6pt solid #9ca3af; margin-bottom: .4mm; }
+    .fr-bloco .fr-linha:not(.fr-letras):nth-child(odd) { background: #f1f5f9; }
+    .fr-rodape { margin: 1mm 0 0; display: flex; justify-content: space-between; font-size: 6.8pt; color: #6b7280; }
+    /* Verso da Folha de Resposta: página em branco, só com o rodapé */
+    .folha.rosto { display: flex; flex-direction: column; justify-content: flex-end; }
+    @media screen and (max-width: 800px) { .folha.fr { overflow-x: auto; } .folha.fr > * { min-width: 176mm; } }
+
     /* --- Impressão --- */
     @page { size: A4; margin: 12mm 12mm 14mm;
         @bottom-right { content: "Página " counter(page) " de " counter(pages); font: 7.5pt "Inter", Arial, sans-serif; color: #6b7280; } }
@@ -127,6 +202,12 @@
         .barra, .so-tela { display: none !important; }
         .folha { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
         .folha + .folha { break-before: page; }
+        /* Folha de Resposta e seu verso: exatamente 1 página cada, com quebra antes e depois */
+        .folha.fr, .folha.rosto { height: 268mm; overflow: hidden; break-before: page; break-after: page; page-break-before: always; page-break-after: always; }
+        .folha.fr:first-child, body > .barra + .folha.fr { break-before: auto; page-break-before: auto; }
+        /* Só as Folhas de Resposta: 1 página A4 por versão, quebra entre elas e nenhuma página extra no fim */
+        body.so-folha .folha:not(.fr) { display: none !important; }
+        body.so-folha .folha.fr:last-of-type { break-after: auto; page-break-after: auto; }
         .separador { height: 265mm; break-inside: avoid; }
         a { color: inherit; text-decoration: none; }
     }

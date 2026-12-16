@@ -1,68 +1,57 @@
 <!-- path: templates/academico/disciplinas/lista_disciplinas.html -->
-
 {% extends 'base.html' %}
+{% load static icones_disciplinas %}
+{% block title %}Minhas disciplinas · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/disciplinas.css' %}">{% endblock %}
 
 {% block content %}
-<div style="max-width: 1000px; margin: 0 auto; padding: 20px;">
-    
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; flex-wrap: wrap; gap: 15px;">
-        <h1>📚 Minhas Disciplinas</h1>
-        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <!-- Botão de Importar Disciplina (Topo) -->
-            <a href="{% url 'importar_disciplina' %}" class="btn btn-success" title="Importar Disciplina">
-                <i class="fas fa-file-import me-1"></i> Importar Disciplina
-            </a>
-            <a href="{% url 'criar_disciplina' %}" class="btn btn-primary">
-                <i class="fas fa-plus me-1"></i> Nova Disciplina
-            </a>
+<div class="dc">
+    <header class="dc-topo">
+        <div>
+            <span class="dc-sobretitulo">Área do professor</span>
+            <h1>Minhas disciplinas</h1>
+            <p>{{ total }} disciplina{{ total|pluralize }}{% if disciplinas_por_area|length > 1 %} em {{ disciplinas_por_area|length }} áreas{% endif %}. Cada uma tem o seu padrão de cores, que acompanha a exportação.</p>
         </div>
-    </div>
+        <div class="dc-acoes">
+            <a href="{% url 'importar_disciplina' %}" class="btn btn-secondary"><i class="fas fa-file-import" aria-hidden="true"></i> Importar disciplina</a>
+            <a href="{% url 'criar_disciplina' %}" class="btn btn-primary"><i class="fas fa-plus" aria-hidden="true"></i> Nova disciplina</a>
+        </div>
+    </header>
 
     {% for area, disc_list in disciplinas_por_area.items %}
-        <div style="margin-bottom: 40px;">
-            <h2 style="border-bottom: 2px solid #4338ca; padding-bottom: 10px; color: #334155;">
-                {{ area|default:"Sem Área Definida" }}
-            </h2>
-            
-            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; margin-top: 20px;">
-                
-                {% for d in disc_list %}
-                    <div class="card-disciplina" style="border: 1px solid #e1e4e8; padding: 0; border-radius: 12px; background: #fff; box-shadow: 0 4px 6px rgba(0,0,0,0.05); overflow: hidden; display: flex; flex-direction: column;">
-                        
-                        <!-- Faixa Colorida usando a cor fixa calculada na View -->
-                        <div style="padding: 20px; background-color: {{ d.cor_final }}; color: #fff;">
-                            <h3 style="margin: 0;">
-                                <a href="{% url 'detalhes_disciplina' d.uuid %}" style="text-decoration: none; color: #fff;">{{ d.nome }}</a>
-                            </h3>
-                        </div>
-                        
-                        <!-- Corpo do Card -->
-                        <div style="padding: 20px; flex-grow: 1;">
-                            <div style="font-size: 0.85em; color: #64748b; margin-bottom: 10px;">Código: {{ d.codigo }}</div>
-                            
-                            <p style="color: #444; font-size: 0.95em; margin-bottom: 15px; line-height: 1.4;">
-                                {{ d.descricao|default:"Sem descrição disponível."|truncatechars:100 }}
-                            </p>
-                        </div>
-
-                        <!-- Rodapé com Botões Alinhados -->
-                        <div style="padding: 15px 20px; border-top: 1px solid #e2e8f0; display: flex; flex-wrap: wrap; gap: 6px; background: #fcfcfc; align-items: center;">
-                            
-                            <!-- Botão Detalhes da Disciplina -->
-                            <a href="{% url 'detalhes_disciplina' d.uuid %}" class="btn btn-sm btn-dark" title="Ver Detalhes da Disciplina">
-                                <i class="fas fa-info-circle"></i> Detalhes
-                            </a>
-
-                            
-                            <!-- Botão de Download do Pacote ZIP da Disciplina (no rodapé) -->
-                            <a href="{% url 'exportar_disciplina_zip' d.uuid %}" class="btn btn-sm btn-secondary ms-auto" title="Baixar Pacote ZIP Completo (Dados + Imagens)">
-                                <i class="fas fa-file-archive"></i> ZIP
-                            </a>
-                        </div>
-                    </div>
-                {% endfor %}
-            </div>
+    <section class="dc-area" aria-labelledby="area-{{ forloop.counter }}">
+        <h2 class="dc-area-titulo" id="area-{{ forloop.counter }}">{{ area }} <small>{{ disc_list|length }}</small></h2>
+        <div class="dc-grade">
+            {% for d in disc_list %}
+            <article class="dc-card" style="--dc-grad: {{ d.gradiente_css }}; --dc-cor: {{ d.cor_destaque }};">
+                <div class="dc-card-topo">
+                    <span class="dc-card-ic">{% icone_disciplina d.icone %}</span>
+                    <span class="dc-codigo">{{ d.codigo }}</span>
+                    <h3><a href="{% url 'detalhes_disciplina' d.uuid %}">{{ d.nome }}</a></h3>
+                </div>
+                <div class="dc-card-corpo">
+                    {% if d.descricao %}<p class="dc-descricao">{{ d.descricao|truncatechars:120 }}</p>
+                    {% else %}<p class="dc-descricao vazia">Sem descrição.</p>{% endif %}
+                    <ul class="dc-numeros">
+                        <li><i class="fas fa-book-open" aria-hidden="true"></i><b>{{ d.n_aulas }}</b> aula{{ d.n_aulas|pluralize }}</li>
+                        <li><i class="fas fa-globe" aria-hidden="true"></i><b>{{ d.n_publicadas }}</b> publicada{{ d.n_publicadas|pluralize }}</li>
+                        <li><i class="fas fa-users" aria-hidden="true"></i><b>{{ d.n_turmas }}</b> turma{{ d.n_turmas|pluralize }}</li>
+                    </ul>
+                </div>
+                <div class="dc-card-rodape">
+                    <a href="{% url 'detalhes_disciplina' d.uuid %}" class="btn btn-sm btn-primary"><i class="fas fa-arrow-right" aria-hidden="true"></i> Abrir disciplina</a>
+                    <a href="{% url 'exportar_disciplina_zip' d.uuid %}" class="btn btn-sm btn-secondary" title="Baixar o pacote completo (.zip): aulas, imagens, recursos e cores"><i class="fas fa-file-zipper" aria-hidden="true"></i> Exportar</a>
+                </div>
+            </article>
+            {% endfor %}
         </div>
+    </section>
+    {% empty %}
+    <div class="dc-vazio">
+        <i class="fas fa-book" aria-hidden="true"></i>
+        <p>Você ainda não tem disciplinas. Crie a primeira ou importe um pacote exportado.</p>
+        <a href="{% url 'criar_disciplina' %}" class="btn btn-primary"><i class="fas fa-plus" aria-hidden="true"></i> Nova disciplina</a>
+    </div>
     {% endfor %}
 </div>
 {% endblock %}

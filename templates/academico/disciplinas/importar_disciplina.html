@@ -18,13 +18,13 @@
     <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
 
-        <!-- Seleção do Arquivo (JSON ou ZIP) -->
+        <!-- Pacote .zip de "Exportar Disciplina" (.json antigos ainda são aceitos) -->
         <div style="margin-bottom: 20px;">
-            <label style="display: block; font-weight: bold; color: #334155; margin-bottom: 8px;">
-                Arquivo de Backup (JSON ou Pacote ZIP):
+            <label for="arquivo" style="display: block; font-weight: bold; color: #334155; margin-bottom: 8px;">
+                Pacote da disciplina (.zip):
             </label>
-            <input type="file" name="arquivo_json" accept=".json,.zip" required class="form-control" style="padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; width: 100%; box-sizing: border-box; background: #fdfdfd;">
-            <small style="color: #64748b; display: block; margin-top: 5px;">Use o pacote <strong>.zip</strong> baixado em “Exportar Disciplina” (traz aulas, imagens, vídeos, PDFs e links) ou um arquivo <strong>.json</strong> exportado pelo sistema. A disciplina é criada como uma nova cópia, em seu nome.</small>
+            <input type="file" id="arquivo" name="arquivo" accept=".zip,.json" required class="form-control" style="padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; width: 100%; box-sizing: border-box; background: #fdfdfd;">
+            <small style="color: #64748b; display: block; margin-top: 5px;">Use o pacote <strong>.zip</strong> baixado em “Exportar Disciplina” ou no backup feito ao excluir uma disciplina: ele traz as aulas (textos e ordem), as imagens e os Recursos da Aula (vídeos, PDFs e links). A disciplina é criada como uma nova cópia, em seu nome. Arquivos <strong>.json</strong> de versões anteriores do sistema também são aceitos, mas não trazem imagens.</small>
         </div>
 
         <!-- Atribuir à Área de Conhecimento -->
@@ -33,7 +33,7 @@
                 Atribuir à Área de Conhecimento (Opcional):
             </label>
             <select name="area_conhecimento" class="form-control" style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; width: 100%; box-sizing: border-box; background: #fff;">
-                <option value="">-- Manter padrão do arquivo ou sem área --</option>
+                <option value="">-- Mesma área do arquivo (se você tiver uma com esse nome) ou sem área --</option>
                 {% for area in areas %}
                     <option value="{{ area.pk }}">{{ area.nome }}</option>
                 {% endfor %}

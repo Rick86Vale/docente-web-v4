@@ -37,6 +37,20 @@ class Prova(models.Model):
         (MODO_ORDEM, 'Mesmas questões, mudando a ordem'),
         (MODO_QUESTOES, 'Questões diferentes entre as versões'),
     ]
+    TIPO_OBJETIVA = 'objetiva'
+    TIPO_DISCURSIVA = 'discursiva'
+    TIPO_MISTA = 'mista'
+    TIPOS_PROVA = [
+        (TIPO_OBJETIVA, 'Objetiva'),
+        (TIPO_DISCURSIVA, 'Discursiva'),
+        (TIPO_MISTA, 'Mista (objetivas e discursivas)'),
+    ]
+    # Tipos de questão aceitos em cada tipo de prova
+    TIPOS_QUESTAO = {
+        TIPO_OBJETIVA: ('MULTIPLA_ESCOLHA', 'CERTO_ERRADO'),
+        TIPO_DISCURSIVA: ('DISSERTATIVA',),
+        TIPO_MISTA: ('MULTIPLA_ESCOLHA', 'CERTO_ERRADO', 'DISSERTATIVA'),
+    }
     QTD_EXATA = 'exata'
     QTD_BASE = 'base'
     MODOS_QUANTIDADE = [
@@ -53,6 +67,13 @@ class Prova(models.Model):
     curso = models.CharField(max_length=200, blank=True, verbose_name="Curso")
     disciplina_cabecalho = models.CharField(max_length=200, blank=True, verbose_name="Disciplina (cabeçalho)")
     professor_nome = models.CharField(max_length=200, blank=True, verbose_name="Professor(a)")
+    turma = models.CharField(max_length=120, blank=True, verbose_name="Turma",
+                             help_text="Opcional: em branco, o aluno preenche à mão.")
+    data_aplicacao = models.DateField(null=True, blank=True, verbose_name="Data da prova",
+                                      help_text="Opcional: em branco, o aluno preenche à mão.")
+    tipo_prova = models.CharField(max_length=12, choices=TIPOS_PROVA, default=TIPO_OBJETIVA, verbose_name="Tipo de prova")
+    # Ordem em que o professor escolheu as questões (etapa 2): define base comum, exclusivas e reserva
+    ordem_banco = models.JSONField(default=list, blank=True)
     criador = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='provas')
     disciplinas = models.ManyToManyField('academico.Disciplina', related_name='provas', verbose_name="Disciplinas")
     # Banco de questões escolhido pelo professor (de onde saem as versões e as trocas)
@@ -67,6 +88,15 @@ class Prova(models.Model):
     modo_variacao = models.CharField(max_length=10, choices=MODOS_VARIACAO, default=MODO_ORDEM)
     embaralhar_questoes = models.BooleanField(default=True, verbose_name="Embaralhar a ordem das questões")
     embaralhar_alternativas = models.BooleanField(default=True, verbose_name="Embaralhar as alternativas")
+    # Impressão: prova objetiva (com Folha de Resposta na 1ª página) ou discursiva (sem ela)
+    com_folha_resposta = models.BooleanField(
+        default=True, verbose_name="Imprimir Folha de Resposta",
+        help_text="Desmarcado = prova discursiva: a impressão começa direto nas questões.")
+    linhas_padrao = models.PositiveSmallIntegerField(
+        default=5, verbose_name="Linhas para resposta (dissertativas)",
+        help_text="Quantidade de linhas impressas abaixo de cada questão dissertativa, salvo ajuste por questão.")
+    # Ajuste por questão: {"<id da questão>": linhas}. Vale para todas as versões e sobrevive a "gerar de novo".
+    linhas_questoes = models.JSONField(default=dict, blank=True)
     semente = models.PositiveBigIntegerField(default=0, editable=False,
                                              help_text="Semente da geração: a mesma semente reproduz as mesmas versões.")
     criada_em = models.DateTimeField(auto_now_add=True)
@@ -84,6 +114,26 @@ class Prova(models.Model):
         if not self.codigo:
             self.codigo = gerar_codigo_prova()
         super().save(*args, **kwargs)
+
+    MAX_LINHAS = 60
+
+    @property
+    def tipos_questao(self):
+        return self.TIPOS_QUESTAO.get(self.tipo_prova, self.TIPOS_QUESTAO[self.TIPO_MISTA])
+
+    @property
+    def rascunho(self):
+        """Etapa 1 concluída, mas as questões ainda não foram escolhidas (sem versões geradas)."""
+        return not self.versoes.exists()
+
+    def linhas_da_questao(self, questao):
+        """Linhas de resposta impressas abaixo da questão (0 = nenhuma)."""
+        if questao is None:
+            return 0
+        ajuste = (self.linhas_questoes or {}).get(str(questao.pk))
+        if ajuste is not None:
+            return int(ajuste)
+        return self.linhas_padrao if questao.tipo == 'DISSERTATIVA' else 0
 
     @property
     def diferentes_efetivo(self):
@@ -142,3 +192,31 @@ class ItemVersao(models.Model):
     class Meta:
         ordering = ['versao', 'posicao']
         unique_together = ('versao', 'posicao')
+
+
+class CorrecaoFolha(models.Model):
+    """Folha de Resposta corrigida pelo leitor do celular (leitura óptica + conferência do professor).
+
+    marcacoes: uma string por posição da versão, com as letras marcadas ("" = em branco, "AC" = dupla
+    marcação). A nota é sempre recalculada no servidor a partir das marcações e do gabarito da versão."""
+    versao = models.ForeignKey(VersaoProva, on_delete=models.CASCADE, related_name='correcoes')
+    professor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='correcoes_provas')
+    aluno = models.CharField(max_length=150, blank=True, verbose_name="Aluno")
+    matricula = models.CharField(max_length=40, blank=True, verbose_name="Matrícula")
+    marcacoes = models.JSONField(default=list, blank=True)
+    acertos = models.PositiveSmallIntegerField(default=0)
+    erros = models.PositiveSmallIntegerField(default=0)
+    brancos = models.PositiveSmallIntegerField(default=0)
+    anuladas = models.PositiveSmallIntegerField(default=0, help_text="Dupla marcação (duas ou mais bolinhas na mesma linha).")
+    nota = models.DecimalField(max_digits=6, decimal_places=2, default=0)
+    nota_maxima = models.DecimalField(max_digits=6, decimal_places=2, default=10)
+    ajustes_manuais = models.PositiveSmallIntegerField(default=0, help_text="Bolinhas corrigidas à mão na conferência.")
+    criada_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-criada_em']
+        verbose_name = 'Correção de folha de resposta'
+        verbose_name_plural = 'Correções de folhas de resposta'
+
+    def __str__(self):
+        return f"{self.versao.codigo} · {self.aluno or 'sem nome'} · {self.nota}"

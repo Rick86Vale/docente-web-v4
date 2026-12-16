@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Aplicar em sala · {{ questionario.titulo }} · Docente Web{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/quiz.css' %}">
+<style>
+    .as-config { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 18px; }
+    @media (max-width: 800px) { .as-config { grid-template-columns: 1fr; } }
+    .as-rotulo { display: block; font-weight: 700; color: var(--dw-tinta); margin-bottom: 6px; font-size: .92rem; }
+    .as-config select { width: 100%; border: 1px solid var(--dw-campo); border-radius: 10px; padding: 10px 12px; font: inherit; background: #fff; color: var(--dw-tinta); }
+    .as-config select:focus { outline: none; border-color: #6366f1; box-shadow: var(--dw-foco); }
+    .as-dica { font-size: .8rem; color: var(--dw-suave); margin-top: 6px; }
+    .as-turmas { display: flex; flex-wrap: wrap; gap: 8px; }
+    .as-turmas label { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--dw-campo); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-weight: 600; font-size: .88rem; background: #fff; }
+    .as-turmas input { accent-color: #4f46e5; }
+    .as-turmas label:has(input:checked) { background: var(--dw-indigo-claro); border-color: var(--dw-indigo-borda); color: var(--dw-indigo-esc); }
+    .as-turmas .do-q { font-size: .7rem; font-weight: 800; text-transform: uppercase; color: var(--dw-indigo-esc); }
+    .as-params { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0; }
+    .as-params div { background: #f8fafc; border: 1px solid var(--dw-linha); border-radius: 10px; padding: 10px 12px; }
+    .as-params dt { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: var(--dw-suave); font-weight: 700; }
+    .as-params dd { margin: 2px 0 0; font-weight: 700; color: var(--dw-tinta); }
+    .as-nota { font-size: .86rem; color: var(--dw-suave); margin: 12px 0 0; line-height: 1.55; }
+    .as-alerta { background: var(--dw-ambar-claro); border-radius: 10px; padding: 10px 14px; font-size: .88rem; color: #92400e; margin-top: 12px; }
+    .as-aberta { background: var(--dw-verde-claro); border: 1px solid #bbf7d0; border-radius: 10px; padding: 12px 14px; margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; color: #14532d; }
+    .as-rodape { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+    @media (max-width: 560px) { .as-rodape .btn { width: 100%; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<form method="post" class="qv" novalidate>
+    {% csrf_token %}
+    <div class="qv-topo">
+        <div>
+            <h1><span class="qv-icone"><i class="fas fa-chalkboard-user" aria-hidden="true"></i></span> Aplicar em sala</h1>
+            <p>Abre agora, para a turma da aula, o questionário <strong>{{ questionario.titulo }}</strong> com os mesmos parâmetros.
+               O questionário original não muda: o agendamento e as notas dele continuam como estão.</p>
+        </div>
+        <a href="{% url 'listar_questionarios' %}" class="btn btn-secondary"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar</a>
+    </div>
+
+    {% if aberta %}
+    <div class="as-aberta" role="status">
+        <span><i class="fas fa-circle-info" aria-hidden="true"></i> Já existe uma aplicação em sala aberta deste questionário (turmas: {{ aberta.turmas.all|join:", " }}).</span>
+        <a href="{% url 'painel_sala' aberta.uuid %}" class="btn btn-success btn-sm"><i class="fas fa-chalkboard-user" aria-hidden="true"></i> Ir para o painel da aula</a>
+    </div>
+    {% endif %}
+
+    <section class="qv-cartao">
+        <h2>Mesmos parâmetros do questionário</h2>
+        <dl class="as-params">
+            <div><dt>Questões</dt><dd>{{ itens|length }}{% if dissertativas %} ({{ dissertativas }} dissertativa{{ dissertativas|pluralize }}){% endif %}</dd></div>
+            <div><dt>Nota máxima</dt><dd>{{ nota_total|floatformat:2 }} pts</dd></div>
+            <div><dt>Duração por aluno</dt><dd>{% if questionario.duracao_minutos %}{{ questionario.duracao_minutos }} min{% else %}sem limite{% endif %}</dd></div>
+            <div><dt>Revisão e gabarito</dt><dd>{% if questionario.liberar_revisao %}liberados{% else %}bloqueados{% endif %}</dd></div>
+        </dl>
+        <p class="as-nota">Valem também a ordem aleatória das questões, o controle de saída da página (com desconto por infração),
+            o limite de 2 acessos e a correção automática. As respostas e notas ficam nesta aplicação, separadas das do questionário original
+            (veja em <em>Ver Notas</em> e <em>Estatísticas</em> do cartão da aplicação).</p>
+    </section>
+
+    <section class="qv-cartao">
+        <h2>Para quem e até quando</h2>
+        <div class="as-config">
+            <div>
+                <span class="as-rotulo">Turma(s) da aula *</span>
+                <div class="as-turmas">
+                    {% for t in turmas %}
+                        <label><input type="checkbox" name="turmas" value="{{ t.pk }}" {% if t.pk in turmas_marcadas %}checked{% endif %}>
+                            {{ t.nome }}{% if t.ano %} ({{ t.ano }}){% endif %}
+                            {% if t.pk in turmas_do_original %}<span class="do-q" title="Turma atribuída ao questionário original">· do questionário</span>{% endif %}</label>
+                    {% empty %}
+                        <span class="as-dica">Você ainda não tem turmas. Crie uma em Gestão › Turmas.</span>
+                    {% endfor %}
+                </div>
+                <div class="as-dica">Todos os alunos das turmas marcadas podem responder, pelo menu <strong>Questionários disponíveis</strong>.</div>
+                {% if restrito %}<div class="as-alerta">O questionário original está liberado só para alunos selecionados. Em sala, ele vale para a turma inteira.</div>{% endif %}
+            </div>
+            <div>
+                <label class="as-rotulo" for="janela">Fica aberto por</label>
+                <select id="janela" name="janela">
+                    {% for j in janelas %}<option value="{{ j }}" {% if janela == j %}selected{% endif %}>{{ j }} minutos</option>{% endfor %}
+                </select>
+                <div class="as-dica">Começa agora. Depois desse tempo ninguém mais inicia. No painel você pode encerrar antes ou adiar o fechamento.</div>
+            </div>
+        </div>
+    </section>
+
+    <div class="as-rodape">
+        <a href="{% url 'listar_questionarios' %}" class="btn btn-outline-secondary">Cancelar</a>
+        <button type="submit" class="btn btn-success btn-lg" {% if not turmas %}disabled{% endif %}>
+            <i class="fas fa-play" aria-hidden="true"></i> Abrir agora para a turma</button>
+    </div>
+</form>
+{% endblock %}

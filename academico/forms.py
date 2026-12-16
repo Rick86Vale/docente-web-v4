@@ -92,13 +92,21 @@ class AreaConhecimentoForm(forms.ModelForm):
 class DisciplinaForm(forms.ModelForm):
     class Meta:
         model = Disciplina
-        fields = ['nome', 'area', 'descricao']
+        fields = ['nome', 'area', 'descricao', 'icone']
+        widgets = {'icone': forms.HiddenInput()}   # escolhido no seletor visual do template
 
     def __init__(self, *args, **kwargs):
         user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
         if user:
             self.fields['area'].queryset = AreaConhecimento.objects.filter(professor=user)
+
+    def clean_icone(self):
+        from .icones import valido
+        icone = (self.cleaned_data.get('icone') or '').strip()
+        if icone and not valido(icone):
+            raise forms.ValidationError("Escolha um ícone da lista.")
+        return icone
 
 
 # ==========================================
