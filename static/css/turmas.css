@@ -73,3 +73,17 @@
 .tf-lateral .dt-copiar { flex-direction: column; }
 .tf-lateral .dt-valor.codigo { font-size: 1.7rem; }
 .dt.largo { max-width: 1240px; }
+
+/* Exclusão de turma (aviso + senha) */
+.dt.dt-estreito { max-width: 640px; }
+.dt-icone.perigo { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+.dt-perigo { border-color: #fecaca; border-top: 4px solid #dc2626; }
+.dt-perigo h2 { color: #b91c1c; }
+.dt-impacto { margin: 0 0 18px; padding-left: 20px; display: grid; gap: 6px; color: var(--dw-texto); }
+.dt-codigo-inline { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; }
+.dt-form-senha { display: grid; gap: 8px; padding-top: 16px; border-top: 1px solid var(--dw-linha); }
+.dt-form-senha label { font-weight: 700; }
+.dt-form-senha input { width: 100%; padding: 10px 12px; font-size: 1rem; border: 1px solid #cbd5e1; border-radius: 10px; }
+.dt-form-senha input[aria-invalid="true"] { border-color: #dc2626; }
+.dt-erro { margin: 0; padding: 9px 12px; border-radius: 10px; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; font-weight: 600; }
+.dt-acoes-fim { justify-content: flex-end; margin-top: 8px; }

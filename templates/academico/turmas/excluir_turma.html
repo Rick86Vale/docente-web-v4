@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Excluir turma · {{ turma.nome }} · Docente Web{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/turmas.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="dt dt-estreito">
+    <header class="dt-topo">
+        <div>
+            <h1><span class="dt-icone perigo" aria-hidden="true"><i class="fas fa-triangle-exclamation"></i></span> EXCLUIR TURMA</h1>
+            <p class="dt-sub"><strong>{{ turma.nome }}</strong> · {{ turma.ano }}{% if turma.instituicao %} · {{ turma.instituicao.nome }}{% endif %}</p>
+        </div>
+    </header>
+
+    <section class="dt-cartao dt-perigo" aria-labelledby="aviso-exclusao">
+        <h2 id="aviso-exclusao"><i class="fas fa-circle-exclamation" aria-hidden="true"></i> Atenção: esta ação não pode ser desfeita</h2>
+        <p>Ao excluir a turma <strong>{{ turma.nome }}</strong>:</p>
+        <ul class="dt-impacto">
+            {% if impacto.avisos or impacto.eventos %}<li><b>Serão apagados</b> {{ impacto.avisos }} aviso{{ impacto.avisos|pluralize }} e {{ impacto.eventos }} evento{{ impacto.eventos|pluralize }} da turma.</li>
+            {% else %}<li>A turma não tem avisos nem eventos (nada disso será apagado).</li>{% endif %}
+            {% if impacto.alunos %}<li>{{ impacto.alunos }} aluno{{ impacto.alunos|pluralize }} deixa{{ impacto.alunos|pluralize:"m" }} de estar matriculado{{ impacto.alunos|pluralize }} nesta turma (as contas dos alunos continuam existindo).</li>
+            {% else %}<li>A turma não tem alunos matriculados.</li>{% endif %}
+            <li>O código e o link de matrícula (<span class="dt-codigo-inline">{{ turma.codigo_convite }}</span>) param de funcionar.</li>
+            {% if impacto.questionarios or impacto.quizzes %}<li>{{ impacto.questionarios }} questionário{{ impacto.questionarios|pluralize }} e {{ impacto.quizzes }} partida{{ impacto.quizzes|pluralize }} de quiz perdem o vínculo com a turma (não são apagados).</li>{% endif %}
+            {% if impacto.disciplinas == 1 %}<li>A disciplina vinculada e suas aulas <b>não</b> são apagadas.</li>
+            {% elif impacto.disciplinas %}<li>As {{ impacto.disciplinas }} disciplinas vinculadas e suas aulas <b>não</b> são apagadas.</li>{% endif %}
+        </ul>
+
+        <form method="post" class="dt-form-senha">
+            {% csrf_token %}
+            {% if erro %}<p class="dt-erro" role="alert"><i class="fas fa-circle-xmark" aria-hidden="true"></i> {{ erro }}</p>{% endif %}
+            <label for="password_confirm">Para confirmar, digite a sua senha</label>
+            <input type="password" name="password_confirm" id="password_confirm" required autocomplete="current-password" autofocus
+                   {% if erro %}aria-invalid="true"{% endif %}>
+            <div class="dt-acoes dt-acoes-fim">
+                <a href="{% url 'detalhes_turma' turma.uuid %}" class="btn btn-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-danger"><i class="fas fa-trash" aria-hidden="true"></i> Excluir a turma definitivamente</button>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}

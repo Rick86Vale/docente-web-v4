@@ -77,10 +77,20 @@ def _criar_item(versao, posicao, questao, comum, rng, embaralhar_alt):
 
 @transaction.atomic
 def gerar_versoes(prova):
-    """Apaga as versões atuais e gera de novo a partir da semente da prova."""
+    """Apaga as versões atuais e gera de novo a partir da semente da prova.
+
+    Com ordem definida pelo professor (etapa 2, prova.ordem_banco): as questões entram nessa ordem —
+    primeiro a base comum, depois as exclusivas da V1, da V2..., e as que sobram ficam de reserva para trocas.
+    Sem ordem (provas antigas): sorteio pela semente e ordem pedagógica (disciplina, capítulo, código)."""
     rng = random.Random(prova.semente)
     banco = list(prova.questoes.select_related('disciplina', 'aula').order_by('pk'))
-    rng.shuffle(banco)
+    ordem = {qid: i for i, qid in enumerate(prova.ordem_banco or [])}
+    if ordem:
+        banco.sort(key=lambda q: (ordem.get(q.pk, len(ordem)), q.pk))
+        chave = lambda q: ordem.get(q.pk, len(ordem))   # noqa: E731 - mantém a ordem do professor
+    else:
+        rng.shuffle(banco)
+        chave = _chave_canonica
 
     k = prova.diferentes_efetivo
     base = banco[:prova.base_comum]
@@ -89,14 +99,14 @@ def gerar_versoes(prova):
         [[] for _ in range(prova.num_versoes)]
 
     # Posições canônicas: a V1 em ordem pedagógica; as exclusivas das demais ocupam as mesmas vagas
-    v1 = sorted(base + versoes_questoes[0], key=_chave_canonica)
+    v1 = sorted(base + versoes_questoes[0], key=chave)
     vagas_exclusivas = [i for i, q in enumerate(v1) if q not in base]
 
     prova.versoes.all().delete()
     for n in range(1, prova.num_versoes + 1):
         versao = VersaoProva.objects.create(prova=prova, numero=n, semente=prova.semente * 100 + n)
         rng_v = random.Random(versao.semente)
-        exclusivas = sorted(versoes_questoes[n - 1], key=_chave_canonica)
+        exclusivas = sorted(versoes_questoes[n - 1], key=chave)
         lista = list(v1)
         for vaga, q in zip(vagas_exclusivas, exclusivas):
             lista[vaga] = q
@@ -179,8 +189,11 @@ def reordenar_versao(versao, ids):
 def montar_versao(versao):
     """Itens da versão prontos para exibir/imprimir: questão, alternativas na ordem da versão e letras."""
     itens = list(versao.itens.select_related('questao__disciplina', 'questao__aula').prefetch_related('questao__alternativas'))
+    prova = versao.prova
     for item in itens:
         q = item.questao
+        item.n_linhas = prova.linhas_da_questao(q)
+        item.linhas = range(item.n_linhas)
         item.alternativas_ordenadas, item.alternativas_com_imagem = [], False
         if q is not None:
             por_id = {a.pk: a for a in q.alternativas.all()}

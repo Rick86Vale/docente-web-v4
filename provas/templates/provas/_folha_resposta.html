@@ -1,0 +1,71 @@
+{% load provas_extras %}{# Página 1 de cada versão: Folha de Resposta (cartão-resposta óptico, 100 questões). Medidas fixas: não muda com o layout. #}
+        <header class="cab cab-simples">
+            {% include 'provas/_cabecalho_institucional.html' %}
+        </header>
+        <h2 class="fr-titulo">Folha de Resposta{% if com_gabarito %} <span class="fr-prof">· gabarito do professor (máscara de correção) — não entregar ao aluno</span>{% endif %}</h2>
+
+        <div class="fr-topo">
+            <section class="fr-box fr-instr">
+                <h3>LEIA ATENTAMENTE AS INSTRUÇÕES:</h3>
+                <ol>
+                    <li>Verifique, na Folha de Resposta, se os seus dados estão registrados corretamente e se não há rasuras ou borrões. Caso haja alguma divergência, comunique-a imediatamente ao fiscal/professor;</li>
+                    <li>Após a conferência, assine seu nome no espaço próprio da Folha de Resposta, com sua caligrafia usual;</li>
+                    <li>Não amasse, não dobre e não rasure a sua Folha de Resposta;</li>
+                    <li><b>PREENCHIMENTO:</b> Para todas as marcações nesta Folha de Resposta, preencha os CÍRCULOS completamente e com nitidez, utilizando <b>CANETA ESFEROGRÁFICA DE TINTA AZUL OU PRETA</b>, conforme a ilustração.</li>
+                </ol>
+            </section>
+            <section class="fr-box fr-exemplo" aria-label="Exemplo de preenchimento">
+                <h3>EXEMPLO DE PREENCHIMENTO</h3>
+                <div class="fr-mini">
+                    <div class="fr-linha fr-letras"><span></span>{% for l in alternativas_resposta %}<span>{{ l }}</span>{% endfor %}</div>
+                    <div class="fr-linha"><span class="n">1</span>{% for l in alternativas_resposta %}{% if l == 'C' %}{% bolha True %}{% else %}{% bolha %}{% endif %}{% endfor %}</div>
+                    <div class="fr-linha"><span class="n">2</span>{% for l in alternativas_resposta %}{% if l == 'B' %}{% bolha True %}{% else %}{% bolha %}{% endif %}{% endfor %}</div>
+                </div>
+            </section>
+        </div>
+
+        <div class="fr-id">
+            <div class="fr-qr">
+                {% qr_svg versao.url_leitor|default:versao.codigo as qr %}
+                {% if qr %}<div class="fr-qr-img" role="img" aria-label="QR Code do leitor de gabarito da prova {{ versao.codigo }}">{{ qr }}</div>
+                {% else %}<div class="fr-qr-fallback" aria-label="Código da prova"><small>Código</small><b>{{ versao.codigo }}</b></div>{% endif %}
+                {% if qr %}<span class="fr-qr-cod">{{ versao.codigo }}</span>{% endif %}
+            </div>
+            <div class="fr-dados">
+                <div class="fr-dados-cab">
+                    <b>Dados do Aluno / Candidato</b>
+                    <span class="fr-data">Data: <span class="fr-preencher curto">{% if prova.data_aplicacao %}{{ prova.data_aplicacao|date:"d/m/Y" }}{% else %}&nbsp;&nbsp;&nbsp;&nbsp;/&nbsp;&nbsp;&nbsp;&nbsp;/{% endif %}</span></span>
+                    <span class="fr-cod">Prova / Código: <b>{{ versao.codigo }}</b></span>
+                </div>
+                <div class="fr-campo"><span>Disciplina / Curso:</span><span class="fr-preencher fr-valor">{{ prova.disciplina_cabecalho }}{% if prova.curso %} — {{ prova.curso }}{% endif %}</span></div>
+                <div class="fr-campos2">
+                    <div class="fr-campo"><span>Matrícula / Nº de Inscrição:</span><span class="fr-preencher"></span></div>
+                    <div class="fr-campo"><span>Turma / Sala:</span><span class="fr-preencher fr-valor">{{ prova.turma }}</span></div>
+                </div>
+                <div class="fr-campo"><span>Nome:</span><span class="fr-preencher"></span></div>
+                <div class="fr-campo fr-assinatura"><span>Assinatura:</span><span class="fr-preencher"></span></div>
+            </div>
+        </div>
+
+        <div class="fr-fiscal">
+            <b>PARA USO EXCLUSIVO DO FISCAL / PROFESSOR</b>
+            <span><span>Participante <b>AUSENTE</b>: SIM</span>{% bolha %}</span>
+            <span><span>Participante <b>PRESENTE</b> mas deixou a <b>FOLHA DE RESPOSTA EM BRANCO</b>: SIM</span>{% bolha %}</span>
+        </div>
+
+        <p class="fr-aviso">Esta prova tem <b>{{ versao.itens_montados|length }}</b> quest{{ versao.itens_montados|length|pluralize:"ão,ões" }}{% if versao.n_dissertativa %} ({{ versao.n_dissertativa }} dissertativa{{ versao.n_dissertativa|pluralize }}, no caderno){% endif %}: marque só os números correspondentes{% if versao.n_certo_errado %} · Certo/Errado: <b>A = Certo</b>, <b>B = Errado</b>{% endif %}.</p>
+
+        <div class="fr-grade-moldura">
+            <span class="fid tl"></span><span class="fid tr"></span><span class="fid bl"></span><span class="fid br"></span>
+            {% for fileira in versao.grade_preenchida %}
+            <div class="fr-fileira">
+                {% for bloco in fileira %}
+                <div class="fr-bloco">
+                    <div class="fr-linha fr-letras"><span></span>{% for l in alternativas_resposta %}<span>{{ l }}</span>{% endfor %}</div>
+                    {% for linha in bloco %}<div class="fr-linha"><span class="n">{{ linha.n|stringformat:"02d" }}</span>{% for marca in linha.marcas %}{% if com_gabarito and marca %}{% bolha True %}{% else %}{% bolha %}{% endif %}{% endfor %}</div>{% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+        <p class="fr-rodape"><span>Docente Web · Folha de Resposta</span><span>{{ versao.codigo }}</span></p>

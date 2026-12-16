@@ -58,6 +58,7 @@
                 <a href="{% url 'listar_alunos_turma' t.uuid %}" class="btn btn-secondary btn-sm"><i class="fas fa-user-graduate" aria-hidden="true"></i> Alunos</a>
                 <a href="{% url 'editar_turma' t.uuid %}" class="btn btn-secondary btn-sm"><i class="fas fa-pen" aria-hidden="true"></i> Editar</a>
                 <a href="{% url 'detalhes_turma' t.uuid %}" class="btn btn-secondary btn-sm"><i class="fas fa-circle-info" aria-hidden="true"></i> Detalhes</a>
+                <a href="{% url 'excluir_turma' t.uuid %}" class="btn btn-outline-danger btn-sm" data-confirmar-exclusao="{{ t.nome }}" aria-label="Excluir a turma {{ t.nome }}"><i class="fas fa-trash" aria-hidden="true"></i> Excluir</a>
             </nav>
         </article>
         {% empty %}
@@ -72,4 +73,5 @@
 
 {% block extra_js %}
 <script src="{% static 'js/copiar.js' %}" defer></script>
+<script src="{% static 'js/confirmar-exclusao.js' %}" defer></script>
 {% endblock %}

@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% load static provas_extras %}
+{% block title %}Questões · {{ prova.codigo }} · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static_v 'css/provas.css' %}">{% endblock %}
+
+{% block content %}
+<div class="pv pv-largo">
+    <a href="{% url 'provas:listar' %}" class="pv-voltar"><i class="fas fa-arrow-left" aria-hidden="true"></i> Provas</a>
+    <header class="pv-topo">
+        <div>
+            <h1><span class="pv-icone" aria-hidden="true"><i class="fas fa-list-check"></i></span> ESCOLHER QUESTÕES <span class="pv-selo pv-codigo">{{ prova.codigo }}</span></h1>
+            <p class="pv-sub">Etapa 2 de 3 · <b>{{ prova.titulo }}</b> — {{ prova.get_tipo_prova_display }}, {{ prova.num_versoes }} vers{{ prova.num_versoes|pluralize:"ão,ões" }} de {{ prova.total_questoes }} questões.
+                Adicione as questões na ordem em que devem aparecer; a resposta correta aparece em cada uma para facilitar a escolha.</p>
+        </div>
+    </header>
+    {% include 'provas/_etapas.html' %}
+
+    <form method="post" id="form-etapa2" data-ordem='{{ ordem_json }}' data-linhas='{{ linhas_json }}' data-plano='{{ plano_json }}'>
+        {% csrf_token %}
+        <div class="pv-e2">
+            <section class="pv-cartao pv-e2-banco" aria-labelledby="titulo-banco">
+                <h2 id="titulo-banco"><i class="fas fa-database" aria-hidden="true"></i> Banco de questões <span class="pv-meta" style="text-transform: none; letter-spacing: 0; font-weight: 600;">({{ questoes|length }} compatíveis com a prova)</span></h2>
+                <div class="pv-filtros pv-filtros-4">
+                    <div class="pv-campo"><label for="f-disciplina">Disciplina</label>
+                        <select id="f-disciplina"><option value="">Todas</option>{% for d in disciplinas %}<option value="{{ d.pk }}">{{ d.nome }}</option>{% endfor %}</select></div>
+                    <div class="pv-campo"><label for="f-capitulo">Capítulo</label>
+                        <select id="f-capitulo"><option value="">Todos</option>
+                            {% for c in capitulos %}<option value="{{ c.pk }}" data-disciplina="{{ c.disciplina_id }}">{{ c.rotulo }}</option>{% endfor %}
+                            <option value="sem">Sem capítulo</option></select></div>
+                    <div class="pv-campo"><label for="f-tipo">Tipo</label>
+                        <select id="f-tipo"><option value="">Todos</option>{% for valor, rotulo in tipos %}<option value="{{ valor }}">{{ rotulo }}</option>{% endfor %}</select></div>
+                    <div class="pv-campo"><label for="f-busca">Código ou texto</label>
+                        <input type="search" id="f-busca" placeholder="Ex.: ICE26 ou memória"></div>
+                </div>
+                <div class="pv-barra-sel">
+                    <span class="contagem" aria-live="polite"><strong data-cont-visiveis>0</strong> visíveis</span>
+                    <label class="pv-check" style="margin: 0;"><input type="checkbox" id="f-ocultar"> Ocultar as já adicionadas</label>
+                </div>
+                <div class="pv-bq-lista">
+                    {% for q in questoes %}
+                    <article class="pv-bq" data-q="{{ q.pk }}" data-disciplina="{{ q.disciplina_id }}" data-aula="{{ q.aula_id|default:'sem' }}" data-tipo="{{ q.tipo }}"
+                             data-codigo="{{ q.identificador }}" data-tipo-nome="{{ q.get_tipo_display }}" data-linhas="{{ q.linhas_inicial }}"
+                             data-resumo="{{ q.enunciado|striptags|truncatechars:120 }}"
+                             data-busca="{{ q.identificador|lower }} {{ q.tema|default:''|lower }} {{ q.enunciado|truncatechars:400|lower }}">
+                        <div class="pv-bq-cab">
+                            <span class="pv-selo pv-codigo">{{ q.identificador }}</span>
+                            <span class="pv-selo cinza">{{ q.get_tipo_display }}</span>
+                            <span class="pv-meta">{{ q.disciplina.nome }}{% if q.aula_id %} · {{ q.aula.titulo|truncatechars:45 }}{% endif %}</span>
+                            <button type="button" class="btn btn-sm pv-bq-add" data-adicionar aria-label="Adicionar {{ q.identificador }} à prova"><i class="fas fa-plus" aria-hidden="true"></i> <span>Adicionar</span></button>
+                        </div>
+                        <div class="pv-bq-enun">{{ q.enunciado|linebreaksbr }}</div>
+                        {% if q.imagem %}<img src="{{ q.imagem.url }}" alt="Imagem da questão {{ q.identificador }}" class="pv-q-img" loading="lazy">{% endif %}
+                        {% with alts=q.alternativas.all %}{% if alts %}
+                        <ul class="pv-bq-alts">
+                            {% for alt in alts %}
+                            <li class="{% if alt.correta %}certa{% endif %}">{% if q.tipo == 'MULTIPLA_ESCOLHA' %}<b>{% cycle 'A' 'B' 'C' 'D' 'E' 'F' 'G' 'H' %})</b>{% endif %}
+                                <span>{{ alt.texto|default:''|linebreaksbr }}{% if alt.imagem %}<img src="{{ alt.imagem.url }}" alt="Imagem da alternativa" class="pv-alt-img" loading="lazy">{% endif %}</span>
+                                {% if alt.correta %}<span class="pv-correta"><i class="fas fa-check" aria-hidden="true"></i> correta</span>{% endif %}</li>
+                            {% endfor %}{% resetcycle %}
+                        </ul>
+                        {% endif %}{% endwith %}
+                        {% if q.tipo == 'DISSERTATIVA' %}
+                            {% if q.gabarito %}<div class="pv-bq-esperada"><b>Resposta esperada:</b> {{ q.gabarito|linebreaksbr }}</div>
+                            {% else %}<div class="pv-bq-esperada vazia">Sem resposta esperada cadastrada.</div>{% endif %}
+                        {% elif q.gabarito %}<details class="pv-bq-coment"><summary>Comentário do gabarito</summary>{{ q.gabarito|linebreaksbr }}</details>{% endif %}
+                    </article>
+                    {% empty %}
+                    <p class="pv-vazio">Nenhuma questão sua dessas disciplinas é do tipo desta prova. <a href="{% url 'provas:configurar' prova.uuid %}">Rever a configuração</a> ou <a href="{% url 'criar_questao' %}">criar questões</a>.</p>
+                    {% endfor %}
+                    <p class="pv-vazio pv-esconder" data-nenhuma>Nenhuma questão com esses filtros.</p>
+                </div>
+            </section>
+
+            <aside class="pv-e2-prova">
+                <section class="pv-cartao">
+                    <h2><i class="fas fa-file-lines" aria-hidden="true"></i> Questões da prova</h2>
+                    <div class="pv-resumo" data-resumo aria-live="polite">
+                        <div><span class="grande" data-r-selecionadas>0</span> escolhidas · <span class="grande">{{ prova.questoes_necessarias }}</span> necessárias</div>
+                        <p data-r-texto></p>
+                    </div>
+                    <p class="pv-ajuda" style="margin: 10px 0 8px;">Arraste <i class="fas fa-grip-vertical" aria-hidden="true"></i> ou use as setas para ordenar.
+                        {% if prova.diferentes_efetivo %}A ordem define a base comum, as exclusivas de cada versão e a reserva.{% else %}Questões além das {{ prova.total_questoes }} primeiras ficam de reserva para trocas.{% endif %}
+                        Em <b>Linhas</b>, escolha quantas linhas de resposta a questão terá na prova impressa.</p>
+                    <ol class="pv-sel-lista" data-selecionadas aria-label="Questões escolhidas, na ordem da prova"></ol>
+                    <p class="pv-vazio pv-sel-vazio" data-sel-vazio>Nenhuma questão adicionada ainda. Use <b>Adicionar</b> no banco ao lado.</p>
+                    {% if not prova.rascunho %}<p class="pv-aviso-regerar"><i class="fas fa-circle-info" aria-hidden="true"></i> Esta prova já tem versões. Confirmar gera as versões de novo com esta seleção (trocas e reordenações manuais feitas nas versões serão refeitas).</p>{% endif %}
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 12px;" data-enviar>Gerar prova e versões <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+                    {% if not prova.rascunho %}<a href="{% url 'provas:impressao' prova.uuid %}" class="btn btn-secondary" style="width: 100%; margin-top: 8px;">Ir para a impressão sem alterar</a>{% endif %}
+                </section>
+            </aside>
+        </div>
+    </form>
+
+    <template id="tpl-selecionada">
+        <li class="pv-sel" draggable="true">
+            <input type="hidden" name="questoes">
+            <span class="pv-sel-alca" aria-hidden="true" title="Arraste para reordenar"><i class="fas fa-grip-vertical"></i></span>
+            <span class="pv-sel-num" data-num></span>
+            <div class="pv-sel-info">
+                <div class="pv-sel-topo"><span class="pv-selo pv-codigo" data-codigo></span><span class="pv-selo cinza" data-tipo></span><span class="pv-selo pv-grupo" data-grupo></span></div>
+                <div class="pv-sel-resumo" data-resumo-q></div>
+                <div class="pv-sel-acoes">
+                    <label class="pv-linhas-grande"><span>Linhas</span>
+                        <button type="button" class="pv-menos" data-menos aria-label="Menos linhas">−</button>
+                        <input type="number" min="0" max="60" inputmode="numeric" data-linhas>
+                        <button type="button" class="pv-mais" data-mais aria-label="Mais linhas">+</button></label>
+                    <span class="pv-sel-botoes">
+                        <button type="button" data-subir aria-label="Subir"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+                        <button type="button" data-descer aria-label="Descer"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
+                        <button type="button" class="remover" data-remover aria-label="Remover da prova"><i class="fas fa-xmark" aria-hidden="true"></i></button>
+                    </span>
+                </div>
+            </div>
+        </li>
+    </template>
+</div>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static_v 'js/provas-etapa2.js' %}" defer></script>{% endblock %}

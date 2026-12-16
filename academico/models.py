@@ -84,8 +84,19 @@ class Disciplina(models.Model):
         max_length=20, choices=ESCOLHAS_MODELO_SLIDES, default=MODELO_PADRAO,
         verbose_name="Modelo visual dos slides",
     )
+    # Padrão de cores da disciplina: {"angulo": 135, "cores": ["#hex", ...]} (academico/gradientes.py).
+    # Atribuído automaticamente na criação, diferente das outras disciplinas do professor.
+    gradiente = models.JSONField(default=dict, blank=True, verbose_name="Padrão de cores (gradiente)")
+    # Ícone do centro de ícones (academico/icones.py; sprite static/img/icones-disciplinas.svg). Vazio = livro.
+    icone = models.CharField(max_length=40, blank=True, default='', verbose_name="Ícone")
 
     def save(self, *args, **kwargs):
+        from . import gradientes
+        if not gradientes.valido(self.gradiente) and self.professor_id:
+            outras = Disciplina.objects.exclude(pk=self.pk)
+            self.gradiente = gradientes.escolher(
+                outras.filter(professor_id=self.professor_id).values_list('gradiente', flat=True),
+                outras.values_list('gradiente', flat=True))
         if not self.codigo:
             ano = datetime.datetime.now().year
             palavras = self.nome.split()
@@ -108,6 +119,16 @@ class Disciplina(models.Model):
 
     def __str__(self):
         return f"{self.codigo} - {self.nome}"
+
+    @property
+    def gradiente_css(self):
+        from .gradientes import css
+        return css(self.gradiente)
+
+    @property
+    def cor_destaque(self):
+        from .gradientes import cor_base
+        return cor_base(self.gradiente)
 
 # 4. Turma: Vinculada à Instituição e possui M2M com Disciplina
 # Letras maiúsculas e números, sem os que se confundem ao ditar/ler (0/O, 1/I/L)

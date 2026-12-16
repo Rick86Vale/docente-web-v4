@@ -215,3 +215,5 @@ body {
 .card-disciplina:nth-child(4n+3) { border-top-color: #f92672 !important; }
 .card-disciplina:nth-child(4n+4) { border-top-color: #ae81ff !important; }
 */
+/* Itens só para celular/tablet (ex.: Provas › Corrigir pelo celular): some em computador com mouse */
+@media (hover: hover) and (pointer: fine) { .so-celular { display: none !important; } }

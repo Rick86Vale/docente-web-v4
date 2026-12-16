@@ -2,14 +2,14 @@
     <div class="barra" role="toolbar" aria-label="Opções de impressão">
         <span>{{ resumo }}</span>
         <span class="barra-grupo">
-            <span class="rotulo-modos" id="rotulo-modos">Layout</span>
+            {% if not so_folha %}<span class="rotulo-modos" id="rotulo-modos">Layout</span>
             <span class="modos" role="radiogroup" aria-labelledby="rotulo-modos" data-modos>
                 <label><input type="radio" name="layout" value="padrao"{% if layout == 'padrao' %} checked{% endif %}> Padrão</label>
                 <label><input type="radio" name="layout" value="duas"{% if layout == 'duas' %} checked{% endif %}> Duas colunas</label>
                 <label><input type="radio" name="layout" value="grande"{% if layout == 'grande' %} checked{% endif %}> Letra grande</label>
                 <label><input type="radio" name="layout" value="extragrande"{% if layout == 'extragrande' %} checked{% endif %}> Letra extragrande</label>
-            </span>
-            {% if com_gabarito %}<a href="?layout={{ layout }}" data-preserva-layout>Sem gabarito</a>{% else %}<a href="?gabarito=1&amp;layout={{ layout }}" data-preserva-layout>Com gabarito</a>{% endif %}
+            </span>{% endif %}
+            {% if com_gabarito %}<a href="{{ url_aluno }}" data-preserva-layout>Ver versão do aluno</a>{% else %}<a href="{{ url_professor }}" data-preserva-layout title="Com as respostas das questões">Versão do professor</a>{% endif %}
             <button type="button" class="imprimir" data-imprimir>Imprimir / salvar PDF</button>
         </span>
     </div>

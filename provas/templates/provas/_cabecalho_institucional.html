@@ -1,0 +1,12 @@
+{# Cabeçalho padrão da prova (instituição, curso, disciplina, professor, título e código da versão) #}
+            <div class="cab-id">
+                {% if prova.instituicao %}<div class="cab-inst">{{ prova.instituicao }}</div>{% endif %}
+                <div class="cab-linha">{% if prova.curso %}<b>Curso:</b> {{ prova.curso }} · {% endif %}<b>Disciplina:</b> {{ prova.disciplina_cabecalho|default:"—" }}</div>
+                {% if prova.professor_nome %}<div class="cab-linha"><b>Professor(a):</b> {{ prova.professor_nome }}</div>{% endif %}
+                <h1 class="cab-titulo">{{ prova.titulo }}</h1>
+            </div>
+            <div class="cab-cod">
+                <small>Prova</small>
+                <span class="codigo">{{ versao.codigo }}</span>
+                <span class="ver">Versão {{ versao.numero|stringformat:"02d" }} de {{ prova.num_versoes|stringformat:"02d" }}</span>
+            </div>

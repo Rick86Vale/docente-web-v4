@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-{% load static %}
+{% load static provas_extras %}
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
@@ -7,12 +7,10 @@
     <title>{{ versao.codigo }} — {{ prova.titulo }}</title>
     {% include 'provas/_estilo_impressao.html' %}
 </head>
-<body class="modo-{{ layout }}">
-    {% with resumo=versao.codigo|add:" · "|add:prova.titulo %}{% include 'provas/_barra_impressao.html' %}{% endwith %}
+<body class="modo-{{ layout }}{% if embed %} embed{% endif %}{% if so_folha %} so-folha{% endif %}">
+    {% if not embed %}{% with resumo=versao.codigo|add:" · "|add:prova.titulo %}{% include 'provas/_barra_impressao.html' %}{% endwith %}{% endif %}
 
-    <main class="folha">
-        {% include 'provas/_folha_versao.html' %}
-    </main>
-    <script src="{% static 'js/provas-impressao.js' %}"></script>
+    {% include 'provas/_versao_completa.html' %}
+    <script src="{% static_v 'js/provas-impressao.js' %}"></script>
 </body>
 </html>

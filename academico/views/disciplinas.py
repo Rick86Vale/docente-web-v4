@@ -1,7 +1,6 @@
 # Path: views/disciplinas.py
-# Módulo responsável pelo gerenciamento de disciplinas, incluindo CRUD completo, controle de acesso de alunos e professores, exportação/importação via JSON com backup de segurança, monitoramento de progresso individual e gestão do quadro de avisos e eventos das turmas.
+# Módulo responsável pelo gerenciamento de disciplinas, incluindo CRUD completo, controle de acesso de alunos e professores, exportação/importação da disciplina completa (pacote .zip, também usado como backup ao excluir), monitoramento de progresso individual e gestão do quadro de avisos e eventos das turmas.
 
-import json
 import logging
 from django.contrib.auth.decorators import user_passes_test
 from ..permissoes import eh_professor_ou_staff
@@ -35,37 +34,49 @@ logger = logging.getLogger(__name__)
 
 # --- Disciplinas ---
 
+def _contexto_form_disciplina(request, form, disciplina=None):
+    """Formulário de disciplina + centro de ícones. Na criação, a prévia usa o gradiente que o save()
+    vai atribuir (a mesma regra de gradientes.escolher); na edição, o gradiente da disciplina."""
+    from .. import gradientes, icones
+    if disciplina is not None:
+        gradiente = disciplina.gradiente
+    else:
+        outras = Disciplina.objects.all()
+        gradiente = gradientes.escolher(outras.filter(professor=request.user).values_list('gradiente', flat=True),
+                                        outras.values_list('gradiente', flat=True))
+    icone = form['icone'].value() or (disciplina.icone if disciplina else '') or icones.ICONE_PADRAO
+    return {'form': form, 'disciplina': disciplina, 'gradiente_previa': gradientes.css(gradiente),
+            'categorias_icones': icones.por_categoria(), 'icone_atual': icone if icones.valido(icone) else icones.ICONE_PADRAO,
+            'icone_padrao': icones.ICONE_PADRAO}
+
+
 @login_required
 @user_passes_test(eh_professor_ou_staff)
 def criar_disciplina(request):
-    if request.method == 'POST':
-        form = DisciplinaForm(request.POST, user=request.user)
-        if form.is_valid():
-            d = form.save(commit=False)
-            d.professor = request.user
-            d.save()
-            return redirect('listar_disciplinas')
-    return render(request, 'academico/disciplinas/criar_disciplina.html', {'form': DisciplinaForm(user=request.user)})
+    form = DisciplinaForm(request.POST or None, user=request.user)
+    if request.method == 'POST' and form.is_valid():
+        d = form.save(commit=False)
+        d.professor = request.user
+        d.save()   # o gradiente é atribuído aqui, automaticamente (independe do ícone)
+        messages.success(request, f"Disciplina “{d.nome}” criada.")
+        return redirect('detalhes_disciplina', pk=d.uuid)
+    return render(request, 'academico/disciplinas/criar_disciplina.html', _contexto_form_disciplina(request, form))
 
 @login_required
 @user_passes_test(eh_professor_ou_staff)
 def listar_disciplinas(request):
-    disciplinas = Disciplina.objects.filter(professor=request.user).order_by('area__nome')
-    
-    # Lista de cores oficiais da sua identidade visual
-    cores_disponiveis = ['#16ac75', '#061c78', '#f92672', '#ae81ff']
-    
+    """Disciplinas do professor agrupadas por área; cada card usa o gradiente salvo na disciplina."""
+    from django.db.models import Count, Q
+    disciplinas = (Disciplina.objects.filter(professor=request.user).select_related('area')
+                   .annotate(n_aulas=Count('aulas', distinct=True),
+                             n_publicadas=Count('aulas', filter=Q(aulas__publicado=True), distinct=True),
+                             n_turmas=Count('turmas', distinct=True))
+                   .order_by('area__nome', 'nome'))
     disciplinas_por_area = {}
     for d in disciplinas:
-        # Atribui a cor fixa baseada no ID único (pk) da disciplina
-        d.cor_final = cores_disponiveis[d.pk % len(cores_disponiveis)]
-        
-        nome_area = d.area.nome if d.area else "Sem Área Definida"
-        if nome_area not in disciplinas_por_area:
-            disciplinas_por_area[nome_area] = []
-        disciplinas_por_area[nome_area].append(d)
-        
-    return render(request, 'academico/disciplinas/lista_disciplinas.html', {'disciplinas_por_area': disciplinas_por_area})
+        disciplinas_por_area.setdefault(d.area.nome if d.area else "Sem área definida", []).append(d)
+    return render(request, 'academico/disciplinas/lista_disciplinas.html', {
+        'disciplinas_por_area': disciplinas_por_area, 'total': len(disciplinas)})
 
 
 
@@ -104,18 +115,14 @@ def detalhes_disciplina(request, pk):
 def editar_disciplina(request, pk):
     disciplina = disciplina_do_professor(request, pk)  # só o professor dono (404 para os demais)
     
-    if request.method == 'POST':
-        form = DisciplinaForm(request.POST, instance=disciplina)
-        if form.is_valid():
-            disciplina_salva = form.save()
-            # Redireciona para o novo template de sucesso pós-edição
-            return render(request, 'academico/disciplinas/disciplina_editada_detalhe.html', {
-                'disciplina': disciplina_salva
-            })
-    else:
-        form = DisciplinaForm(instance=disciplina)
-    
-    return render(request, 'academico/disciplinas/criar_disciplina.html', {'form': form})
+    form = DisciplinaForm(request.POST or None, instance=disciplina, user=disciplina.professor)
+    if request.method == 'POST' and form.is_valid():
+        disciplina_salva = form.save()   # gradiente já existe e não muda ao trocar o ícone
+        return render(request, 'academico/disciplinas/disciplina_editada_detalhe.html', {
+            'disciplina': disciplina_salva
+        })
+    return render(request, 'academico/disciplinas/criar_disciplina.html',
+                  _contexto_form_disciplina(request, form, disciplina))
 
 
 @login_required
@@ -124,16 +131,13 @@ def excluir_disciplina(request, pk):
     disciplina = disciplina_do_professor(request, pk)  # só o professor dono (404 para os demais)
     
     def acao_excluir_e_baixar(req, p):
-        data = {
-            'disciplina': disciplina.nome,
-            'codigo': disciplina.codigo,
-            'descricao': disciplina.descricao,
-            'aulas': list(disciplina.aulas.values('titulo', 'ordem', 'publicado', 'conteudo'))
-        }
-        
-        response = HttpResponse(json.dumps(data, indent=4), content_type="application/json")
-        response['Content-Disposition'] = f'attachment; filename="backup_{disciplina.codigo}.json"'
-        
+        # Backup = o mesmo pacote completo de "Exportar Disciplina" (aulas, imagens e Recursos da Aula),
+        # que pode ser reimportado. Sem baixar cópias dos PDFs aqui: os links dos PDFs vão no pacote.
+        from ..exportacao import gerar_zip_disciplina
+        conteudo, nome_arquivo = gerar_zip_disciplina(disciplina, baixar_pdfs=False)
+        response = HttpResponse(conteudo, content_type='application/zip')
+        response['Content-Disposition'] = f'attachment; filename="backup_{nome_arquivo}"'
+
         disciplina.delete()
         response.set_cookie('download_backup_realizado', 'true', max_age=10)
         return response
@@ -144,26 +148,14 @@ def excluir_disciplina(request, pk):
 
 @login_required
 @user_passes_test(eh_professor)
-def exportar_disciplina(request, disciplina_id):
-    """Só os dados (JSON), com aulas e Recursos da Aula. Para levar imagens e PDFs, use o .zip."""
-    from ..exportacao import dados_disciplina
-
-    disciplina = get_object_or_404(Disciplina, pk=disciplina_id, professor=request.user)
-    aulas = disciplina.aulas.order_by('ordem').prefetch_related('videos', 'pdfs', 'links_uteis')
-    data = dados_disciplina(disciplina, aulas)
-    response = HttpResponse(json.dumps(data, ensure_ascii=False, indent=2), content_type="application/json; charset=utf-8")
-    response['Content-Disposition'] = f'attachment; filename="disciplina_{disciplina.codigo}.json"'
-    return response
-
-@login_required
-@user_passes_test(eh_professor)
 def importar_disciplina(request):
-    """Importa uma disciplina de um pacote .zip (com imagens) ou de um .json exportado."""
+    """Importa o pacote .zip de "Exportar Disciplina" como uma nova disciplina do professor logado.
+    Arquivos .json de versões anteriores (inclusive backups antigos de exclusão) continuam aceitos."""
     from ..exportacao import ErroImportacao, importar_disciplina_de_arquivo
 
     areas = AreaConhecimento.objects.filter(professor=request.user)
     if request.method == 'POST':
-        arquivo = request.FILES.get('arquivo_json')
+        arquivo = request.FILES.get('arquivo')
         area_id = request.POST.get('area_conhecimento')
         if not arquivo:
             messages.error(request, "Nenhum arquivo enviado.")

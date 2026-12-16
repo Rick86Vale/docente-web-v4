@@ -1,0 +1,18 @@
+{# Versão completa. Objetiva: 1) Folha de Resposta, 2) verso em branco (só rodapé), 3) questões. Discursiva: só as questões. Cada parte em página nova. so_folha: só a Folha de Resposta. #}
+    {% if so_folha %}
+    <section class="folha fr" aria-label="Folha de resposta {{ versao.codigo }}">
+        {% include 'provas/_folha_resposta.html' %}
+    </section>
+    {% else %}
+    {% if com_folha_resposta %}
+    <section class="folha fr" aria-label="Folha de resposta {{ versao.codigo }}">
+        {% include 'provas/_folha_resposta.html' %}
+    </section>
+    <section class="folha rosto" aria-label="Verso da folha de resposta {{ versao.codigo }}">
+        {% include 'provas/_folha_rosto.html' %}
+    </section>
+    {% endif %}
+    <main class="folha" aria-label="Questões {{ versao.codigo }}">
+        {% include 'provas/_folha_versao.html' %}
+    </main>
+    {% endif %}
