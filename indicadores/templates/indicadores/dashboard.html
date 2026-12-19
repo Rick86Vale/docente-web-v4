@@ -11,6 +11,7 @@
             <p class="ad-sub">Visão geral do Docente Web (administrador). Clique em um professor para ver os indicadores dele.</p>
         </div>
         <div class="ad-acoes">
+            <a href="{% url 'gestao_dados' %}" class="btn btn-secondary"><i class="fas fa-hard-drive" aria-hidden="true"></i> Gestão de dados</a>
             <a href="{% url 'cadastrar_usuario_admin' %}" class="btn btn-primary"><i class="fas fa-user-plus" aria-hidden="true"></i> Cadastrar usuário</a>
         </div>
     </header>
@@ -40,6 +41,16 @@
             <div><div class="rot"><i class="fas fa-clock"></i> Questionários</div><div class="val">{{ totais.questionarios }}</div><div class="det">{{ totais.entregas }} entrega{{ totais.entregas|pluralize }}</div></div>
             <div><div class="rot"><i class="fas fa-bolt"></i> Quiz ao vivo</div><div class="val">{{ totais.partidas }}</div><div class="det">{{ totais.participacoes_quiz }} participaç{{ totais.participacoes_quiz|pluralize:"ão,ões" }}</div></div>
             <div><div class="rot"><i class="fas fa-circle-play"></i> Tutoriais</div><div class="val">{{ totais.tutoriais }}</div></div>
+        </div>
+    </section>
+
+    <section class="ad-secao" id="armazenamento">
+        <h2><i class="fas fa-hard-drive" aria-hidden="true"></i> Gestão de dados <a href="{% url 'gestao_dados' %}" class="ad-h2-link">Ver detalhes <i class="fas fa-arrow-right" aria-hidden="true"></i></a></h2>
+        <div class="ad-numeros">
+            <div><div class="rot"><i class="fas fa-database"></i> Espaço total</div><div class="val">{{ armazenamento.total_geral|filesizeformat }}</div><div class="det">imagens + banco de dados</div></div>
+            <div><div class="rot"><i class="fas fa-image"></i> Imagens</div><div class="val">{{ armazenamento.total_midia|filesizeformat }}</div><div class="det">{{ armazenamento.n_arquivos }} arquivo{{ armazenamento.n_arquivos|pluralize }}</div></div>
+            <div><div class="rot"><i class="fas fa-table"></i> Banco de dados</div><div class="val">{{ armazenamento.banco_arquivo|default:armazenamento.total_dados|filesizeformat }}</div><div class="det">{{ armazenamento.total_dados|filesizeformat }} em conteúdo</div></div>
+            <div><div class="rot"><i class="fas fa-broom"></i> Imagens sem uso</div><div class="val">{{ armazenamento.sem_uso_bytes|filesizeformat }}</div><div class="det">{{ armazenamento.sem_uso|length }} arquivo{{ armazenamento.sem_uso|length|pluralize }} que nada usa</div></div>
         </div>
     </section>
 

@@ -78,6 +78,22 @@
         </section>
     </div>
 
+    <section class="ad-secao" id="espaco">
+        <h2><i class="fas fa-hard-drive" aria-hidden="true"></i> Espaço ocupado <a href="{% url 'gestao_dados' %}" class="ad-h2-link">Gestão de dados <i class="fas fa-arrow-right" aria-hidden="true"></i></a></h2>
+        {% if espaco %}
+        <div class="ad-numeros">
+            <div><div class="rot"><i class="fas fa-database"></i> Total</div><div class="val">{{ espaco.total|filesizeformat }}</div><div class="det">imagens + dados</div></div>
+            <div><div class="rot"><i class="fas fa-image"></i> Imagens</div><div class="val">{{ espaco.imagens|filesizeformat }}</div>
+                <div class="det">{{ espaco.n_imagens }} arquivo{{ espaco.n_imagens|pluralize }}{% if espaco.compartilhadas %} · {{ espaco.compartilhadas }} compartilhada{{ espaco.compartilhadas|pluralize }}{% endif %}</div></div>
+            <div class="gd-soma"><div class="rot"><i class="fas fa-table"></i> Dados (soma das áreas)</div><div class="val">{{ espaco.dados|filesizeformat }}</div>
+                <div class="det">{{ espaco.linhas }} registro{{ espaco.linhas|pluralize }} no banco</div></div>
+            {% for nome, icone, b in espaco_cat %}
+            <div><div class="rot"><i class="fas {{ icone }}"></i> {{ nome }}</div><div class="val">{{ b|filesizeformat }}</div></div>
+            {% endfor %}
+        </div>
+        {% else %}<p class="ad-vazio">Este professor ainda não tem conteúdo guardado.</p>{% endif %}
+    </section>
+
     <section class="ad-secao">
         <h2><i class="fas fa-book" aria-hidden="true"></i> Disciplinas ({{ disciplinas|length }})</h2>
         <div class="ad-cartao sem-borda"><div class="ad-envolve">

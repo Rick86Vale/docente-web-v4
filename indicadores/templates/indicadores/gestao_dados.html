@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+{% load static tamanhos %}
+{# path: indicadores/templates/indicadores/gestao_dados.html — espaço ocupado por imagens e dados (administrador) #}
+{% block title %}Gestão de dados · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/admin.css' %}">{% endblock %}
+
+{% block content %}
+<div class="ad">
+    <header class="ad-topo">
+        <div>
+            <a href="{% url 'dashboard_indicadores' %}" class="ad-voltar"><i class="fas fa-arrow-left" aria-hidden="true"></i> Gestão de Indicadores</a>
+            <h1><span class="ad-icone" aria-hidden="true"><i class="fas fa-hard-drive"></i></span> GESTÃO DE DADOS</h1>
+            <p class="ad-sub">Espaço ocupado pelas imagens e pelos dados do sistema, por disciplina, questionário, professor e usuário.
+                Calculado em {{ a.calculado_em|date:"d/m/Y H:i" }}.</p>
+        </div>
+        <div class="ad-acoes">
+            <a href="?recalcular=1" class="btn btn-secondary"><i class="fas fa-rotate" aria-hidden="true"></i> Recalcular agora</a>
+        </div>
+    </header>
+
+    <div class="ad-destaque">
+        <div><div class="rot">Espaço total</div><div class="val">{{ a.total_geral|tam }}</div><div class="det">imagens + banco de dados</div></div>
+        <div><div class="rot">Imagens</div><div class="val">{{ a.total_midia|tam }}</div><div class="det">{{ a.n_arquivos }} arquivo{{ a.n_arquivos|pluralize }} enviados</div></div>
+        <div><div class="rot">Banco de dados</div><div class="val">{{ a.banco_arquivo|default:a.total_dados|tam }}</div>
+            <div class="det">{{ a.total_dados|tam }} de conteúdo{% if a.banco_sistema %} · {{ a.banco_sistema|tam }} do sistema{% endif %}</div></div>
+        <div><div class="rot">Imagens sem uso</div><div class="val">{{ a.sem_uso_bytes|tam }}</div><div class="det">{{ a.sem_uso|length }} arquivo{{ a.sem_uso|length|pluralize }} que nada usa</div></div>
+    </div>
+
+    <div class="gd-duas ad-secao">
+        <section class="ad-cartao">
+            <h3><i class="fas fa-image" aria-hidden="true"></i> Imagens por tipo</h3>
+            <div class="ad-envolve">
+            <table class="ad-tabela">
+                <thead><tr><th>Pasta</th><th class="n">Arquivos</th><th class="n">Espaço</th><th class="n">Sem uso</th></tr></thead>
+                <tbody>
+                {% for p in a.pastas %}
+                <tr><td>{{ p.nome }}<small class="peq">media/{{ p.pasta }}/</small></td><td class="n">{{ p.n }}</td>
+                    <td class="n"><b>{{ p.bytes|tam }}</b></td>
+                    <td class="n">{% if p.sem_uso_n %}{{ p.sem_uso_bytes|tam }}<small>{{ p.sem_uso_n }} arquivo{{ p.sem_uso_n|pluralize }}</small>{% else %}—{% endif %}</td></tr>
+                {% empty %}<tr><td colspan="4" class="ad-vazio">Nenhuma imagem enviada.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% if a.sem_uso %}<p class="gd-nota"><a href="?sem_uso=1#sem-uso">Ver as imagens sem uso</a> — sobras de imagens trocadas ou apagadas do texto.</p>{% endif %}
+        </section>
+
+        <section class="ad-cartao">
+            <h3><i class="fas fa-table" aria-hidden="true"></i> Dados do banco por área</h3>
+            <div class="gd-cats">
+                {% for c in a.categorias %}
+                <div class="gd-cat"><i class="fas {{ c.icone }}" aria-hidden="true"></i><span>{{ c.nome }}</span><b>{{ c.bytes|tam }}</b>
+                    <div class="gd-barra" aria-hidden="true"><span style="width: {{ c.pct|stringformat:'.1f' }}%"></span></div></div>
+                {% endfor %}
+            </div>
+            <p class="gd-nota">{% if a.rateio_real %}Tamanho real de cada tabela (com índices).{% else %}Estimativa pelo tamanho dos textos.{% endif %}
+                Por professor e disciplina, o espaço de cada tabela é repartido pelo volume de texto de cada linha.</p>
+        </section>
+    </div>
+
+    <section class="ad-secao" id="professores">
+        <h2><i class="fas fa-chalkboard-user" aria-hidden="true"></i> Por professor ({{ a.professores|length }})</h2>
+        <div class="ad-cartao sem-borda">
+            <div class="gd-leg"><span><i class="img"></i>Imagens</span><span><i class="dad"></i>Dados</span></div>
+            <div class="ad-envolve">
+            <table class="ad-tabela">
+                <thead><tr><th>Professor</th><th class="n">Imagens</th><th class="n">Disciplinas e aulas</th><th class="n">Questões</th>
+                    <th class="n">Questionários</th><th class="n">Outros dados</th><th class="n">Dados (total)</th><th class="n">Total</th><th style="width: 16%;"></th></tr></thead>
+                <tbody>
+                {% for p in a.professores %}
+                <tr>
+                    <td><a href="{% url 'indicadores_professor' p.usuario.uuid %}"><span class="nome">{{ p.usuario.get_full_name|default:p.usuario.username }}</span></a>
+                        <small class="peq">{{ p.usuario.username }}</small></td>
+                    <td class="n">{{ p.imagens|tam }}<small>{{ p.n_imagens }} arquivo{{ p.n_imagens|pluralize }}{% if p.compartilhadas %} · {{ p.compartilhadas }} compartilhada{{ p.compartilhadas|pluralize }}{% endif %}</small></td>
+                    <td class="n">{{ p.cat.disciplinas|tam }}</td>
+                    <td class="n">{{ p.cat.questoes|tam }}</td>
+                    <td class="n">{{ p.cat.questionarios|tam }}</td>
+                    <td class="n">{{ p.outros|tam }}</td>
+                    <td class="n gd-col-soma">{{ p.dados|tam }}<small>{{ p.linhas }} registro{{ p.linhas|pluralize }}</small></td>
+                    <td class="n"><b>{{ p.total|tam }}</b></td>
+                    <td><div class="gd-barra" title="Imagens {{ p.imagens|tam }} · dados {{ p.dados|tam }}">
+                        <span class="img" style="width: {% widthratio p.imagens maior_prof 100 %}%"></span><span class="dad" style="width: {% widthratio p.dados maior_prof 100 %}%"></span></div></td>
+                </tr>
+                {% empty %}<tr><td colspan="9" class="ad-vazio">Nenhum professor com conteúdo.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            <p class="gd-nota">"Outros dados" = quiz, provas, registro de notas, turmas e tutoriais. As respostas dos alunos aos questionários contam para o professor dono do questionário.
+                Uma imagem usada por mais de um professor (ex.: disciplina clonada) tem o espaço dividido entre eles.</p>
+        </div>
+    </section>
+
+    <section class="ad-secao" id="disciplinas">
+        <h2><i class="fas fa-book" aria-hidden="true"></i> Por disciplina ({{ a.disciplinas|length }})</h2>
+        <div class="ad-cartao sem-borda">
+            <div class="ad-envolve">
+            <table class="ad-tabela">
+                <thead><tr><th>Disciplina</th><th>Professor</th><th class="n">Imagens</th><th class="n">Aulas</th><th class="n">Questões</th>
+                    <th class="n">Questionários e quiz</th><th class="n">Dados (total)</th><th class="n">Total</th><th style="width: 16%;"></th></tr></thead>
+                <tbody>
+                {% for d in a.disciplinas %}
+                <tr>
+                    <td><span class="nome">{{ d.disciplina.nome }}</span><small class="peq">{{ d.disciplina.codigo }}</small></td>
+                    <td>{{ d.disciplina.professor.get_full_name|default:d.disciplina.professor.username }}</td>
+                    <td class="n">{{ d.imagens|tam }}<small>{{ d.n_imagens }} arquivo{{ d.n_imagens|pluralize }}{% if d.compartilhadas %} · {{ d.compartilhadas }} compartilhada{{ d.compartilhadas|pluralize }}{% endif %}</small></td>
+                    <td class="n">{{ d.cat.disciplinas|tam }}</td>
+                    <td class="n">{{ d.cat.questoes|tam }}</td>
+                    <td class="n">{{ d.avaliacoes|tam }}</td>
+                    <td class="n gd-col-soma">{{ d.dados|tam }}<small>{{ d.linhas }} registro{{ d.linhas|pluralize }}</small></td>
+                    <td class="n"><b>{{ d.total|tam }}</b></td>
+                    <td><div class="gd-barra"><span class="img" style="width: {% widthratio d.imagens maior_disc 100 %}%"></span><span class="dad" style="width: {% widthratio d.dados maior_disc 100 %}%"></span></div></td>
+                </tr>
+                {% empty %}<tr><td colspan="9" class="ad-vazio">Nenhuma disciplina.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+        </div>
+    </section>
+
+    <section class="ad-secao" id="questionarios">
+        <h2><i class="fas fa-clock" aria-hidden="true"></i> Por questionário ({{ a.questionarios|length }})</h2>
+        <div class="ad-cartao sem-borda">
+            <div class="ad-envolve">
+            <table class="ad-tabela">
+                <thead><tr><th>Questionário</th><th>Professor</th><th class="n">Entregas</th><th class="n">Dados (questionário + respostas)</th><th class="n">Imagens das questões</th></tr></thead>
+                <tbody>
+                {% for q in a.questionarios %}
+                <tr>
+                    <td><span class="nome">{{ q.questionario.titulo }}</span><small class="peq">{{ q.questionario.disciplina.nome|default:"Várias disciplinas" }}</small></td>
+                    <td>{{ q.questionario.criador.get_full_name|default:q.questionario.criador.username }}</td>
+                    <td class="n">{{ q.questionario.n_entregas }}</td>
+                    <td class="n"><b>{{ q.dados|tam }}</b><small>{{ q.linhas }} registro{{ q.linhas|pluralize }}</small></td>
+                    <td class="n">{% if q.n_imagens %}{{ q.imagens|tam }}<small>{{ q.n_imagens }} arquivo{{ q.n_imagens|pluralize }}</small>{% else %}—{% endif %}</td>
+                </tr>
+                {% empty %}<tr><td colspan="5" class="ad-vazio">Nenhum questionário.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            <p class="gd-nota">As imagens das questões já contam no banco de questões da disciplina; aqui aparecem só como referência.</p>
+        </div>
+    </section>
+
+    <section class="ad-secao" id="usuarios">
+        <h2><i class="fas fa-user" aria-hidden="true"></i> Por usuário — quem mais gera dados (20 maiores)</h2>
+        <div class="ad-cartao sem-borda">
+            <div class="ad-envolve">
+            <table class="ad-tabela">
+                <thead><tr><th>Usuário</th><th>Perfil</th><th class="n">Imagens</th><th class="n">Dados</th><th class="n">Registros</th><th class="n">Total</th></tr></thead>
+                <tbody>
+                {% for u in usuarios %}
+                <tr>
+                    <td><span class="nome">{{ u.usuario.get_full_name|default:u.usuario.username }}</span><small class="peq">{{ u.usuario.username }}</small></td>
+                    <td>{{ u.usuario.get_tipo_usuario_display }}</td>
+                    <td class="n">{{ u.imagens|tam }}</td>
+                    <td class="n">{{ u.dados|tam }}</td>
+                    <td class="n">{{ u.linhas }}</td>
+                    <td class="n"><b>{{ u.total|tam }}</b></td>
+                </tr>
+                {% empty %}<tr><td colspan="6" class="ad-vazio">Nenhum dado.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            <p class="gd-nota">Professor: o conteúdo que ele criou. Aluno: as respostas, entregas, leituras e participações dele.</p>
+        </div>
+    </section>
+
+    {% if mostrar_sem_uso and a.sem_uso %}
+    <section class="ad-secao" id="sem-uso">
+        <h2><i class="fas fa-broom" aria-hidden="true"></i> Imagens sem uso (15 maiores de {{ a.sem_uso|length }})</h2>
+        <div class="ad-cartao sem-borda">
+            <div class="ad-envolve">
+            <table class="ad-tabela">
+                <thead><tr><th>Arquivo</th><th class="n">Tamanho</th></tr></thead>
+                <tbody>{% for s in sem_uso %}<tr><td class="gd-arquivo">media/{{ s.arquivo }}</td><td class="n">{{ s.bytes|tam }}</td></tr>{% endfor %}</tbody>
+            </table>
+            </div>
+            <p class="gd-nota">Nenhuma aula, questão, alternativa ou tutorial usa estes arquivos. Nada é apagado por esta tela.</p>
+        </div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

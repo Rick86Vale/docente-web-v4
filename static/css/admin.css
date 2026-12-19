@@ -168,3 +168,28 @@
 .st-detalhe { margin-top: 5px; font-size: .78rem; color: var(--dw-suave); }
 .ad-destaque .st-selo.liberado { background: rgba(16, 185, 129, .16); color: #6ee7b7; border-color: rgba(110, 231, 183, .4); }
 .ad-destaque .st-selo.bloqueado { background: #be123c; }
+
+/* ---------------- Gestão de dados ---------------- */
+.ad-secao h2 .ad-h2-link { margin-left: auto; font-size: .82rem; font-weight: 700; text-transform: none; letter-spacing: 0; text-decoration: none; color: var(--dw-indigo); }
+.gd-barra { display: flex; height: 10px; min-width: 90px; border-radius: 999px; overflow: hidden; background: #e4e4e7; }
+.gd-barra span { display: block; height: 100%; }
+.gd-barra .img { background: #18181b; } .gd-barra .dad { background: #a1a1aa; }
+.gd-leg { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 12px; font-size: .8rem; color: var(--dw-suave); }
+.gd-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.gd-leg .img { background: #18181b; } .gd-leg .dad { background: #a1a1aa; }
+.gd-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 18px; }
+.gd-cat { display: grid; grid-template-columns: 22px 1fr auto; gap: 2px 8px; align-items: center; font-size: .88rem; }
+.gd-cat i { color: var(--dw-suave); } .gd-cat b { font-variant-numeric: tabular-nums; }
+.gd-cat .gd-barra { grid-column: 2 / 4; height: 6px; }
+.gd-cat .gd-barra span { background: #3f3f46; }
+.ad-tabela td.n small, .ad-tabela td small.peq { display: block; color: var(--dw-suave); font-size: .72rem; font-weight: 500; }
+.gd-nota { margin: 10px 0 0; color: var(--dw-suave); font-size: .8rem; line-height: 1.5; }
+.gd-arquivo { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; overflow-wrap: anywhere; }
+.gd-duas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+@media (max-width: 900px) { .gd-duas { grid-template-columns: minmax(0, 1fr); } }
+.ad-cartao.sem-borda > .gd-leg { padding: 12px 14px 0; margin-bottom: 4px; }
+.ad-cartao.sem-borda > .gd-nota { padding: 0 14px 12px; }
+
+/* Soma dos dados (destaque discreto entre as áreas e o total) */
+.ad-numeros > .gd-soma { border-color: #a1a1aa; background: #fafafa; }
+.ad-tabela td.gd-col-soma { font-weight: 700; background: #fafafa; }
