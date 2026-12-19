@@ -11,12 +11,13 @@
   <section class="home-hero">
     <span class="selo">Área do professor</span>
     <h1>Olá, {{ user.first_name|default:user.username }}!</h1>
-    <p>Organize seus conteúdos por disciplina, libere-os para as turmas e avalie seus alunos com Questionários Assíncronos e provas impressas.</p>
+    <p>Planeje suas aulas alinhadas à BNCC, organize os conteúdos por disciplina, libere-os para as turmas e avalie seus alunos com Questionários Assíncronos e provas impressas.</p>
     <div class="atalhos">
       <a class="btn btn-primary" href="{% url 'selecionar_disciplina_para_aula' %}"><i class="fas fa-plus"></i> Nova aula</a>
       <a class="btn btn-secondary" href="{% url 'criar_questionario' %}"><i class="fas fa-list-check"></i> Novo questionário assíncrono</a>
       <a class="btn btn-secondary" href="{% url 'criar_questao' %}"><i class="fas fa-circle-question"></i> Nova questão</a>
       <a class="btn btn-secondary" href="{% url 'provas:criar' %}"><i class="fas fa-print"></i> Nova prova</a>
+      <a class="btn btn-secondary" href="{% url 'planos:novo' %}"><i class="fas fa-clipboard-list"></i> Novo plano de aula</a>
       <a class="btn btn-secondary" href="{% url 'registro_notas:painel' %}"><i class="fas fa-table-list"></i> Registro de notas</a>
     </div>
   </section>

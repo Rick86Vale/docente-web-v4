@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Editar: {{ plano.titulo }} · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/planos.css' %}">{% endblock %}
+
+{% block content %}
+<div class="pl">
+    <header class="pl-topo">
+        <span class="sobre">Editar plano de aula</span>
+        <h1>{{ plano.titulo }}</h1>
+        <div class="pl-chips">
+            <span class="pl-chip"><i class="fas fa-book" aria-hidden="true"></i> {{ plano.disciplina.nome }}</span>
+            {% if plano.turma %}<span class="pl-chip"><i class="fas fa-users" aria-hidden="true"></i> {{ plano.turma.nome }}</span>{% endif %}
+            {% if plano.data %}<span class="pl-chip"><i class="far fa-calendar" aria-hidden="true"></i> {{ plano.data|date:"d/m/Y" }}</span>{% endif %}
+            <span class="pl-chip">{{ plano.get_situacao_display }}</span>
+        </div>
+        <div class="acoes">
+            <a href="{% url 'planos:ver' plano.uuid %}" class="btn btn-claro"><i class="far fa-eye" aria-hidden="true"></i> Ver o plano</a>
+            <a href="{% url 'planos:imprimir' plano.uuid %}" class="btn btn-vidro" target="_blank" rel="noopener"><i class="fas fa-file-pdf" aria-hidden="true"></i> PDF</a>
+            <a href="{% url 'planos:word' plano.uuid %}" class="btn btn-vidro"><i class="fas fa-file-word" aria-hidden="true"></i> Word</a>
+        </div>
+    </header>
+    {% include 'planos/_abas.html' %}
+    {% include 'planos/_anos.html' %}
+
+    <form method="post" novalidate id="pl-form">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
+
+        <section class="pl-bloco">
+            <h2><span class="num">a</span>Identificação</h2>
+            <div class="pl-grade">
+                {% include 'planos/_campo.html' with campo=form.titulo classe='largo' %}
+                {% include 'planos/_campo.html' with campo=form.disciplina %}
+                {% include 'planos/_campo.html' with campo=form.turma %}
+                {% include 'planos/_campo.html' with campo=form.ano_serie %}
+                {% include 'planos/_campo.html' with campo=form.data %}
+                {% include 'planos/_campo.html' with campo=form.horario %}
+                {% include 'planos/_campo.html' with campo=form.duracao_min %}
+                {% include 'planos/_campo.html' with campo=form.quantidade_aulas %}
+                {% include 'planos/_campo.html' with campo=form.situacao %}
+            </div>
+        </section>
+
+        <section class="pl-bloco">
+            <h2><span class="num">b</span>Alinhamento curricular</h2>
+            <div class="pl-grade">{% include 'planos/_bncc.html' %}</div>
+        </section>
+
+        <section class="pl-bloco">
+            <h2><span class="num">c</span>Objetivos de aprendizagem</h2>
+            <div class="pl-grade">{% include 'planos/_campo.html' with campo=form.objetivos classe='largo' %}</div>
+        </section>
+
+        <section class="pl-bloco" data-formset="etapas">
+            <h2><span class="num">d</span>Roteiro e metodologia</h2>
+            <div class="pl-grade" style="margin-bottom:10px">{% include 'planos/_campo.html' with campo=form.metodologia %}</div>
+            <div class="pl-tempo" data-tempo aria-live="polite">
+                <span><i class="far fa-clock" aria-hidden="true"></i> <span data-soma>0</span> de <span data-alvo>{{ plano.minutos_total }}</span> min</span>
+                <span class="barra" aria-hidden="true"><span></span></span>
+                <span data-falta></span>
+            </div>
+            {{ etapas.management_form }}
+            {% if etapas.non_form_errors %}<div class="alert alert-danger">{{ etapas.non_form_errors }}</div>{% endif %}
+            <ol class="pl-linhas" data-linhas>
+                {% for f in etapas %}{% include 'planos/_linha_etapa.html' %}{% endfor %}
+            </ol>
+            <template data-modelo>{% with f=etapas.empty_form %}{% include 'planos/_linha_etapa.html' %}{% endwith %}</template>
+            <div class="pl-acoes">
+                <button type="button" class="btn btn-outline-primary btn-sm" data-adicionar><i class="fas fa-plus" aria-hidden="true"></i> Adicionar etapa</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-adicionar data-tipo="ACOLHIMENTO" data-titulo="Acolhimento e conhecimentos prévios">+ Acolhimento</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-adicionar data-tipo="EXPLICACAO" data-titulo="Explicação e construção do conceito">+ Explicação</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-adicionar data-tipo="PRATICA" data-titulo="Atividade prática">+ Prática</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-adicionar data-tipo="ENCERRAMENTO" data-titulo="Encerramento e síntese">+ Encerramento</button>
+            </div>
+            <div class="pl-grade" style="margin-top:14px">
+                {% include 'planos/_campo.html' with campo=form.atividades_sugeridas %}
+                {% include 'planos/_campo.html' with campo=form.topicos_slides %}
+            </div>
+        </section>
+
+        <section class="pl-bloco" data-formset="recursos">
+            <h2><span class="num">e</span>Recursos e avaliação</h2>
+            <p class="pl-ajuda">Materiais de apoio: slides, vídeos, textos, exercícios e links.</p>
+            {{ recursos.management_form }}
+            <ol class="pl-linhas" data-linhas>
+                {% for f in recursos %}{% include 'planos/_linha_recurso.html' %}{% endfor %}
+            </ol>
+            <template data-modelo>{% with f=recursos.empty_form %}{% include 'planos/_linha_recurso.html' %}{% endwith %}</template>
+            <div class="pl-acoes"><button type="button" class="btn btn-outline-primary btn-sm" data-adicionar><i class="fas fa-plus" aria-hidden="true"></i> Adicionar material</button></div>
+            <div class="pl-grade" style="margin-top:14px">
+                {% include 'planos/_campo.html' with campo=form.avaliacao_criterios %}
+                {% include 'planos/_campo.html' with campo=form.avaliacao_instrumentos %}
+            </div>
+        </section>
+
+        <section class="pl-bloco" id="pos-aula">
+            <h2>Observações pós-aula</h2>
+            <p class="pl-ajuda">Depois da aula: o que funcionou, as dúvidas que mais apareceram e o que ajustar para a próxima turma.</p>
+            <div class="pl-grade">
+                {% include 'planos/_campo.html' with campo=form.obs_funcionou %}
+                {% include 'planos/_campo.html' with campo=form.obs_duvidas %}
+                {% include 'planos/_campo.html' with campo=form.obs_ajustes %}
+            </div>
+        </section>
+
+        <div class="pl-barra-salvar">
+            <a href="{% url 'planos:ver' plano.uuid %}" class="btn btn-outline-secondary">Cancelar</a>
+            <button type="submit" name="depois" value="ver" class="btn btn-outline-primary">Salvar e ver</button>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-floppy-disk" aria-hidden="true"></i> Salvar</button>
+        </div>
+    </form>
+
+    <details class="pl-bloco" id="assistente">
+        <summary><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Assistente: refazer o roteiro e as sugestões</summary>
+        <p class="pl-ajuda" style="margin-top:8px">Usa o tema, a duração, a metodologia e a BNCC <strong>salvos</strong>. Salve antes se mudou algo.</p>
+        <div class="pl-grade">
+            <form method="post" action="{% url 'planos:assistente' plano.uuid %}">
+                {% csrf_token %}<input type="hidden" name="acao" value="local">
+                <input type="hidden" name="substituir" value="0"><label class="concl" style="display:flex;gap:6px;margin-bottom:8px"><input type="checkbox" name="substituir" value="1" checked> substituir as etapas atuais</label>
+                <button class="btn btn-primary btn-sm"><i class="fas fa-bolt" aria-hidden="true"></i> Gerar com o assistente</button>
+            </form>
+            <form method="post" action="{% url 'planos:assistente' plano.uuid %}">
+                {% csrf_token %}<input type="hidden" name="acao" value="importar">
+                <button type="button" class="btn btn-outline-primary btn-sm" data-carregar-prompt="{% url 'planos:prompt' plano.uuid %}" data-alvo="#pl-prompt-ed"><i class="fas fa-terminal" aria-hidden="true"></i> Ver prompt para a sua IA</button>
+                <textarea id="pl-prompt-ed" class="pl-prompt" readonly hidden style="margin-top:8px"></textarea>
+                <label class="pl-rotulo" for="pl-resp-ed" style="display:block;margin-top:8px">Resposta da IA (JSON)</label>
+                <textarea id="pl-resp-ed" name="resposta_ia" class="pl-prompt" style="min-height:110px"></textarea>
+                <input type="hidden" name="substituir" value="0"><label class="concl" style="display:flex;gap:6px;margin:6px 0"><input type="checkbox" name="substituir" value="1" checked> substituir as etapas atuais</label>
+                <button class="btn btn-outline-primary btn-sm"><i class="fas fa-file-import" aria-hidden="true"></i> Aplicar a resposta</button>
+            </form>
+        </div>
+    </details>
+
+    <p class="pl-acoes fim"><a href="{% url 'planos:excluir' plano.uuid %}" class="btn btn-outline-danger btn-sm"><i class="fas fa-trash" aria-hidden="true"></i> Excluir plano</a></p>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/planos.js' %}" defer></script>{% endblock %}

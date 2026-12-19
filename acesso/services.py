@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 
-from .models import AVISO_DIAS, HistoricoLiberacao, LiberacaoProfessor as L, fim_do_prazo
+from .models import AVISO_DIAS, AVISO_LOGIN_DIAS, HistoricoLiberacao, LiberacaoProfessor as L, fim_do_prazo
 
 
 def obter(professor):
@@ -134,3 +134,45 @@ def professores_com_alunos_bloqueados():
     agora = timezone.now()
     candidatos = L.objects.exclude(modalidade=L.TESTE, expira_em__isnull=True)
     return {l.professor_id for l in candidatos if l.alunos_bloqueados(agora)}
+
+
+def aviso_login(user, agora=None):
+    """Aviso mostrado a cada login quando restam AVISO_LOGIN_DIAS dias ou menos de acesso.
+
+    Professor: dias até o fim da própria liberação. Aluno: o acesso às aulas de um professor sem liberação
+    acaba 90 dias depois do impedimento; avisa quando faltam AVISO_LOGIN_DIAS dias ou menos para isso.
+    Devolve um dict serializável (vai para a sessão) ou None."""
+    from usuarios.papeis import eh_administrador
+    if not user.is_authenticated or eh_administrador(user):
+        return None
+    agora = agora or timezone.now()
+    hoje = timezone.localdate(agora)
+    if user.tipo_usuario == 'PROFESSOR':
+        lib = obter(user)
+        dias = lib.dias_restantes(agora)
+        if dias is None or dias > AVISO_LOGIN_DIAS:
+            return None
+        return {'perfil': 'professor', 'dias': dias, 'ate': timezone.localdate(lib.expira_em).isoformat()}
+    if user.tipo_usuario != 'ALUNO':
+        return None
+    from academico.models import Turma
+    turmas = (Turma.objects.filter(alunos_na_turma__user=user).select_related('professor')
+              .order_by('professor_id', 'nome'))
+    por_professor = {}
+    for t in turmas:
+        por_professor.setdefault(t.professor, []).append(t.nome)
+    libs = {l.professor_id: l for l in L.objects.filter(professor__in=list(por_professor))}
+    itens = []
+    for prof, nomes in por_professor.items():
+        lib = libs.get(prof.pk)
+        if lib is None or lib.liberado(agora) or lib.alunos_bloqueados(agora):
+            continue
+        fim = lib.alunos_bloqueados_em(agora)
+        dias = (timezone.localdate(fim) - hoje).days
+        if 0 <= dias <= AVISO_LOGIN_DIAS:
+            itens.append({'professor': prof.get_full_name() or prof.username, 'turmas': sorted(set(nomes)),
+                          'dias': dias, 'ate': timezone.localdate(fim).isoformat()})
+    if not itens:
+        return None
+    itens.sort(key=lambda i: i['dias'])
+    return {'perfil': 'aluno', 'dias': itens[0]['dias'], 'ate': itens[0]['ate'], 'itens': itens}

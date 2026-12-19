@@ -68,6 +68,7 @@ CONVERSORES = {
     "usuario": "usuarios.CustomUser",
     "registro": "registro_notas.RegistroNotas",
     "atividade": "registro_notas.Atividade",
+    "plano": "planos.PlanoAula",
 }
 
 

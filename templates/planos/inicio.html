@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Planos de Aula · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/planos.css' %}">{% endblock %}
+
+{% block content %}
+<div class="pl">
+    <header class="pl-topo">
+        <span class="sobre">Área do professor</span>
+        <h1><i class="fas fa-clipboard-list" aria-hidden="true"></i> Planos de Aula</h1>
+        <p>Planeje a aula, a semana ou o bimestre com BNCC, roteiro com tempo e materiais; acompanhe no calendário,
+           marque o que foi dado e reaproveite o que funcionou.</p>
+        <div class="acoes">
+            <a href="{% url 'planos:novo' %}" class="btn btn-claro"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Novo plano de aula</a>
+            <a href="{% url 'planos:periodo' %}" class="btn btn-vidro"><i class="fas fa-calendar-week" aria-hidden="true"></i> Planejar semana / bimestre</a>
+            <a href="{% url 'planos:calendario' %}" class="btn btn-vidro"><i class="fas fa-calendar-days" aria-hidden="true"></i> Calendário</a>
+            <a href="{% url 'planos:ajuda' %}" class="btn btn-vidro"><i class="fas fa-circle-question" aria-hidden="true"></i> Como usar</a>
+        </div>
+    </header>
+    {% include 'planos/_abas.html' with aba='inicio' %}
+
+    <p class="pl-ajuda">Primeira vez aqui? Veja o <a href="{% url 'planos:ajuda' %}">passo a passo completo</a>, com dicas e a base legal (BNCC e LDB).</p>
+    <div class="pl-passos" aria-label="Fluxo de planejamento em 4 passos">
+        <a class="pl-passo" href="{% url 'planos:configurar' %}">
+            <span class="n">1</span><strong>Configuração inicial</strong>
+            <small>Dias da semana e horários de aula de cada turma e disciplina, e os dias sem aula.</small>
+            <span class="estado{% if n_horarios %} ok{% endif %}">{% if n_horarios %}<i class="fas fa-check"></i> {{ n_horarios }} horário{{ n_horarios|pluralize }} cadastrado{{ n_horarios|pluralize }}{% elif n_turmas %}Cadastre os horários →{% else %}Crie uma turma primeiro →{% endif %}</span>
+        </a>
+        <a class="pl-passo" href="{% url 'planos:periodo' %}">
+            <span class="n">2</span><strong>Definição do período</strong>
+            <small>Uma aula avulsa, a semana ou o bimestre: o sistema cria um plano para cada dia de aula.</small>
+            <span class="estado">Planejar →</span>
+        </a>
+        <a class="pl-passo" href="{% url 'planos:novo' %}">
+            <span class="n">3</span><strong>Criação assistida</strong>
+            <small>Tema + habilidade da BNCC (e, se quiser, metodologia e anexo) geram etapas com tempo e atividades.</small>
+            <span class="estado">Criar com o assistente →</span>
+        </a>
+        <a class="pl-passo" href="{% url 'planos:calendario' %}">
+            <span class="n">4</span><strong>Edição e execução</strong>
+            <small>Ajuste os campos, marque aulas e etapas como concluídas e registre o que funcionou.</small>
+            <span class="estado">{{ da_semana|length }} aula{{ da_semana|length|pluralize }} nesta semana →</span>
+        </a>
+    </div>
+
+    <div class="pl-numeros">
+        <div class="pl-numero"><b>{{ total }}</b><span>planos na biblioteca</span></div>
+        <div class="pl-numero"><b>{{ concluidos }}</b><span>aulas concluídas</span></div>
+        <div class="pl-numero{% if atrasados %} alerta{% endif %}"><b>{{ atrasados }}</b><span>aulas passadas sem concluir</span></div>
+        <div class="pl-numero"><b>{{ sem_data }}</b><span>planos sem data</span></div>
+    </div>
+
+    <div class="pl-duas">
+        <section class="pl-bloco" aria-labelledby="pl-semana-t">
+            <h2 id="pl-semana-t">Esta semana</h2>
+            <p class="pl-ajuda">Marque ✓ quando a aula for dada; depois registre as observações pós-aula no plano.</p>
+            {% if da_semana %}
+            <ul class="pl-lista">{% for p in da_semana %}{% include 'planos/_cartao.html' %}{% endfor %}</ul>
+            {% else %}
+            <p class="pl-vazio">Nenhuma aula planejada para esta semana. <a href="{% url 'planos:periodo' %}?tipo=SEMANA">Planejar a semana</a>.</p>
+            {% endif %}
+        </section>
+        <div>
+            <section class="pl-bloco" aria-labelledby="pl-prox-t">
+                <h2 id="pl-prox-t">Próximas aulas</h2>
+                {% if proximos %}<ul class="pl-lista">{% for p in proximos %}{% include 'planos/_cartao.html' %}{% endfor %}</ul>
+                {% else %}<p class="pl-ajuda" style="margin:0">Nada planejado depois desta semana.</p>{% endif %}
+            </section>
+            {% if periodos %}
+            <section class="pl-bloco" aria-labelledby="pl-per-t">
+                <h2 id="pl-per-t">Planejamentos recentes</h2>
+                <ul class="pl-texto" style="padding-left:18px">{% for per in periodos %}
+                    <li><a href="{% url 'planos:calendario' %}?modo=lista&data={{ per.inicio|date:'Y-m-d' }}">{{ per }}</a>
+                        <small class="pl-ajuda">· {{ per.disciplina.nome }}{% if per.turma %} · {{ per.turma.nome }}{% endif %} · {{ per.n }} aula{{ per.n|pluralize }}</small></li>{% endfor %}</ul>
+            </section>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/planos.js' %}" defer></script>{% endblock %}

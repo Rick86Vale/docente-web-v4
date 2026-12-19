@@ -19,6 +19,8 @@ DIAS_CARENCIA_ALUNOS = 90
 # Janelas de aviso ao administrador antes do vencimento (mensal e trimestral)
 AVISO_DIAS = 5
 AVISO_ULTIMO_DIA = 1
+# Aviso mostrado a cada login quando restam estes dias ou menos de acesso (professores e alunos)
+AVISO_LOGIN_DIAS = 8
 
 
 def fim_do_prazo(inicio, dias):

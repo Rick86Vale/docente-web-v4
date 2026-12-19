@@ -35,6 +35,8 @@ urlpatterns = [
     path('notas/', include('registro_notas.urls')),
     # Mural de avisos do aluno em reformulação
     path('mural/', em_construcao, {'modulo': 'mural'}, name='mural_em_construcao'),
+    # Planos de aula: editor, calendário letivo, assistente, biblioteca, BNCC, Word/PDF e link compartilhado
+    path('planos-de-aula/', include('planos.urls')),
     # Área principal na raiz: /turmas/, /disciplinas/, /aulas/, /alunos/, ... ('' = início)
     path('', include('academico.urls')),
 

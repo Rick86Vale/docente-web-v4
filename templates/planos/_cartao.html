@@ -1,0 +1,24 @@
+{# Cartão de um plano (listas e início). p = PlanoAula; voltar = endereço de retorno #}
+<li class="pl-cartao{% if p.situacao == 'CONCLUIDO' %} concluido{% elif p.situacao == 'RASCUNHO' %} rascunho{% endif %}" data-item="concluido">
+    <form method="post" action="{% url 'planos:concluir' p.uuid %}" data-alternar>
+        {% csrf_token %}
+        <input type="hidden" name="concluido" value="{% if p.situacao == 'CONCLUIDO' %}0{% else %}1{% endif %}" data-valor>
+        <input type="hidden" name="voltar" value="{{ voltar|default:request.get_full_path }}">
+        <button type="submit" class="pl-check{% if p.situacao == 'CONCLUIDO' %} feito{% endif %}" aria-pressed="{% if p.situacao == 'CONCLUIDO' %}true{% else %}false{% endif %}"
+                title="Marcar aula como concluída" aria-label="Aula concluída: {{ p.titulo }}"><i class="fas fa-check" aria-hidden="true"></i></button>
+    </form>
+    <div class="corpo">
+        <a class="titulo" href="{% url 'planos:ver' p.uuid %}">{{ p.titulo }}</a>
+        <div class="meta">
+            {% if p.data %}<span><i class="far fa-calendar" aria-hidden="true"></i> {{ p.data|date:"D d/m" }}{% if p.horario %} · {{ p.horario|time:"H:i" }}{% endif %}</span>{% else %}<span class="pl-selo ambar">sem data</span>{% endif %}
+            <span><i class="fas fa-book" aria-hidden="true"></i> {{ p.disciplina.nome }}</span>
+            {% if p.turma %}<span><i class="fas fa-users" aria-hidden="true"></i> {{ p.turma.nome }}</span>{% endif %}
+            <span>{{ p.minutos_total }} min</span>
+            {% if p.situacao == 'RASCUNHO' %}<span class="pl-selo ambar">rascunho</span>{% endif %}
+            {% if p.token_link %}<span class="pl-selo" title="Compartilhado por link"><i class="fas fa-link" aria-hidden="true"></i></span>{% endif %}
+        </div>
+    </div>
+    <div class="lado">
+        <a href="{% url 'planos:editar' p.uuid %}" class="btn btn-outline-secondary btn-sm btn-icone" title="Editar" aria-label="Editar {{ p.titulo }}"><i class="fas fa-pen" aria-hidden="true"></i></a>
+    </div>
+</li>

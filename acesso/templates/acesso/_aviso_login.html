@@ -1,0 +1,49 @@
+{# A cada login: restam 8 dias ou menos de acesso (professor: a própria liberação; aluno: as aulas de um professor). #}
+{% if aviso_login %}
+<style>
+    .av-login { width: min(460px, calc(100vw - 28px)); padding: 0; border: 0; border-radius: 18px; background: #fff;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, .3); color: var(--dw-texto, #334155); font-family: var(--dw-fonte, "Inter", system-ui, sans-serif); }
+    .av-login::backdrop { background: rgba(15, 23, 42, .45); }
+    .av-login .topo { display: flex; gap: 12px; align-items: center; padding: 18px 20px; border-radius: 18px 18px 0 0;
+        background: linear-gradient(135deg, #fffbeb, #fef3c7); border-bottom: 1px solid #fde68a; color: #78350f; }
+    .av-login.urgente .topo { background: linear-gradient(135deg, #fff1f2, #ffe4e6); border-bottom-color: #fecdd3; color: #881337; }
+    .av-login .topo i { display: grid; place-items: center; flex: 0 0 42px; height: 42px; border-radius: 12px; background: #d97706; color: #fff; font-size: 1.1rem; }
+    .av-login.urgente .topo i { background: #be123c; }
+    .av-login h2 { margin: 0; font-size: 1.08rem; font-weight: 800; line-height: 1.3; color: inherit; }
+    .av-login .corpo { padding: 16px 20px 4px; font-size: .92rem; line-height: 1.55; }
+    .av-login .corpo p { margin: 0 0 10px; }
+    .av-login ul { margin: 0 0 10px; padding-left: 18px; }
+    .av-login li { margin: 4px 0; }
+    .av-login .acoes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; padding: 8px 20px 18px; }
+    @media print { .av-login { display: none; } }
+</style>
+<dialog class="av-login{% if aviso_login.dias <= 1 %} urgente{% endif %}" id="aviso-login" aria-labelledby="aviso-login-t">
+    <div class="topo">
+        <i class="fas fa-hourglass-half" aria-hidden="true"></i>
+        <h2 id="aviso-login-t">{% if aviso_login.perfil == 'professor' %}{% if aviso_login.dias == 0 %}Seu acesso vence hoje{% elif aviso_login.dias == 1 %}Seu acesso vence amanhã{% else %}Restam {{ aviso_login.dias }} dias do seu acesso{% endif %}{% else %}{% if aviso_login.dias == 0 %}O acesso às suas aulas termina hoje{% elif aviso_login.dias == 1 %}O acesso às suas aulas termina amanhã{% else %}Restam {{ aviso_login.dias }} dias de acesso às suas aulas{% endif %}{% endif %}</h2>
+    </div>
+    <div class="corpo">
+        {% if aviso_login.perfil == 'professor' %}
+            <p>Sua liberação no Docente Web vale até <strong>{{ aviso_login.ate|date:"d/m/Y" }} às 23:59</strong>.
+               Depois disso, você não consegue entrar nas suas disciplinas, avaliações e planos até a renovação.</p>
+            <p>Fale com a administração para renovar o acesso.</p>
+        {% else %}
+            <p>O acesso ao conteúdo destes professores será suspenso em breve:</p>
+            <ul>{% for i in aviso_login.itens %}
+                <li><strong>{{ i.professor }}</strong> ({{ i.turmas|join:", " }}): até {{ i.ate|date:"d/m/Y" }}{% if i.dias == 0 %} (hoje){% elif i.dias == 1 %} (amanhã){% else %} ({{ i.dias }} dias){% endif %}</li>
+            {% endfor %}</ul>
+            <p>Aproveite para revisar os conteúdos. Em caso de dúvida, fale com o seu professor ou com a escola.</p>
+        {% endif %}
+    </div>
+    <form method="dialog" class="acoes">
+        {% if aviso_login.perfil == 'professor' %}<a href="{% url 'perfil' %}" class="btn btn-outline-secondary btn-sm">Ver detalhes</a>{% endif %}
+        <button class="btn btn-primary btn-sm" autofocus>Entendi</button>
+    </form>
+</dialog>
+<script>
+(function () {
+    var d = document.getElementById('aviso-login');
+    if (d && d.showModal) { d.showModal(); } else if (d) { d.setAttribute('open', ''); }
+})();
+</script>
+{% endif %}

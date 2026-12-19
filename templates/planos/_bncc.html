@@ -1,0 +1,13 @@
+{# Seletor de habilidades BNCC por código ou palavra-chave. escolhidas = lista de HabilidadeBNCC #}
+<div class="pl-campo largo" data-bncc="{% url 'planos:bncc_buscar' %}" data-campo="habilidades">
+    <label for="pl-bncc-busca">Habilidades e competências da BNCC</label>
+    <div class="pl-bncc-busca">
+        <input type="search" id="pl-bncc-busca" data-bncc-busca autocomplete="off"
+               placeholder="Busque por código (EF06MA01, EM13MAT315) ou palavra (algoritmo, leitura...)">
+        <ul class="pl-bncc-resultados" data-bncc-resultados hidden></ul>
+    </div>
+    <div class="pl-bncc-escolhidas" data-bncc-escolhidas aria-live="polite">
+        {% for h in escolhidas %}<span class="pl-bncc-chip" title="{{ h.descricao }}"><span>{{ h.codigo }} – {{ h.descricao }}</span><button type="button" aria-label="Remover {{ h.codigo }}">×</button><input type="hidden" name="habilidades" value="{{ h.pk }}"></span>{% endfor %}
+    </div>
+    <small>Não achou o código? <a href="{% url 'planos:bncc' %}" target="_blank" rel="noopener">Cadastre ou cole a lista da BNCC</a>.</small>
+</div>

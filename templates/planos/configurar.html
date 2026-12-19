@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Dias e horários de aula · Planos de Aula{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/planos.css' %}">{% endblock %}
+
+{% block content %}
+<div class="pl">
+    <header class="pl-topo">
+        <span class="sobre">Passo 1 · configuração inicial</span>
+        <h1><i class="fas fa-clock" aria-hidden="true"></i> Dias e horários de aula</h1>
+        <p>Usa as suas turmas e disciplinas. Com os horários cadastrados, o planejamento da semana/bimestre cria uma aula em cada dia certo e o calendário sabe para onde empurrar as aulas num feriado.</p>
+    </header>
+    {% include 'planos/_abas.html' with aba='configurar' %}
+
+    <div class="pl-duas">
+        <section class="pl-bloco">
+            <h2>Horários por turma</h2>
+            {% for t in turmas %}
+            <div style="margin:12px 0 0;padding-top:12px;border-top:1px solid var(--dw-linha)">
+                <p class="pl-rotulo" style="margin:0 0 6px">{{ t.nome }}{% if t.instituicao %} <small class="pl-ajuda">· {{ t.instituicao.nome }}</small>{% endif %}</p>
+                {% with hs=t.horarios_aula.all %}
+                {% if hs %}<ul class="pl-lista">{% for h in hs %}
+                    <li class="pl-cartao"><div class="corpo"><strong>{{ h.get_dia_semana_display }}</strong>{% if h.hora_inicio %} · {{ h.hora_inicio|time:"H:i" }}{% endif %}
+                        <div class="meta"><span>{{ h.disciplina.nome }}</span><span>{{ h.aulas }} aula{{ h.aulas|pluralize }} de {{ h.duracao_min }} min</span></div></div>
+                        <form method="post" class="lado">{% csrf_token %}<input type="hidden" name="acao" value="remover_horario"><input type="hidden" name="id" value="{{ h.pk }}">
+                            <button class="btn btn-outline-danger btn-sm btn-icone" aria-label="Remover horário de {{ h.get_dia_semana_display }}"><i class="fas fa-trash" aria-hidden="true"></i></button></form></li>{% endfor %}</ul>
+                {% elif t.disciplinas.all %}<p class="pl-ajuda" style="margin:0">Sem horários ainda.</p>
+                {% else %}<p class="pl-ajuda" style="margin:0">Esta turma não tem disciplina vinculada (<a href="{% url 'detalhes_turma' t.uuid %}">vincular</a>).</p>{% endif %}
+                {% endwith %}
+            </div>
+            {% empty %}
+            <p class="pl-vazio">Você ainda não tem turmas. <a href="{% url 'criar_turma' %}">Crie uma turma</a> e vincule as disciplinas. Sem turma, dá para planejar marcando os dias da semana no passo 2.</p>
+            {% endfor %}
+        </section>
+        <div>
+            {% if turmas %}
+            <section class="pl-bloco">
+                <h2>Adicionar horário</h2>
+                <form method="post">{% csrf_token %}<input type="hidden" name="acao" value="horario">
+                    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+                    <div class="pl-grade">
+                        {% include 'planos/_campo.html' with campo=form.turma %}
+                        {% include 'planos/_campo.html' with campo=form.disciplina %}
+                        {% include 'planos/_campo.html' with campo=form.dia_semana %}
+                        {% include 'planos/_campo.html' with campo=form.hora_inicio %}
+                        {% include 'planos/_campo.html' with campo=form.aulas %}
+                        {% include 'planos/_campo.html' with campo=form.duracao_min %}
+                    </div>
+                    <div class="pl-acoes"><button class="btn btn-primary btn-sm"><i class="fas fa-plus" aria-hidden="true"></i> Adicionar</button></div>
+                </form>
+            </section>
+            {% endif %}
+            <section class="pl-bloco" id="folgas">
+                <h2>Dias sem aula</h2>
+                <p class="pl-ajuda">Feriados, eventos, conselhos de classe ou imprevistos.</p>
+                <form method="post">{% csrf_token %}<input type="hidden" name="acao" value="folga">
+                    <div class="pl-grade">
+                        {% include 'planos/_campo.html' with campo=folga.data %}
+                        {% include 'planos/_campo.html' with campo=folga.motivo %}
+                        {% include 'planos/_campo.html' with campo=folga.turma %}
+                    </div>
+                    <label class="concl" style="display:flex;gap:8px;margin-top:10px">{{ folga.empurrar }} {{ folga.empurrar.label }}</label>
+                    <div class="pl-acoes"><button class="btn btn-primary btn-sm">Registrar</button></div>
+                </form>
+                {% if folgas %}<ul class="pl-lista" style="margin-top:12px">{% for f in folgas %}
+                    <li class="pl-cartao rascunho"><div class="corpo"><strong>{{ f.data|date:"D d/m/Y" }}</strong><div class="meta"><span>{{ f.motivo|default:"Sem aula" }}</span><span>{{ f.turma.nome|default:"Todas as turmas" }}</span></div></div>
+                        <form method="post" class="lado">{% csrf_token %}<input type="hidden" name="acao" value="remover_folga"><input type="hidden" name="id" value="{{ f.pk }}">
+                            <button class="btn btn-outline-danger btn-sm btn-icone" aria-label="Remover dia sem aula {{ f.data|date:'d/m' }}"><i class="fas fa-trash" aria-hidden="true"></i></button></form></li>{% endfor %}</ul>{% endif %}
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}

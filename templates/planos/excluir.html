@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Excluir plano · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/planos.css' %}">{% endblock %}
+{% block content %}
+<div class="pl pl-estreito">
+    <section class="pl-bloco" style="margin-top:20px">
+        <h2><i class="fas fa-triangle-exclamation" aria-hidden="true" style="color:var(--dw-vermelho)"></i> Excluir o plano "{{ plano.titulo }}"?</h2>
+        <p class="pl-ajuda">As etapas, os materiais e as observações deste plano serão apagados. As cópias feitas a partir dele continuam.
+            {% if plano.token_link %}O link compartilhado deixa de funcionar.{% endif %}</p>
+        <form method="post" class="pl-acoes">{% csrf_token %}
+            <a href="{% url 'planos:ver' plano.uuid %}" class="btn btn-outline-secondary">Cancelar</a>
+            <button class="btn btn-danger"><i class="fas fa-trash" aria-hidden="true"></i> Excluir</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

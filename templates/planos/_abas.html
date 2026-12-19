@@ -1,0 +1,11 @@
+{# Abas do módulo Planos de Aula: `aba` indica a atual #}
+<nav class="pl-abas" aria-label="Planos de aula">
+    <a href="{% url 'planos:inicio' %}" class="{% if aba == 'inicio' %}ativa{% endif %}"><i class="fas fa-house" aria-hidden="true"></i> Início</a>
+    <a href="{% url 'planos:calendario' %}" class="{% if aba == 'calendario' %}ativa{% endif %}"><i class="fas fa-calendar-days" aria-hidden="true"></i> Calendário</a>
+    <a href="{% url 'planos:novo' %}" class="{% if aba == 'novo' %}ativa{% endif %}"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Novo plano</a>
+    <a href="{% url 'planos:periodo' %}" class="{% if aba == 'periodo' %}ativa{% endif %}"><i class="fas fa-calendar-week" aria-hidden="true"></i> Semana / bimestre</a>
+    <a href="{% url 'planos:biblioteca' %}" class="{% if aba == 'biblioteca' %}ativa{% endif %}"><i class="fas fa-book-bookmark" aria-hidden="true"></i> Biblioteca</a>
+    <a href="{% url 'planos:bncc' %}" class="{% if aba == 'bncc' %}ativa{% endif %}"><i class="fas fa-list-check" aria-hidden="true"></i> BNCC</a>
+    <a href="{% url 'planos:ajuda' %}" class="{% if aba == 'ajuda' %}ativa{% endif %}"><i class="fas fa-circle-question" aria-hidden="true"></i> Como usar</a>
+    <a href="{% url 'planos:configurar' %}" class="{% if aba == 'configurar' %}ativa{% endif %}"><i class="fas fa-clock" aria-hidden="true"></i> Dias e horários</a>
+</nav>

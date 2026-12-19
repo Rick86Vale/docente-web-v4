@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Calendário letivo · Planos de Aula{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/planos.css' %}">{% endblock %}
+
+{% block content %}
+<div class="pl">
+    <header class="pl-topo">
+        <span class="sobre">Passo 4 · edição e execução</span>
+        <h1><i class="fas fa-calendar-days" aria-hidden="true"></i> Calendário letivo</h1>
+        <p>Arraste uma aula para outro dia para reagendar. Feriado ou imprevisto? Registre o dia sem aula e as aulas seguintes andam para as próximas datas.</p>
+    </header>
+    {% include 'planos/_abas.html' with aba='calendario' %}
+    {% csrf_token %}
+
+    <div class="pl-cal-barra">
+        <div class="grupo">
+            <a class="btn btn-outline-secondary btn-sm btn-icone" href="?modo={{ modo }}&data={{ anterior|date:'Y-m-d' }}{{ filtros }}" aria-label="Período anterior"><i class="fas fa-chevron-left" aria-hidden="true"></i></a>
+            <a class="btn btn-outline-secondary btn-sm" href="?modo={{ modo }}{{ filtros }}">Hoje</a>
+            <a class="btn btn-outline-secondary btn-sm btn-icone" href="?modo={{ modo }}&data={{ seguinte|date:'Y-m-d' }}{{ filtros }}" aria-label="Próximo período"><i class="fas fa-chevron-right" aria-hidden="true"></i></a>
+            <h2>{{ titulo }}</h2>
+        </div>
+        <div class="grupo" role="group" aria-label="Visualização">
+            <a class="btn btn-sm {% if modo == 'semana' %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?modo=semana&data={{ ref|date:'Y-m-d' }}{{ filtros }}">Semana</a>
+            <a class="btn btn-sm {% if modo == 'mes' %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?modo=mes&data={{ ref|date:'Y-m-d' }}{{ filtros }}">Mês</a>
+            <a class="btn btn-sm {% if modo == 'lista' %}btn-primary{% else %}btn-outline-primary{% endif %}" href="?modo=lista&data={{ ref|date:'Y-m-d' }}{{ filtros }}">Lista</a>
+        </div>
+        <form method="get" class="grupo">
+            <input type="hidden" name="modo" value="{{ modo }}"><input type="hidden" name="data" value="{{ ref|date:'Y-m-d' }}">
+            <select name="turma" aria-label="Filtrar por turma" onchange="this.form.submit()"><option value="">Todas as turmas</option>
+                {% for t in turmas %}<option value="{{ t.uuid }}" {% if turma and t.pk == turma.pk %}selected{% endif %}>{{ t.nome }}</option>{% endfor %}</select>
+            <select name="disciplina" aria-label="Filtrar por disciplina" onchange="this.form.submit()"><option value="">Todas as disciplinas</option>
+                {% for d in disciplinas %}<option value="{{ d.uuid }}" {% if disciplina and d.pk == disciplina.pk %}selected{% endif %}>{{ d.nome }}</option>{% endfor %}</select>
+            <noscript><button class="btn btn-sm btn-outline-secondary">Filtrar</button></noscript>
+        </form>
+    </div>
+
+    {% if modo == 'semana' %}
+    <div class="pl-semana">
+        {% for d in dias %}
+        <div class="pl-dia{% if d.hoje %} hoje{% endif %}{% if d.folgas %} folga{% endif %}">
+            <header><b>{{ d.curto }} {{ d.data|date:"d/m" }}</b><a href="{% url 'planos:novo' %}?data={{ d.data|date:'Y-m-d' }}" title="Planejar aula neste dia" aria-label="Planejar aula em {{ d.data|date:'d/m' }}"><i class="fas fa-plus" aria-hidden="true"></i></a></header>
+            {% for f in d.folgas %}<div class="folga-txt"><i class="fas fa-ban" aria-hidden="true"></i> {{ f.motivo|default:"Sem aula" }}{% if f.turma %} ({{ f.turma.nome }}){% endif %}</div>{% endfor %}
+            <div class="pl-solta" data-dia="{{ d.data|date:'Y-m-d' }}">
+                {% for p in d.planos %}<a class="pl-evento{% if p.concluido %} concluido{% endif %}" href="{% url 'planos:ver' p.uuid %}" data-mover="{% url 'planos:mover' p.uuid %}">
+                    {% if p.concluido %}<i class="fas fa-check" aria-hidden="true"></i> {% endif %}{{ p.titulo }}<small>{% if p.horario %}{{ p.horario|time:"H:i" }} · {% endif %}{{ p.turma.nome|default:p.disciplina.nome }}</small></a>{% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% elif modo == 'mes' %}
+    <div class="pl-mes">
+        {% for c in dias_curtos %}<div class="cab">{{ c }}</div>{% endfor %}
+        {% for semana in semanas %}{% for d in semana %}
+        <div class="pl-dia{% if d.hoje %} hoje{% endif %}{% if d.fora %} fora{% endif %}{% if d.folgas %} folga{% endif %}">
+            <header><b>{{ d.data|date:"j" }}</b><a href="?modo=semana&data={{ d.data|date:'Y-m-d' }}{{ filtros }}" aria-label="Ver a semana de {{ d.data|date:'d/m' }}"><i class="fas fa-magnifying-glass-plus" aria-hidden="true"></i></a></header>
+            {% for f in d.folgas %}<div class="folga-txt" title="{{ f.motivo }}">{{ f.motivo|default:"Sem aula"|truncatechars:18 }}</div>{% endfor %}
+            <div class="pl-solta" data-dia="{{ d.data|date:'Y-m-d' }}">
+                {% for p in d.planos %}<a class="pl-evento{% if p.concluido %} concluido{% endif %}" href="{% url 'planos:ver' p.uuid %}" data-mover="{% url 'planos:mover' p.uuid %}" title="{{ p.titulo }}">{{ p.titulo|truncatechars:28 }}<small>{{ p.turma.nome|default:p.disciplina.nome|truncatechars:20 }}</small></a>{% endfor %}
+            </div>
+        </div>
+        {% endfor %}{% endfor %}
+    </div>
+    {% else %}
+    <div class="pl-cronologia">
+        {% for d in dias %}
+        <section>
+            <div class="quando">{{ d.data|date:"d/m" }}<small>{{ d.data|date:"l" }}</small></div>
+            <div>
+                {% for f in d.folgas %}<p class="pl-selo ambar" style="margin:0 0 6px"><i class="fas fa-ban" aria-hidden="true"></i> {{ f.motivo|default:"Sem aula" }}{% if f.turma %} ({{ f.turma.nome }}){% endif %}</p>{% endfor %}
+                <ul class="pl-lista">{% for p in d.planos %}{% include 'planos/_cartao.html' %}{% endfor %}</ul>
+            </div>
+        </section>
+        {% empty %}
+        <p class="pl-vazio">Nenhuma aula de {{ titulo }}. <a href="{% url 'planos:periodo' %}">Planeje uma semana ou um bimestre</a>.</p>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% if sem_data %}<p class="pl-ajuda" style="margin-top:12px"><i class="fas fa-circle-info" aria-hidden="true"></i> {{ sem_data }} plano{{ sem_data|pluralize }} sem data na <a href="{% url 'planos:biblioteca' %}">biblioteca</a>.</p>{% endif %}
+
+    <details class="pl-bloco pl-nao-imprimir" style="margin-top:16px">
+        <summary><i class="fas fa-ban" aria-hidden="true"></i> Feriado, evento ou imprevisto: registrar dia sem aula</summary>
+        <form method="post" action="{% url 'planos:configurar' %}" style="margin-top:10px">{% csrf_token %}
+            <input type="hidden" name="acao" value="folga"><input type="hidden" name="voltar" value="{{ request.get_full_path }}">
+            <div class="pl-grade">
+                {% include 'planos/_campo.html' with campo=folga.data %}
+                {% include 'planos/_campo.html' with campo=folga.motivo %}
+                {% include 'planos/_campo.html' with campo=folga.turma %}
+            </div>
+            <label class="concl" style="display:flex;gap:8px;margin-top:10px">{{ folga.empurrar }} {{ folga.empurrar.label }}</label>
+            <div class="pl-acoes"><button class="btn btn-primary btn-sm">Registrar e ajustar as datas</button></div>
+        </form>
+    </details>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/planos.js' %}" defer></script>{% endblock %}

@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Biblioteca de planos · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/planos.css' %}">{% endblock %}
+
+{% block content %}
+<div class="pl">
+    <header class="pl-topo">
+        <span class="sobre">Banco de recursos e reaproveitamento</span>
+        <h1><i class="fas fa-book-bookmark" aria-hidden="true"></i> Biblioteca</h1>
+        <p>Todos os seus planos, etapas e materiais. Encontre e reutilize em outra turma, aula, semestre ou ano letivo.</p>
+    </header>
+    {% include 'planos/_abas.html' with aba='biblioteca' %}
+
+    <nav class="pl-abas" aria-label="O que procurar" style="margin-bottom:12px">
+        <a href="?aba=planos" class="{% if aba == 'planos' %}ativa{% endif %}"><i class="fas fa-clipboard-list" aria-hidden="true"></i> Planos</a>
+        <a href="?aba=etapas" class="{% if aba == 'etapas' %}ativa{% endif %}"><i class="fas fa-list-ol" aria-hidden="true"></i> Etapas</a>
+        <a href="?aba=materiais" class="{% if aba == 'materiais' %}ativa{% endif %}"><i class="fas fa-paperclip" aria-hidden="true"></i> Materiais</a>
+    </nav>
+    <form method="get" class="pl-bloco" style="padding:12px 14px">
+        <input type="hidden" name="aba" value="{{ aba }}">
+        <div class="pl-grade">
+            <div class="pl-campo"><label for="pl-q">Buscar</label><input type="search" name="q" id="pl-q" value="{{ q }}" placeholder="{% if aba == 'planos' %}Tema, objetivo, código BNCC, ano/série{% else %}Título ou texto{% endif %}"></div>
+            <div class="pl-campo"><label for="pl-disc">Disciplina</label><select name="disciplina" id="pl-disc"><option value="">Todas</option>
+                {% for d in disciplinas %}<option value="{{ d.uuid }}" {% if disciplina and d.pk == disciplina.pk %}selected{% endif %}>{{ d.nome }}</option>{% endfor %}</select></div>
+            {% if aba == 'planos' %}
+            <div class="pl-campo"><label for="pl-ano">Criado em</label><select name="ano" id="pl-ano"><option value="">Qualquer ano</option>
+                {% for a in anos %}<option value="{{ a }}" {% if request.GET.ano == a|stringformat:'s' %}selected{% endif %}>{{ a }}</option>{% endfor %}</select></div>
+            {% else %}
+            <div class="pl-campo"><label for="pl-tipo">Tipo</label><select name="tipo" id="pl-tipo"><option value="">Todos</option>
+                {% for v, r in tipos %}<option value="{{ v }}" {% if request.GET.tipo == v %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></div>
+            {% endif %}
+            <div class="pl-campo" style="justify-content:flex-end"><button class="btn btn-primary"><i class="fas fa-magnifying-glass" aria-hidden="true"></i> Filtrar</button></div>
+        </div>
+    </form>
+
+    {% if aba == 'planos' %}
+        {% if itens %}
+        <ul class="pl-lista">
+            {% for p in itens %}
+            <li class="pl-cartao{% if p.situacao == 'CONCLUIDO' %} concluido{% endif %}">
+                <div class="corpo">
+                    <a class="titulo" href="{% url 'planos:ver' p.uuid %}">{{ p.titulo }}</a>
+                    <div class="meta"><span>{{ p.disciplina.nome }}</span>{% if p.turma %}<span>{{ p.turma.nome }}</span>{% endif %}
+                        {% if p.ano_serie %}<span>{{ p.ano_serie }}</span>{% endif %}<span>{% if p.data %}{{ p.data|date:"d/m/Y" }}{% else %}sem data{% endif %}</span>
+                        <span>{{ p.n_etapas }} etapa{{ p.n_etapas|pluralize }}</span><span class="pl-selo{% if p.situacao == 'CONCLUIDO' %} verde{% endif %}">{{ p.get_situacao_display }}</span></div>
+                </div>
+                <form method="post" action="{% url 'planos:duplicar' p.uuid %}" class="lado" style="flex-wrap:wrap">{% csrf_token %}
+                    <select name="turma" aria-label="Turma da cópia" style="max-width:170px"><option value="">Mesma turma</option>{% for t in turmas %}<option value="{{ t.uuid }}">{{ t.nome }}</option>{% endfor %}</select>
+                    <input type="date" name="data" aria-label="Data da cópia" style="max-width:150px">
+                    <button class="btn btn-outline-primary btn-sm"><i class="far fa-copy" aria-hidden="true"></i> Reutilizar</button>
+                </form>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}<p class="pl-vazio">Nenhum plano encontrado. <a href="{% url 'planos:novo' %}">Crie um plano de aula</a>.</p>{% endif %}
+    {% else %}
+        {% if itens %}
+        <ul class="pl-lista">
+            {% for item in itens %}
+            <li class="pl-cartao">
+                <div class="corpo">
+                    <strong>{{ item.titulo }}</strong>{% if aba == 'etapas' %} <span class="pl-selo">{{ item.minutos }} min</span>{% endif %}
+                    <div class="meta"><span>{{ item.get_tipo_display }}</span><span>de <a href="{% url 'planos:ver' item.plano.uuid %}">{{ item.plano.titulo }}</a></span><span>{{ item.plano.disciplina.nome }}</span>
+                        {% if aba == 'materiais' and item.url %}<a href="{{ item.url }}" target="_blank" rel="noopener noreferrer"><i class="fas fa-up-right-from-square" aria-hidden="true"></i> abrir</a>{% endif %}</div>
+                    {% if aba == 'etapas' and item.descricao %}<p class="pl-ajuda" style="margin:6px 0 0">{{ item.descricao|truncatechars:220 }}</p>{% endif %}
+                </div>
+                {% if destinos %}
+                <form method="post" action="{% url 'planos:reutilizar' %}" class="lado" style="flex-wrap:wrap">{% csrf_token %}
+                    <input type="hidden" name="{% if aba == 'etapas' %}etapa{% else %}recurso{% endif %}" value="{{ item.pk }}">
+                    <select name="destino" aria-label="Plano de destino" style="max-width:220px" required><option value="">Usar no plano…</option>
+                        {% for d in destinos %}<option value="{{ d.uuid }}">{{ d.titulo|truncatechars:40 }}{% if d.data %} ({{ d.data|date:"d/m" }}){% endif %}</option>{% endfor %}</select>
+                    <button class="btn btn-outline-primary btn-sm">Adicionar</button>
+                </form>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}<p class="pl-vazio">Nada encontrado.</p>{% endif %}
+    {% endif %}
+</div>
+{% endblock %}

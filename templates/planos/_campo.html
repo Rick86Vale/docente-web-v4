@@ -1,0 +1,7 @@
+{# Campo de formulário: {% include 'planos/_campo.html' with campo=form.x classe='largo' %} #}
+<div class="pl-campo {{ classe }}">
+    <label for="{{ campo.id_for_label }}">{{ campo.label }}{% if campo.field.required %} <span aria-hidden="true" style="color: var(--dw-vermelho)">*</span>{% endif %}</label>
+    {{ campo }}
+    {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}
+    {% if campo.errors %}<ul class="erro">{% for e in campo.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+</div>

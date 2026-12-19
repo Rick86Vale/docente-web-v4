@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}BNCC · Planos de Aula{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/planos.css' %}">{% endblock %}
+
+{% block content %}
+<div class="pl">
+    <header class="pl-topo">
+        <span class="sobre">Alinhamento curricular</span>
+        <h1><i class="fas fa-list-check" aria-hidden="true"></i> Competências e habilidades da BNCC</h1>
+        <p>A lista começa com as 10 competências gerais e algumas habilidades. Acrescente os códigos que você usa (um a um ou colando a lista)
+           e edite os textos: a sua versão vale só para você.</p>
+    </header>
+    {% include 'planos/_abas.html' with aba='bncc' %}
+
+    <div class="pl-duas">
+        <section class="pl-bloco">
+            <form method="get" class="pl-grade" style="margin-bottom:12px">
+                <div class="pl-campo"><label for="b-q">Código ou palavra</label><input type="search" id="b-q" name="q" value="{{ q }}" placeholder="EF06MA, algoritmo, leitura…"></div>
+                <div class="pl-campo"><label for="b-e">Etapa</label><select id="b-e" name="etapa"><option value="">Todas</option>{% for v, r in etapas %}<option value="{{ v }}" {% if request.GET.etapa == v %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></div>
+                <div class="pl-campo"><label for="b-t">Tipo</label><select id="b-t" name="tipo"><option value="">Todos</option>{% for v, r in tipos %}<option value="{{ v }}" {% if request.GET.tipo == v %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></div>
+                <div class="pl-campo" style="justify-content:flex-end"><button class="btn btn-primary">Buscar</button></div>
+            </form>
+            <p class="pl-ajuda">{{ itens|length }} de {{ total }} código{{ total|pluralize }}.</p>
+            <div class="pl-rolagem">
+            <table class="pl-bncc-tabela">
+                <thead><tr><th>Código</th><th>Descrição</th><th><span class="sr-only">Ações</span></th></tr></thead>
+                <tbody>{% for h in itens %}
+                    <tr><td><code>{{ h.codigo }}</code>{% if h.professor_id %}<br><span class="pl-selo verde">seu</span>{% endif %}</td>
+                        <td>{{ h.descricao }}{% if h.componente or h.anos %}<br><small class="pl-ajuda">{{ h.componente }}{% if h.anos %} · {{ h.anos }}{% endif %}</small>{% endif %}</td>
+                        <td style="white-space:nowrap"><a class="btn btn-outline-secondary btn-sm btn-icone" href="?editar={{ h.pk }}#editar" aria-label="Editar {{ h.codigo }}"><i class="fas fa-pen" aria-hidden="true"></i></a>
+                            {% if h.professor_id %}<form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="acao" value="remover"><input type="hidden" name="id" value="{{ h.pk }}">
+                                <button class="btn btn-outline-danger btn-sm btn-icone" aria-label="Remover {{ h.codigo }}"><i class="fas fa-trash" aria-hidden="true"></i></button></form>{% endif %}</td></tr>
+                {% empty %}<tr><td colspan="3"><p class="pl-vazio" style="margin:8px 0">Nada encontrado. Cadastre o código ao lado.</p></td></tr>{% endfor %}</tbody>
+            </table>
+            </div>
+        </section>
+        <div>
+            <section class="pl-bloco" id="editar">
+                <h2>{% if editar_obj and editar_obj.professor_id %}Editar {{ editar_obj.codigo }}{% elif editar_obj %}Personalizar {{ editar_obj.codigo }}{% else %}Novo código{% endif %}</h2>
+                {% if editar_obj and not editar_obj.professor_id %}<p class="pl-ajuda">Este código é da lista do sistema: ao salvar, você cria a sua versão (a original continua para os outros professores).</p>{% endif %}
+                <form method="post">{% csrf_token %}<input type="hidden" name="acao" value="salvar">
+                    {% if editar_obj and editar_obj.professor_id %}<input type="hidden" name="id" value="{{ editar_obj.pk }}">{% endif %}
+                    <div class="pl-grade">
+                        {% include 'planos/_campo.html' with campo=form.codigo %}
+                        {% include 'planos/_campo.html' with campo=form.tipo %}
+                        {% include 'planos/_campo.html' with campo=form.etapa %}
+                        {% include 'planos/_campo.html' with campo=form.componente %}
+                        {% include 'planos/_campo.html' with campo=form.anos %}
+                        {% include 'planos/_campo.html' with campo=form.descricao classe='largo' %}
+                    </div>
+                    <div class="pl-acoes"><button class="btn btn-primary btn-sm">Salvar</button>{% if editar_obj %}<a href="{% url 'planos:bncc' %}" class="btn btn-outline-secondary btn-sm">Cancelar</a>{% endif %}</div>
+                </form>
+            </section>
+            <section class="pl-bloco">
+                <h2>Colar vários códigos</h2>
+                <p class="pl-ajuda">Copie da BNCC (basenacionalcomum.mec.gov.br): uma habilidade por linha, com o código no início. Códigos que você já tem são atualizados.</p>
+                <form method="post">{% csrf_token %}<input type="hidden" name="acao" value="importar">
+                    {% include 'planos/_campo.html' with campo=importar.texto classe='largo' %}
+                    <div class="pl-acoes"><button class="btn btn-outline-primary btn-sm"><i class="fas fa-file-import" aria-hidden="true"></i> Importar</button></div>
+                </form>
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}

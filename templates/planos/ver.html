@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ plano.titulo }} · Planos de Aula{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/planos.css' %}">{% endblock %}
+
+{% block content %}
+<div class="pl">
+    <header class="pl-topo">
+        <span class="sobre">Plano de aula · {{ plano.get_situacao_display }}</span>
+        <h1>{{ plano.titulo }}</h1>
+        <div class="pl-chips">
+            <span class="pl-chip"><i class="fas fa-book" aria-hidden="true"></i> {{ plano.disciplina.nome }}</span>
+            {% if plano.turma %}<span class="pl-chip"><i class="fas fa-users" aria-hidden="true"></i> {{ plano.turma.nome }}</span>{% endif %}
+            {% if plano.data %}<span class="pl-chip"><i class="far fa-calendar" aria-hidden="true"></i> {{ plano.data|date:"l, d/m/Y" }}{% if plano.horario %} · {{ plano.horario|time:"H:i" }}{% endif %}</span>{% endif %}
+            {% if plano.origem %}<span class="pl-chip" title="Copiado de outro plano"><i class="far fa-copy" aria-hidden="true"></i> cópia</span>{% endif %}
+        </div>
+        <div class="acoes">
+            <a href="{% url 'planos:editar' plano.uuid %}" class="btn btn-claro"><i class="fas fa-pen" aria-hidden="true"></i> Editar</a>
+            <form method="post" action="{% url 'planos:concluir' plano.uuid %}" style="display:inline">{% csrf_token %}
+                <input type="hidden" name="concluido" value="{% if plano.concluido %}0{% else %}1{% endif %}">
+                <button class="btn btn-vidro"><i class="fas fa-{% if plano.concluido %}rotate-left{% else %}check{% endif %}" aria-hidden="true"></i> {% if plano.concluido %}Reabrir aula{% else %}Aula concluída{% endif %}</button></form>
+            <a href="{% url 'planos:imprimir' plano.uuid %}" class="btn btn-vidro" target="_blank" rel="noopener"><i class="fas fa-file-pdf" aria-hidden="true"></i> PDF / imprimir</a>
+            <a href="{% url 'planos:word' plano.uuid %}" class="btn btn-vidro"><i class="fas fa-file-word" aria-hidden="true"></i> Word (.docx)</a>
+        </div>
+    </header>
+    {% include 'planos/_abas.html' %}
+
+    <div class="pl-duas">
+        <div>{% include 'planos/_conteudo.html' with execucao=True %}</div>
+        <aside>
+            <section class="pl-bloco" id="pos-aula">
+                <h2>Observações pós-aula</h2>
+                <form method="post" action="{% url 'planos:observacoes' plano.uuid %}">{% csrf_token %}
+                    <div class="pl-grade" style="grid-template-columns:1fr">
+                        {% include 'planos/_campo.html' with campo=obs_form.obs_funcionou %}
+                        {% include 'planos/_campo.html' with campo=obs_form.obs_duvidas %}
+                        {% include 'planos/_campo.html' with campo=obs_form.obs_ajustes %}
+                    </div>
+                    <div class="pl-acoes"><button class="btn btn-primary btn-sm"><i class="fas fa-floppy-disk" aria-hidden="true"></i> Salvar observações</button></div>
+                </form>
+            </section>
+
+            <section class="pl-bloco">
+                <h2>Reagendar</h2>
+                <form method="post" action="{% url 'planos:mover' plano.uuid %}" class="pl-link">{% csrf_token %}
+                    <input type="date" name="data" value="{{ plano.data|date:'Y-m-d' }}" aria-label="Nova data">
+                    <button class="btn btn-outline-primary btn-sm">Mover</button></form>
+                {% if proxima %}<form method="post" action="{% url 'planos:mover' plano.uuid %}" style="margin-top:8px">{% csrf_token %}
+                    <input type="hidden" name="data" value="{{ proxima|date:'Y-m-d' }}">
+                    <button class="btn btn-link btn-sm" style="padding-left:0">Passar para a próxima aula da turma ({{ proxima|date:"D d/m" }})</button></form>{% endif %}
+            </section>
+
+            <section class="pl-bloco">
+                <h2>Replicar ou reaproveitar</h2>
+                <form method="post" action="{% url 'planos:duplicar' plano.uuid %}">{% csrf_token %}
+                    <div class="pl-grade" style="grid-template-columns:1fr">
+                        <div class="pl-campo"><label for="pl-rep-turma">Para a turma</label>
+                            <select name="turma" id="pl-rep-turma"><option value="">A mesma ({{ plano.turma.nome|default:"sem turma" }})</option>
+                                {% for t in turmas_replicar %}<option value="{{ t.uuid }}">{{ t.nome }}</option>{% endfor %}</select></div>
+                        <div class="pl-campo"><label for="pl-rep-data">Data</label><input type="date" name="data" id="pl-rep-data">
+                            <small>Vazio + turma escolhida: a próxima aula dela. Vazio sem turma: fica sem data (outro ano/semestre).</small></div>
+                    </div>
+                    <input type="hidden" name="proxima_aula" value="1">
+                    <div class="pl-acoes"><button class="btn btn-outline-primary btn-sm"><i class="far fa-copy" aria-hidden="true"></i> Criar cópia</button></div>
+                </form>
+            </section>
+
+            <section class="pl-bloco" id="compartilhar">
+                <h2>Compartilhar</h2>
+                <p class="pl-ajuda">Um link só de leitura para o professor substituto ou a coordenação. Você pode desativar quando quiser.</p>
+                {% if link %}
+                <div class="pl-link"><input type="text" id="pl-link" value="{{ link }}" readonly aria-label="Link do plano">
+                    <button type="button" class="btn btn-primary btn-sm" data-copiar="#pl-link"><i class="far fa-copy" aria-hidden="true"></i> Copiar</button></div>
+                <p class="pl-ajuda" style="margin-top:6px">Ativo desde {{ plano.compartilhado_em|date:"d/m/Y H:i" }}.</p>
+                <form method="post" action="{% url 'planos:compartilhar' plano.uuid %}" class="pl-acoes">{% csrf_token %}
+                    <button name="acao" value="gerar" class="btn btn-outline-secondary btn-sm">Gerar link novo</button>
+                    <button name="acao" value="revogar" class="btn btn-outline-danger btn-sm">Desativar link</button></form>
+                {% else %}
+                <form method="post" action="{% url 'planos:compartilhar' plano.uuid %}">{% csrf_token %}
+                    <button name="acao" value="gerar" class="btn btn-outline-primary btn-sm"><i class="fas fa-link" aria-hidden="true"></i> Criar link de compartilhamento</button></form>
+                {% endif %}
+            </section>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/planos.js' %}" defer></script>{% endblock %}

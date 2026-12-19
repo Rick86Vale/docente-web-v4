@@ -1,0 +1,222 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Como usar os planos de aula · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/planos.css' %}">{% endblock %}
+
+{% block content %}
+<div class="pl">
+    <header class="pl-topo">
+        <span class="sobre">Guia do módulo</span>
+        <h1><i class="fas fa-circle-question" aria-hidden="true"></i> Como usar os planos de aula</h1>
+        <p>Passo a passo para planejar uma aula, a semana ou o bimestre; acompanhar no calendário; registrar o que foi dado
+           e reaproveitar o que funcionou. No fim, a base legal: BNCC e LDB.</p>
+        <div class="acoes">
+            <a href="{% url 'planos:novo' %}" class="btn btn-claro"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Criar meu primeiro plano</a>
+            <a href="#base-legal" class="btn btn-vidro"><i class="fas fa-scale-balanced" aria-hidden="true"></i> Base legal (BNCC e LDB)</a>
+        </div>
+    </header>
+    {% include 'planos/_abas.html' with aba='ajuda' %}
+
+    <div class="pl-guia">
+        <nav class="pl-bloco pl-indice" aria-label="Nesta página">
+            <h2>Nesta página</h2>
+            <ol>
+                <li><a href="#visao">Visão geral</a></li>
+                <li><a href="#passo1">Passo 1 · Dias e horários</a></li>
+                <li><a href="#passo2">Passo 2 · Período</a></li>
+                <li><a href="#passo3">Passo 3 · Criação assistida</a></li>
+                <li><a href="#passo4">Passo 4 · Edição e execução</a></li>
+                <li><a href="#calendario">Calendário e feriados</a></li>
+                <li><a href="#biblioteca">Biblioteca e reaproveitamento</a></li>
+                <li><a href="#exportar">PDF, Word e compartilhamento</a></li>
+                <li><a href="#bncc">Habilidades da BNCC</a></li>
+                <li><a href="#dicas">Dicas para um bom plano</a></li>
+                <li><a href="#duvidas">Dúvidas frequentes</a></li>
+                <li><a href="#base-legal">Base legal</a></li>
+            </ol>
+        </nav>
+
+        <div class="pl-guia-texto">
+            <section class="pl-bloco" id="visao">
+                <h2>Visão geral</h2>
+                <p>Cada <strong>plano de aula</strong> tem cinco partes, as mesmas que aparecem no editor, no PDF e no Word:</p>
+                <ol class="pl-texto">
+                    <li><strong>Identificação</strong>: disciplina, turma, ano/série, data, horário e duração (minutos por aula × número de aulas).</li>
+                    <li><strong>Alinhamento curricular</strong>: as competências e habilidades da BNCC trabalhadas.</li>
+                    <li><strong>Objetivos de aprendizagem</strong>: o que o aluno deve compreender, analisar ou conseguir fazer ao final.</li>
+                    <li><strong>Roteiro e metodologia</strong>: as etapas da aula com o tempo de cada uma, as atividades e os tópicos dos slides.</li>
+                    <li><strong>Recursos e avaliação</strong>: materiais de apoio (slides, vídeos, textos, exercícios, links), critérios e instrumentos de avaliação.</li>
+                </ol>
+                <p>O caminho recomendado tem 4 passos. Só o 3º é obrigatório: dá para criar um plano avulso sem cadastrar horários.</p>
+                <div class="pl-passos" style="margin:12px 0 0">
+                    <a class="pl-passo" href="#passo1"><span class="n">1</span><strong>Dias e horários</strong><small>Uma vez por semestre.</small></a>
+                    <a class="pl-passo" href="#passo2"><span class="n">2</span><strong>Período</strong><small>Aula, semana ou bimestre.</small></a>
+                    <a class="pl-passo" href="#passo3"><span class="n">3</span><strong>Criação assistida</strong><small>Tema + BNCC viram roteiro.</small></a>
+                    <a class="pl-passo" href="#passo4"><span class="n">4</span><strong>Edição e execução</strong><small>Ajuste, dê a aula e registre.</small></a>
+                </div>
+            </section>
+
+            <section class="pl-bloco" id="passo1">
+                <h2><span class="num">1</span>Dias e horários de aula</h2>
+                <p class="pl-ajuda">Em <a href="{% url 'planos:configurar' %}">Dias e horários</a>. Faça isso no começo do semestre.</p>
+                <ol class="pl-texto">
+                    <li>Confira se a turma existe e tem a disciplina vinculada (em <a href="{% url 'listar_turmas' %}">Turmas</a>). Sem esse vínculo, a turma não aparece para a disciplina.</li>
+                    <li>Em <strong>Adicionar horário</strong>, escolha a turma, a disciplina, o dia da semana e a hora de início.</li>
+                    <li>Informe quantas aulas seguidas há nesse horário (por exemplo, 2 para uma aula dupla) e quantos minutos tem cada uma.</li>
+                    <li>Repita para cada dia da semana em que você dá aula para aquela turma.</li>
+                    <li>Em <strong>Dias sem aula</strong>, registre os feriados, os conselhos de classe e os eventos que já estão no calendário da escola. Deixe a turma em branco quando o dia vale para todas.</li>
+                </ol>
+                <p>Com isso, o sistema sabe <em>quando</em> cada turma tem aula. É o que permite criar a semana inteira de uma vez, mandar uma cópia para "a próxima aula" de outra turma e empurrar as aulas num feriado.</p>
+            </section>
+
+            <section class="pl-bloco" id="passo2">
+                <h2><span class="num">2</span>Definição do período</h2>
+                <p class="pl-ajuda">Em <a href="{% url 'planos:periodo' %}">Semana / bimestre</a>.</p>
+                <ol class="pl-texto">
+                    <li>Escolha <strong>Aula avulsa</strong>, <strong>Semana</strong> ou <strong>Bimestre</strong>.</li>
+                    <li>Escolha a disciplina e a turma, e a data de início. O fim é opcional: vazio, vale a semana do início (ou cerca de 2 meses, no bimestre).</li>
+                    <li>Sem turma ou sem horários cadastrados, marque os <strong>dias de aula</strong> da semana.</li>
+                    <li>Escreva o <strong>tema geral</strong> (a unidade). Se já souber o assunto de cada aula, escreva um por linha em <strong>Tema de cada aula</strong>. Eles são usados na ordem.</li>
+                    <li>Escolha as habilidades da BNCC, o ano/série e a metodologia, que valem para todas as aulas do período.</li>
+                    <li>Clique em <strong>Ver os dias de aula</strong> para conferir as datas antes. Os dias sem aula já ficam de fora.</li>
+                    <li>Clique em <strong>Criar os planos</strong>. Cada aula ganha um plano com o rascunho do assistente, e você vai para o calendário em lista.</li>
+                </ol>
+            </section>
+
+            <section class="pl-bloco" id="passo3">
+                <h2><span class="num">3</span>Criação assistida</h2>
+                <p class="pl-ajuda">Em <a href="{% url 'planos:novo' %}">Novo plano</a> (ou no menu <strong>Criar › + Novo plano de aula</strong>).</p>
+                <ol class="pl-texto">
+                    <li><strong>Identificação</strong>: disciplina (obrigatória), turma (opcional; sem turma o plano fica na biblioteca), ano/série, data, minutos por aula e quantidade de aulas.</li>
+                    <li><strong>Tema</strong>: o assunto da aula, como "Modelo OSI e suas camadas".</li>
+                    <li><strong>BNCC</strong>: digite um código (EF06MA01) ou uma palavra (algoritmo, leitura) e clique no resultado para incluir. Para tirar, clique no <strong>×</strong>.</li>
+                    <li><strong>Metodologia</strong> (opcional): expositiva dialogada, sala de aula invertida, aprendizagem baseada em problemas ou em projetos, rotação por estações, instrução por pares, gamificação ou mão na massa. Vazio, o assistente usa a expositiva dialogada.</li>
+                    <li><strong>Texto ou anexo de apoio</strong> (opcional): cole um trecho do livro ou da ementa, ou anexe um arquivo .txt, .md ou .docx de até 2 MB. Os termos principais entram nas atividades e no prompt.</li>
+                </ol>
+                <p>Depois, escolha como gerar:</p>
+                <ul class="pl-texto">
+                    <li><strong>Gerar rascunho agora</strong>: o assistente do Docente Web monta na hora o roteiro em etapas (acolhimento, explicação, prática, encerramento) com minutos que somam a duração, além de objetivos, atividades, slides, avaliação e materiais sugeridos. Não precisa de conta em outro serviço.</li>
+                    <li><strong>Gerar prompt para a IA</strong>: aparece um texto pronto. Copie, cole no ChatGPT, Claude, Gemini ou outra IA, copie a resposta inteira (o JSON) e cole no campo 2. Depois clique em <strong>Criar o plano com a resposta</strong>. Se a resposta vier incompleta, o sistema avisa o que faltou.</li>
+                    <li><strong>Criar em branco</strong>: só a identificação. O plano fica como rascunho para você escrever.</li>
+                </ul>
+                <p class="pl-ajuda"><i class="fas fa-circle-info" aria-hidden="true"></i> O resultado é sempre um ponto de partida. Revise o texto antes de usar com a turma.</p>
+            </section>
+
+            <section class="pl-bloco" id="passo4">
+                <h2><span class="num">4</span>Edição e execução</h2>
+                <h3 class="pl-rotulo" style="margin:10px 0 6px">No editor (botão <i class="fas fa-pen" aria-hidden="true"></i> Editar)</h3>
+                <ul class="pl-texto">
+                    <li>Todos os campos podem ser mudados. Objetivos, atividades, slides, critérios e instrumentos ficam <strong>um por linha</strong>.</li>
+                    <li><strong>Etapas</strong>: use <strong>Adicionar etapa</strong> ou os atalhos (+ Acolhimento, + Explicação…). Para mudar a ordem, arraste pela alça <i class="fas fa-grip-vertical" aria-hidden="true"></i> ou use as setas. A lixeira marca a etapa para remoção, e clicar de novo desfaz.</li>
+                    <li>A <strong>barra de tempo</strong> compara a soma dos minutos com a duração. Fica verde quando fecha e vermelha quando passa.</li>
+                    <li><strong>Materiais</strong>: cadastre slides, vídeos, textos, exercícios e links, com o endereço quando houver.</li>
+                    <li><strong>Assistente</strong> (no fim do editor): refaz o roteiro com o tema e a duração salvos. Desmarque "substituir as etapas atuais" para acrescentar sem apagar as suas.</li>
+                    <li>Clique em <strong>Salvar</strong>, que fica sempre visível no rodapé da tela.</li>
+                </ul>
+                <h3 class="pl-rotulo" style="margin:14px 0 6px">Durante e depois da aula</h3>
+                <ul class="pl-texto">
+                    <li>Na página do plano, marque cada <strong>etapa</strong> conforme for concluindo (<span class="pl-check feito" style="display:inline-grid;width:20px;height:20px;border-radius:6px;font-size:.6rem;vertical-align:middle"><i class="fas fa-check"></i></span>). O contador mostra quantas já foram.</li>
+                    <li>Ao terminar, clique em <strong>Aula concluída</strong>. Também dá para marcar direto nas listas do início e do calendário. <strong>Reabrir aula</strong> desfaz.</li>
+                    <li>Preencha as <strong>observações pós-aula</strong>: o que funcionou, as dúvidas que mais apareceram e o que ajustar para a próxima turma. Elas aparecem na sua impressão, mas não no link compartilhado.</li>
+                    <li>Não deu tempo? Em <strong>Reagendar</strong>, mude a data ou use "Passar para a próxima aula da turma".</li>
+                </ul>
+            </section>
+
+            <section class="pl-bloco" id="calendario">
+                <h2>Calendário e feriados</h2>
+                <ul class="pl-texto">
+                    <li>Em <a href="{% url 'planos:calendario' %}">Calendário</a>, alterne entre <strong>Semana</strong>, <strong>Mês</strong> e <strong>Lista</strong>, e filtre por turma ou disciplina. As setas mudam de período, e <strong>Hoje</strong> volta para a data atual.</li>
+                    <li><strong>Arraste</strong> uma aula para outro dia para reagendar. No celular, segure um instante antes de arrastar. No mês, a lupa abre a semana do dia, e o <strong>+</strong> da semana cria um plano naquela data.</li>
+                    <li>Dias sem aula aparecem listrados em amarelo.</li>
+                    <li><strong>Imprevisto?</strong> Abra "Feriado, evento ou imprevisto" no fim do calendário, informe a data e o motivo e deixe marcado "mover as aulas". As aulas não concluídas daquele dia em diante passam, na ordem, para as próximas datas de aula da turma. Sem horários cadastrados, cada aula anda uma semana.</li>
+                </ul>
+            </section>
+
+            <section class="pl-bloco" id="biblioteca">
+                <h2>Biblioteca e reaproveitamento</h2>
+                <ul class="pl-texto">
+                    <li>A <a href="{% url 'planos:biblioteca' %}">Biblioteca</a> reúne todos os seus planos. Busque por tema, objetivo, código da BNCC ou ano/série, e filtre por disciplina e ano de criação.</li>
+                    <li><strong>Reutilizar</strong>: cria uma cópia completa (BNCC, etapas e materiais), sem as observações e sem o link. Você pode escolher a turma e a data da cópia. É assim que se replica a aula para outra turma ou para o próximo ano.</li>
+                    <li>Na página do plano, <strong>Replicar ou reaproveitar</strong> faz o mesmo. Se você escolher a turma e deixar a data vazia, a cópia vai para a próxima aula dela.</li>
+                    <li>Nas abas <strong>Etapas</strong> e <strong>Materiais</strong> da biblioteca, você encontra uma etapa ou um material de outro plano e o adiciona a um plano existente com <strong>Usar no plano…</strong>.</li>
+                </ul>
+            </section>
+
+            <section class="pl-bloco" id="exportar">
+                <h2>PDF, Word e compartilhamento</h2>
+                <ul class="pl-texto">
+                    <li><strong>PDF / imprimir</strong>: abre a versão de impressão. Clique em "Imprimir / salvar como PDF" e, na janela da impressora, escolha "Salvar como PDF".</li>
+                    <li><strong>Word (.docx)</strong>: baixa o plano para editar no Word, no LibreOffice ou no Google Docs, por exemplo para entregar à coordenação no modelo da escola.</li>
+                    <li><strong>Compartilhar</strong>: na página do plano, crie um <strong>link só de leitura</strong> para o professor substituto ou a coordenação. Quem tem o link vê o plano sem precisar de conta. <strong>Desativar link</strong> faz o endereço parar de funcionar, e <strong>Gerar link novo</strong> troca o endereço.</li>
+                </ul>
+            </section>
+
+            <section class="pl-bloco" id="bncc">
+                <h2>Habilidades da BNCC</h2>
+                <ul class="pl-texto">
+                    <li>A lista começa com as <strong>10 competências gerais</strong> (CG01 a CG10) e algumas habilidades de exemplo.</li>
+                    <li>Em <a href="{% url 'planos:bncc' %}">BNCC</a>, cadastre os códigos que você usa, um a um, ou com <strong>Colar vários códigos</strong>: copie do documento da BNCC uma habilidade por linha, com o código no início (por exemplo, <code>(EF06MA01) Comparar, ordenar…</code>).</li>
+                    <li>Editar um código da lista do sistema cria a <strong>sua versão</strong>, que vale só para você.</li>
+                    <li>Lembrete de leitura do código: em <code>EF06MA01</code>, EF = Ensino Fundamental, 06 = 6º ano, MA = Matemática, 01 = número da habilidade. No Ensino Médio, <code>EM13MAT315</code> indica a área (MAT), a competência específica (3) e a habilidade (15), válidas para qualquer série (13 = 1ª a 3ª).</li>
+                </ul>
+            </section>
+
+            <section class="pl-bloco" id="dicas">
+                <h2>Dicas para um bom plano</h2>
+                <ul class="pl-texto">
+                    <li><strong>Objetivos com verbos observáveis</strong> (identificar, comparar, resolver, explicar, produzir) facilitam escolher a atividade e o critério de avaliação.</li>
+                    <li><strong>Coerência</strong>: cada objetivo deve ter uma etapa em que é trabalhado e um critério que mostra se foi alcançado.</li>
+                    <li><strong>Tempo realista</strong>: reserve alguns minutos para chamada, organização e imprevistos. Feche a barra de tempo, mas sem espremer a prática.</li>
+                    <li><strong>Comece pelo que a turma sabe</strong> (acolhimento) e termine com uma síntese ou bilhete de saída. Ele vira evidência para as observações pós-aula.</li>
+                    <li><strong>Registre logo depois da aula</strong>: três linhas nas observações valem muito na hora de replicar para outra turma ou no ano seguinte.</li>
+                </ul>
+            </section>
+
+            <section class="pl-bloco" id="duvidas">
+                <h2>Dúvidas frequentes</h2>
+                <details><summary class="pl-rotulo">A turma não aparece na lista ao escolher a disciplina.</summary>
+                    <p>A turma precisa ter a disciplina vinculada. Abra a turma em <a href="{% url 'listar_turmas' %}">Turmas</a> e vincule a disciplina.</p></details>
+                <details><summary class="pl-rotulo">Criei o bimestre, mas nenhum plano foi gerado.</summary>
+                    <p>Faltam dias de aula no intervalo. Cadastre os horários da turma (passo 1) ou marque os dias da semana no passo 2. Use "Ver os dias de aula" para conferir antes.</p></details>
+                <details><summary class="pl-rotulo">A resposta da IA não foi aceita.</summary>
+                    <p>Copie a resposta inteira, incluindo as chaves <code>{ }</code>. Se a IA escreveu texto antes ou depois, tudo bem, o sistema procura o JSON. Se estiver cortada, peça a ela "continue" ou "responda só com o JSON".</p></details>
+                <details><summary class="pl-rotulo">Os alunos veem meus planos?</summary>
+                    <p>Não. Os planos são só seus. Outras pessoas só veem um plano pelo link que você criar, e só enquanto ele estiver ativo.</p></details>
+                <details><summary class="pl-rotulo">Excluí um plano que tinha cópias. As cópias somem?</summary>
+                    <p>Não. As cópias são planos independentes e continuam na biblioteca.</p></details>
+            </section>
+
+            <section class="pl-bloco" id="base-legal">
+                <h2><i class="fas fa-scale-balanced" aria-hidden="true"></i> Base legal</h2>
+                <h3 class="pl-rotulo" style="margin:10px 0 6px">BNCC: Base Nacional Comum Curricular</h3>
+                <p>Documento normativo que define as aprendizagens essenciais da Educação Básica: as 10 competências gerais e, para cada etapa e componente curricular, as habilidades identificadas por código. É a referência para o campo "Alinhamento curricular" do plano.</p>
+                <ul class="pl-recursos" style="margin-bottom:16px">
+                    <li><i class="fas fa-globe" aria-hidden="true"></i><a href="https://basenacionalcomum.mec.gov.br/" target="_blank" rel="noopener noreferrer">Site oficial da BNCC (MEC): basenacionalcomum.mec.gov.br</a></li>
+                    <li><i class="fas fa-file-pdf" aria-hidden="true"></i><a href="https://basenacionalcomum.mec.gov.br/images/BNCC_EI_EF_110518_versaofinal_site.pdf" target="_blank" rel="noopener noreferrer">Documento completo da BNCC em PDF (Educação Infantil, Ensino Fundamental e Ensino Médio)</a></li>
+                </ul>
+
+                <h3 class="pl-rotulo" style="margin:10px 0 6px">LDB: Lei de Diretrizes e Bases da Educação (Lei nº 9.394/1996)</h3>
+                <p>A LDB não usa a expressão "plano de aula", mas atribui ao docente o dever de planejar o próprio trabalho, a partir da proposta pedagógica da escola, e garante tempo para isso na carga de trabalho. Os trechos principais:</p>
+                <ul class="pl-texto pl-lei">
+                    <li><strong>Art. 13</strong>: "Os docentes incumbir-se-ão de:"
+                        <ul>
+                            <li>I: "participar da elaboração da proposta pedagógica do estabelecimento de ensino;"</li>
+                            <li><strong>II: "elaborar e cumprir plano de trabalho, segundo a proposta pedagógica do estabelecimento de ensino;"</strong></li>
+                            <li>III: "zelar pela aprendizagem dos alunos;"</li>
+                            <li>IV: "estabelecer estratégias de recuperação para os alunos de menor rendimento;"</li>
+                            <li>V: "ministrar os dias letivos e horas-aula estabelecidos, além de participar integralmente dos períodos dedicados ao planejamento, à avaliação e ao desenvolvimento profissional;"</li>
+                        </ul></li>
+                    <li><strong>Art. 12, I</strong>: os estabelecimentos de ensino têm a incumbência de "elaborar e executar sua proposta pedagógica". É dela que parte o plano de trabalho do docente.</li>
+                    <li><strong>Art. 14, I</strong>: a gestão democrática prevê a "participação dos profissionais da educação na elaboração do projeto pedagógico da escola".</li>
+                    <li><strong>Art. 26</strong>: os currículos da educação infantil, do ensino fundamental e do ensino médio "devem ter base nacional comum", complementada por uma parte diversificada. É o fundamento da BNCC.</li>
+                    <li><strong>Art. 67, V</strong>: os sistemas de ensino devem assegurar aos profissionais da educação "período reservado a estudos, planejamento e avaliação, incluído na carga de trabalho".</li>
+                </ul>
+                <ul class="pl-recursos" style="margin-top:12px">
+                    <li><i class="fas fa-landmark" aria-hidden="true"></i><a href="https://www.planalto.gov.br/ccivil_03/leis/l9394.htm" target="_blank" rel="noopener noreferrer">Texto integral da LDB no Planalto (Lei nº 9.394/1996)</a>. Para ir direto ao artigo, use a busca do navegador (Ctrl+F ou ⌘F) e digite "Art. 13".</li>
+                </ul>
+                <p class="pl-ajuda" style="margin-top:12px">Trechos conferidos no texto do Planalto em dezembro de 2026. As redes de ensino podem ter normas próprias (por exemplo, o modelo de plano exigido pela escola). Consulte a coordenação pedagógica.</p>
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}

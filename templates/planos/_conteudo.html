@@ -1,0 +1,61 @@
+{# Corpo do plano (ver, impressão e link público). execucao=True mostra os botões de concluir etapa #}
+<section class="pl-bloco">
+    <h2>Identificação</h2>
+    <dl class="pl-ident">{% for rotulo, valor in ident %}<div><dt>{{ rotulo }}</dt><dd>{{ valor }}</dd></div>{% endfor %}</dl>
+</section>
+<section class="pl-bloco">
+    <h2>Alinhamento curricular (BNCC)</h2>
+    {% with hs=plano.habilidades.all %}{% if hs %}
+    <ul class="pl-texto">{% for h in hs %}<li><strong>{{ h.codigo }}</strong> – {{ h.descricao }}</li>{% endfor %}</ul>
+    {% else %}<p class="pl-ajuda" style="margin:0">Nenhuma habilidade escolhida.</p>{% endif %}{% endwith %}
+</section>
+<section class="pl-bloco">
+    <h2>Objetivos de aprendizagem</h2>
+    {% with ls=plano.objetivos.splitlines %}{% if plano.objetivos.strip %}
+    <ul class="pl-texto">{% for l in ls %}{% if l.strip %}<li>{{ l }}</li>{% endif %}{% endfor %}</ul>
+    {% else %}<p class="pl-ajuda" style="margin:0">—</p>{% endif %}{% endwith %}
+</section>
+<section class="pl-bloco">
+    <h2>Roteiro da aula{% if plano.metodologia %} · {{ plano.get_metodologia_display }}{% endif %}</h2>
+    {% with etapas=plano.etapas.all %}
+    <p class="pl-ajuda">{{ plano.minutos_etapas }} de {{ plano.minutos_total }} min planejados{% if execucao and etapas %} · etapas concluídas: <span data-placar>{{ feitas }} de {{ etapas|length }}</span>{% endif %}</p>
+    {% if etapas %}
+    <ol class="pl-roteiro">
+        {% for e in etapas %}
+        <li class="{% if e.concluida %}feita{% endif %}" data-item="feita">
+            {% if execucao %}
+            <form method="post" action="{% url 'planos:concluir_etapa' plano.uuid e.pk %}" data-alternar>
+                {% csrf_token %}<input type="hidden" name="concluida" value="{% if e.concluida %}0{% else %}1{% endif %}" data-valor>
+                <button type="submit" class="pl-check{% if e.concluida %} feito{% endif %}" aria-pressed="{% if e.concluida %}true{% else %}false{% endif %}"
+                        aria-label="Etapa concluída: {{ e.titulo }}" title="Marcar etapa como concluída"><i class="fas fa-check" aria-hidden="true"></i></button>
+            </form>
+            {% else %}<span class="min">{{ forloop.counter }}</span>{% endif %}
+            <div><strong>{{ e.titulo }}</strong> <small class="pl-ajuda">· {{ e.get_tipo_display }}</small>{% if e.descricao %}<p>{{ e.descricao }}</p>{% endif %}</div>
+            <span class="min">{{ e.minutos }} min</span>
+        </li>
+        {% endfor %}
+    </ol>
+    {% else %}<p class="pl-ajuda" style="margin:0">Sem etapas ainda.</p>{% endif %}
+    {% endwith %}
+    {% if plano.atividades_sugeridas.strip %}
+    <h3 class="pl-rotulo" style="margin:16px 0 6px">Atividades e exercícios</h3>
+    <ul class="pl-texto">{% for l in plano.atividades_sugeridas.splitlines %}{% if l.strip %}<li>{{ l }}</li>{% endif %}{% endfor %}</ul>
+    {% endif %}
+    {% if plano.topicos_slides.strip %}
+    <h3 class="pl-rotulo" style="margin:16px 0 6px">Tópicos dos slides</h3>
+    <ol class="pl-texto">{% for l in plano.topicos_slides.splitlines %}{% if l.strip %}<li>{{ l }}</li>{% endif %}{% endfor %}</ol>
+    {% endif %}
+</section>
+<section class="pl-bloco">
+    <h2>Recursos e avaliação</h2>
+    {% with rs=plano.recursos.all %}{% if rs %}
+    <ul class="pl-recursos">{% for r in rs %}<li><i class="fas {{ r.icone }}" aria-hidden="true"></i>
+        <span><strong>{{ r.get_tipo_display }}:</strong> {% if r.url %}<a href="{{ r.url }}" target="_blank" rel="noopener noreferrer">{{ r.titulo }}</a>{% else %}{{ r.titulo }}{% endif %}{% if r.observacao %} <small class="pl-ajuda">({{ r.observacao }})</small>{% endif %}</span></li>{% endfor %}</ul>
+    {% else %}<p class="pl-ajuda">Nenhum material cadastrado.</p>{% endif %}{% endwith %}
+    <div class="pl-grade" style="margin-top:14px">
+        <div><h3 class="pl-rotulo" style="margin:0 0 6px">Critérios</h3>
+            {% if plano.avaliacao_criterios.strip %}<ul class="pl-texto">{% for l in plano.avaliacao_criterios.splitlines %}{% if l.strip %}<li>{{ l }}</li>{% endif %}{% endfor %}</ul>{% else %}<p class="pl-ajuda">—</p>{% endif %}</div>
+        <div><h3 class="pl-rotulo" style="margin:0 0 6px">Instrumentos</h3>
+            {% if plano.avaliacao_instrumentos.strip %}<ul class="pl-texto">{% for l in plano.avaliacao_instrumentos.splitlines %}{% if l.strip %}<li>{{ l }}</li>{% endif %}{% endfor %}</ul>{% else %}<p class="pl-ajuda">—</p>{% endif %}</div>
+    </div>
+</section>

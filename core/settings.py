@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     'acesso',
     'provas',
     'registro_notas',
+    'planos',
     
 ]
 

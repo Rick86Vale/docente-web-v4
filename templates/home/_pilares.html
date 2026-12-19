@@ -1,10 +1,10 @@
-{# Seção "O que você pode fazer no Docente Web" (home do professor): 7 pilares numerados. #}
+{# Seção "O que você pode fazer no Docente Web" (home do professor): 8 pilares numerados. #}
 {# Computador: abas numeradas + painel. Celular: sanfona. Sem JS: tudo aberto. CSS/JS: home-pilares.* #}
 <section class="hp" id="recursos" aria-labelledby="hp-titulo" data-hp>
   <header class="hp-abertura">
     <span class="hp-eyebrow">Recursos da plataforma</span>
     <h2 id="hp-titulo">O que você pode fazer no Docente Web</h2>
-    <p>Do primeiro capítulo à análise de cada questão: o Docente Web reúne o planejamento das aulas, a avaliação e o acompanhamento da turma em um só lugar, organizado por disciplina e liberado aos alunos pela turma.</p>
+    <p>Do primeiro capítulo à análise de cada questão: o Docente Web reúne o planejamento das aulas (com planos de aula alinhados à BNCC), a avaliação e o acompanhamento da turma em um só lugar, organizado por disciplina e liberado aos alunos pela turma.</p>
   </header>
 
   <div class="hp-corpo">
@@ -17,6 +17,7 @@
       <button type="button" class="hp-aba" id="hp-aba-5" data-hp-aba="5"><span class="hp-aba-num">05</span><span class="hp-aba-texto"><strong>Gestão de turmas e acessibilidade</strong><small>Quem vê o quê, em qualquer tela</small></span></button>
       <button type="button" class="hp-aba" id="hp-aba-6" data-hp-aba="6"><span class="hp-aba-num">06</span><span class="hp-aba-texto"><strong>Provas impressas e Central de Impressão</strong><small>Papel com várias versões e correção no celular</small></span></button>
       <button type="button" class="hp-aba" id="hp-aba-7" data-hp-aba="7"><span class="hp-aba-num">07</span><span class="hp-aba-texto"><strong>Registro de notas</strong><small>Médias por período, sem planilha</small></span></button>
+      <button type="button" class="hp-aba" id="hp-aba-8" data-hp-aba="8"><span class="hp-aba-num">08</span><span class="hp-aba-texto"><strong>Planos de aula</strong><small>Aula, semana ou bimestre alinhados à BNCC</small></span></button>
     </div>
 
     <div class="hp-paineis">
@@ -309,6 +310,48 @@
           </div>
           <div class="hp-links">
             <a href="{% url 'registro_notas:painel' %}" class="btn btn-primary btn-sm">Registro de notas</a>
+          </div>
+        </div>
+      </article>
+
+      {# ---------------- 08 ---------------- #}
+      <article class="hp-painel" id="hp-painel-8" data-hp-painel="8">
+        <h3 class="hp-sanfona"><button type="button" data-hp-sanfona="8" aria-controls="hp-conteudo-8"><span class="hp-aba-num">08</span><span>Planos de aula</span><i class="fas fa-chevron-down" aria-hidden="true"></i></button></h3>
+        <div class="hp-conteudo" id="hp-conteudo-8">
+          <div class="hp-cabeca">
+            <span class="hp-numero" aria-hidden="true">08</span>
+            <div>
+              <span class="hp-rotulo"><i class="fas fa-clipboard-list" aria-hidden="true"></i> Planejamento</span>
+              <h3 class="hp-titulo">Planos de aula</h3>
+            </div>
+          </div>
+          <p class="hp-lead">Planeje uma aula, a semana ou o bimestre inteiro: informe o tema e a habilidade da BNCC e receba um roteiro com tempo por etapa, objetivos, atividades e avaliação, pronto para ajustar, imprimir e reaproveitar.</p>
+          <div class="hp-colunas">
+            <div>
+              <h4>Recursos</h4>
+              <ul class="hp-recursos">
+                <li><strong>Alinhamento à BNCC</strong>: busca de competências e habilidades por código ou palavra-chave</li>
+                <li><strong>Assistente de criação</strong>: etapas com minutos que fecham a duração da aula, conforme a metodologia escolhida</li>
+                <li>Prompt pronto para usar com a sua IA preferida e trazer a resposta de volta ao plano</li>
+                <li><strong>Calendário letivo</strong> por semana, mês ou lista: arraste para reagendar; feriados empurram as aulas seguintes</li>
+                <li>Aulas e etapas marcadas como concluídas e <strong>observações pós-aula</strong></li>
+                <li>Biblioteca para replicar em outra turma ou ano, exportação em <strong>PDF e Word</strong> e link de compartilhamento</li>
+              </ul>
+            </div>
+            <div>
+              <h4>Na prática</h4>
+              <ol class="hp-fluxo">
+                <li>Cadastre os dias e horários de aula da turma</li>
+                <li>Escolha o período: aula, semana ou bimestre</li>
+                <li>Informe tema e BNCC; o assistente monta o roteiro</li>
+                <li>Ajuste, dê a aula, marque as etapas e anote o que funcionou</li>
+              </ol>
+            </div>
+          </div>
+          <div class="hp-links">
+            <a href="{% url 'planos:inicio' %}" class="btn btn-primary btn-sm">Planos de aula</a>
+            <a href="{% url 'planos:novo' %}" class="btn btn-secondary btn-sm">Novo plano de aula</a>
+            <a href="{% url 'planos:ajuda' %}" class="btn btn-secondary btn-sm">Como usar</a>
           </div>
         </div>
       </article>

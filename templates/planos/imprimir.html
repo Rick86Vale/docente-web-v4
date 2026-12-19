@@ -1,0 +1,54 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ plano.titulo }} · Plano de aula</title>
+    {% if publico %}<meta name="robots" content="noindex, nofollow">{% endif %}
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/tema.css' %}">
+    <link rel="stylesheet" href="{% static 'css/botoes.css' %}">
+    <link rel="stylesheet" href="{% static 'css/planos.css' %}">
+    <style>
+        body { margin: 0; background: var(--dw-fundo); font-family: var(--dw-fonte); color: var(--dw-texto); }
+        .folha { max-width: 860px; margin: 0 auto; padding: 20px 16px 40px; }
+        .barra-imp { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .cab { padding: 18px 22px; border-radius: 16px; background: var(--dw-grad); color: #fff; margin-bottom: 14px; }
+        .cab small { display: block; opacity: .8; font-size: .72rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+        .cab h1 { margin: 4px 0 0; font-size: clamp(1.25rem, 3vw, 1.7rem); color: #fff; overflow-wrap: anywhere; }
+        .rodape-imp { margin-top: 18px; color: var(--dw-suave); font-size: .78rem; text-align: center; }
+        @page { size: A4; margin: 14mm; }
+        @media print {
+            body { background: #fff; font-size: 11pt; }
+            .folha { max-width: none; padding: 0; }
+            .barra-imp { display: none !important; }
+            .cab { background: none; color: #1e1b4b; padding: 0 0 8px; border-bottom: 2px solid #4338ca; border-radius: 0; }
+            .cab h1 { color: #1e1b4b; }
+            .pl-bloco { border: 0; padding: 8px 0; margin: 0; break-inside: avoid; }
+            .pl-roteiro li { break-inside: avoid; }
+            .pl-ident div { background: none; border: 1px solid #e2e8f0; }
+            a { color: inherit; text-decoration: none; }
+            .pl-recursos a::after { content: " (" attr(href) ")"; font-size: 9pt; color: #475569; }
+        }
+    </style>
+</head>
+<body>
+<main class="folha">
+    <div class="barra-imp">
+        {% if publico %}<span class="pl-selo"><i class="fas fa-link" aria-hidden="true"></i> Plano compartilhado · somente leitura</span>
+        {% else %}<a href="{% url 'planos:ver' plano.uuid %}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar ao plano</a>{% endif %}
+        <button type="button" class="btn btn-primary btn-sm" onclick="window.print()"><i class="fas fa-print" aria-hidden="true"></i> Imprimir / salvar como PDF</button>
+    </div>
+    <header class="cab"><small>Plano de aula</small><h1>{{ plano.titulo }}</h1></header>
+    <div class="pl" style="padding:0">{% include 'planos/_conteudo.html' with execucao=False %}
+    {% if not publico and plano.obs_funcionou or not publico and plano.obs_duvidas or not publico and plano.obs_ajustes %}
+    <section class="pl-bloco"><h2>Observações pós-aula</h2>
+        {% if plano.obs_funcionou %}<p><strong>O que funcionou:</strong> {{ plano.obs_funcionou|linebreaksbr }}</p>{% endif %}
+        {% if plano.obs_duvidas %}<p><strong>Dúvidas recorrentes:</strong> {{ plano.obs_duvidas|linebreaksbr }}</p>{% endif %}
+        {% if plano.obs_ajustes %}<p><strong>Ajustes para a próxima turma:</strong> {{ plano.obs_ajustes|linebreaksbr }}</p>{% endif %}
+    </section>{% endif %}
+    </div>
+    <p class="rodape-imp">Docente Web · {{ plano.professor.get_full_name|default:plano.professor.username }}{% if plano.atualizado_em %} · atualizado em {{ plano.atualizado_em|date:"d/m/Y" }}{% endif %}</p>
+</main>
+</body>
+</html>

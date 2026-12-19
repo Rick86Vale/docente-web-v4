@@ -24,6 +24,7 @@
                 <a href="{% url 'listar_turmas' %}">Turmas</a>
                 <a href="{% url 'listar_disciplinas' %}">Disciplinas</a>
                 <a href="{% url 'listar_questoes' %}">Questões</a>
+                <a href="{% url 'planos:inicio' %}">Planos de aula</a>
                 <a href="{% url 'meu_painel_backup' %}">Backups</a>
             {% elif user.tipo_usuario == 'ALUNO' %}
                 <a href="{% url 'ver_disciplinas_aluno' %}">Minhas disciplinas</a>

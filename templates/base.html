@@ -25,7 +25,7 @@
 
     <!-- Navegação Superior Padronizada -->
     {# Respondente pelo link (sem cadastro): cabeçalho próprio, sem o menu do sistema #}
-    {% if modo_visitante %}{% include 'partials/cabecalho_visitante.html' %}{% else %}{% include 'partials/navbar.html' %}{% include 'acesso/_aviso_professor.html' %}{% endif %}
+    {% if modo_visitante %}{% include 'partials/cabecalho_visitante.html' %}{% else %}{% include 'partials/navbar.html' %}{% if aviso_login %}{% include 'acesso/_aviso_login.html' %}{% else %}{% include 'acesso/_aviso_professor.html' %}{% endif %}{% endif %}
 
     <!-- Sistema de Alertas e Mensagens do Django -->
     {% if messages %}

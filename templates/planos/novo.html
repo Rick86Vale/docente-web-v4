@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Novo plano de aula · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/planos.css' %}">{% endblock %}
+
+{% block content %}
+<div class="pl">
+    <header class="pl-topo">
+        <span class="sobre">Passo 3 · criação assistida</span>
+        <h1><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Novo plano de aula</h1>
+        <p>Informe o tema e a habilidade da BNCC. O assistente monta o roteiro com tempo por etapa, objetivos,
+           atividades, tópicos de slides e avaliação — tudo editável depois.</p>
+    </header>
+    {% include 'planos/_abas.html' with aba='novo' %}
+    {% include 'planos/_anos.html' %}
+
+    <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>{% endif %}
+        {% if not form.disciplina.field.queryset.exists %}
+        <p class="pl-vazio">Você ainda não tem disciplinas. <a href="{% url 'criar_disciplina' %}">Crie uma disciplina</a> para planejar as aulas.</p>
+        {% endif %}
+        <section class="pl-bloco">
+            <h2><span class="num">a</span>Identificação</h2>
+            <div class="pl-grade">
+                {% include 'planos/_campo.html' with campo=form.disciplina %}
+                {% include 'planos/_campo.html' with campo=form.turma %}
+                {% include 'planos/_campo.html' with campo=form.ano_serie %}
+                {% include 'planos/_campo.html' with campo=form.data %}
+                {% include 'planos/_campo.html' with campo=form.duracao_min %}
+                {% include 'planos/_campo.html' with campo=form.quantidade_aulas %}
+            </div>
+        </section>
+        <section class="pl-bloco">
+            <h2><span class="num">b</span>Tema e alinhamento curricular</h2>
+            <div class="pl-grade">
+                {% include 'planos/_campo.html' with campo=form.tema classe='largo' %}
+                {% include 'planos/_bncc.html' %}
+                {% include 'planos/_campo.html' with campo=form.metodologia %}
+            </div>
+            <details style="margin-top:12px">
+                <summary class="pl-rotulo" style="cursor:pointer">Texto ou anexo de apoio (opcional)</summary>
+                <div class="pl-grade" style="margin-top:10px">
+                    {% include 'planos/_campo.html' with campo=form.texto_apoio classe='largo' %}
+                    {% include 'planos/_campo.html' with campo=form.anexo classe='largo' %}
+                </div>
+            </details>
+        </section>
+
+        <section class="pl-bloco" id="assistente">
+            <h2><span class="num">c</span>Como gerar</h2>
+            <div class="pl-grade">
+                <div>
+                    <p class="pl-rotulo" style="margin:0 0 4px"><i class="fas fa-bolt" aria-hidden="true"></i> Assistente do Docente Web</p>
+                    <p class="pl-ajuda">Gera na hora, sem conta em outro serviço: roteiro em 4 etapas com os minutos somando a duração,
+                        objetivos, atividades, slides e avaliação, de acordo com a metodologia escolhida.</p>
+                    <button type="submit" name="acao" value="local" class="btn btn-primary"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Gerar rascunho agora</button>
+                </div>
+                <div>
+                    <p class="pl-rotulo" style="margin:0 0 4px"><i class="fas fa-robot" aria-hidden="true"></i> Com a sua IA (ChatGPT, Claude, Gemini…)</p>
+                    <p class="pl-ajuda">Gere o prompt pronto, cole na IA e traga a resposta de volta: o plano é preenchido do mesmo jeito.</p>
+                    <button type="submit" name="acao" value="prompt" class="btn btn-outline-primary"><i class="fas fa-terminal" aria-hidden="true"></i> Gerar prompt para a IA</button>
+                </div>
+                <div>
+                    <p class="pl-rotulo" style="margin:0 0 4px"><i class="far fa-file" aria-hidden="true"></i> Em branco</p>
+                    <p class="pl-ajuda">Só a identificação; você escreve o roteiro no editor.</p>
+                    <button type="submit" name="acao" value="vazio" class="btn btn-outline-secondary">Criar em branco</button>
+                </div>
+            </div>
+            {% if prompt %}
+            <div style="margin-top:16px" id="prompt">
+                <label class="pl-rotulo" for="pl-prompt">1) Copie este prompt e cole na IA</label>
+                <textarea id="pl-prompt" class="pl-prompt" readonly>{{ prompt }}</textarea>
+                <div class="pl-acoes" style="margin-top:6px"><button type="button" class="btn btn-outline-primary btn-sm" data-copiar="#pl-prompt"><i class="far fa-copy" aria-hidden="true"></i> Copiar prompt</button></div>
+                <label class="pl-rotulo" for="pl-resposta" style="display:block;margin-top:12px">2) Cole aqui a resposta da IA (o JSON)</label>
+                <textarea id="pl-resposta" name="resposta_ia" class="pl-prompt" style="min-height:160px" placeholder='{ "objetivos": [...], "etapas": [...] }'>{{ request.POST.resposta_ia }}</textarea>
+                <div class="pl-acoes"><button type="submit" name="acao" value="importar" class="btn btn-primary"><i class="fas fa-file-import" aria-hidden="true"></i> Criar o plano com a resposta</button></div>
+            </div>
+            {% endif %}
+        </section>
+    </form>
+</div>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/planos.js' %}" defer></script>{% endblock %}

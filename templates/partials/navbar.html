@@ -3,7 +3,8 @@
     /* ===================================================================
        NAVBAR DOCENTE WEB
        Barra em gradiente; submenus brancos com ícones e rótulos de grupo;
-       "Gestão" em duas colunas; menu do usuário com as iniciais.
+       "Avaliações" em duas colunas; "Disciplinas" com a lista das disciplinas criadas;
+       menu do usuário com as iniciais.
        Até 1279px vira painel de tela cheia (submenus abrem por toque).
        =================================================================== */
     .navbar {
@@ -111,12 +112,16 @@
     .navbar .dropdown-menu button.menu-acao.sair:hover { background: #fef2f2; color: #991b1b; }
     .navbar .dropdown-menu form { margin: 0; }
 
-    /* "Gestão" em duas colunas: cadastros | minhas disciplinas */
-    .navbar .dropdown-menu.mega { display: grid; grid-template-columns: 230px 290px; gap: 0 6px; min-width: 0; }
+    /* "Avaliações" em duas colunas: questões e provas | questionários e quiz */
+    .navbar .dropdown-menu.mega { display: grid; grid-template-columns: 255px 285px; gap: 0 6px; min-width: 0; }
     .navbar .mega > li > ul { margin: 0; padding: 0; list-style: none; }
-    .navbar .mega .col-disciplinas { padding-left: 6px; border-left: 1px solid #eef0f4; }
-    .navbar .mega .col-disciplinas ul { max-height: 340px; overflow-y: auto; }
-    .navbar .dropdown-menu a.disciplina { font-size: .86rem; }
+    .navbar .mega .col-direita { padding-left: 6px; border-left: 1px solid #eef0f4; }
+    .navbar .dropdown-menu.gestao { min-width: 270px; max-width: min(340px, calc(100vw - 24px)); }
+    /* "Disciplinas": atalhos + as disciplinas criadas (rolagem quando a lista é longa) */
+    .navbar .dropdown-menu.disciplinas { min-width: 270px; max-width: min(360px, calc(100vw - 24px)); }
+    .navbar .dropdown-menu.disciplinas .lista-disciplinas { max-height: min(55vh, 420px); overflow-y: auto; margin: 0; padding: 0; overscroll-behavior: contain; }
+
+    .navbar .dropdown-menu a.disciplina { font-size: .86rem; overflow-wrap: anywhere; }
     .navbar .dropdown-menu a.disciplina > i { font-size: .55rem; color: #a5b4fc; }
     .navbar .dropdown-menu a.ver-todas { color: #4f46e5; font-size: .84rem; font-weight: 600; }
     .navbar .menu-vazio { padding: 8px 12px; color: #94a3b8; font-size: .84rem; }
@@ -174,8 +179,10 @@
         .navbar .dropdown:hover > .dropdown-menu { display: none; }
         /* abre por toque (.open); pelo teclado, quando o foco visível está dentro do submenu */
         .navbar .dropdown.open > .dropdown-menu, .navbar .dropdown:has(:focus-visible) > .dropdown-menu { display: block; }
-        .navbar .mega .col-disciplinas { padding-left: 0; border-left: 0; border-top: 1px solid rgba(255, 255, 255, .14); margin-top: 6px; padding-top: 4px; }
-        .navbar .mega .col-disciplinas ul { max-height: none; }
+        .navbar .mega .col-direita { padding-left: 0; border-left: 0; border-top: 1px solid rgba(255, 255, 255, .14); margin-top: 6px; padding-top: 4px; }
+        .navbar .dropdown-menu.gestao { max-width: none; }
+        .navbar .dropdown-menu.disciplinas { max-width: none; }
+        .navbar .dropdown-menu.disciplinas .lista-disciplinas { max-height: none; }
         .navbar .dropdown-menu a, .navbar .dropdown-menu button.menu-acao { min-height: 46px; color: #fff; font-size: .95rem; }
         .navbar .dropdown-menu a > i, .navbar .dropdown-menu button.menu-acao > i { color: rgba(255, 255, 255, .7); }
         .navbar .dropdown-menu a:hover, .navbar .dropdown-menu a:focus-visible,
@@ -199,10 +206,6 @@
         body.menu-aberto { overflow: hidden; }
     }
 
-    /* Barra cheia (1280–1599px): "Registro de Notas" vira "Notas" para caber sem cortar o usuário */
-    @media (min-width: 1280px) and (max-width: 1599px) {
-        .navbar .rotulo-extra { display: none; }
-    }
     @media (min-width: 1280px) and (max-width: 1439px) {
         .navbar { gap: 16px; }
         .navbar .nav-item { padding: 0 9px; gap: 7px; }
@@ -244,78 +247,71 @@
     {% if user.is_authenticated %}
 
         {% if user.tipo_usuario == 'PROFESSOR' and not is_admin %}
-            <!-- QUESTÕES -->
+            <!-- AVALIAÇÕES: banco de questões e provas | questionários assíncronos e quiz ao vivo -->
             <li class="dropdown">
-                <a href="#" class="nav-item dropdown-toggle{% if p|slice:':10' == '/questoes/' or p|slice:':6' == '/quiz/' %} ativo{% endif %}" aria-haspopup="true" aria-expanded="false">
-                    <i class="fas fa-circle-question" aria-hidden="true"></i> Questões
+                <a href="#" class="nav-item dropdown-toggle{% if p|slice:':10' == '/questoes/' or p|slice:':6' == '/quiz/' or p|slice:':8' == '/provas/' %} ativo{% endif %}" aria-haspopup="true" aria-expanded="false">
+                    <i class="fas fa-clipboard-check" aria-hidden="true"></i> Avaliações
                 </a>
-                <ul class="dropdown-menu">
-                    <li class="menu-rotulo">Banco de questões</li>
-                    <li><a href="{% url 'listar_questoes' %}"><i class="fas fa-list-ul"></i> Todas as questões</a></li>
-                    <li><a href="{% url 'criar_questao' %}"><i class="fas fa-plus"></i> Nova questão</a></li>
-                    <li><a href="{% url 'dashboard_questoes' %}"><i class="fas fa-chart-pie"></i> Painel de questões</a></li>
-                    <li class="menu-sep" role="separator"></li>
-                    <li class="menu-rotulo">Questionários Assíncronos</li>
-                    <li><a href="{% url 'listar_questionarios' %}"><i class="fas fa-clock"></i> Todos os questionários assíncronos</a></li>
-                    <li><a href="{% url 'criar_questionario' %}"><i class="fas fa-plus"></i> Novo questionário assíncrono</a></li>
-                    <li class="menu-sep" role="separator"></li>
-                    <li class="menu-rotulo">Quiz ao vivo</li>
-                    <li><a href="{% url 'quiz:listar' %}"><i class="fas fa-bolt"></i> Minhas partidas</a></li>
-                    <li><a href="{% url 'quiz:criar' %}"><i class="fas fa-plus"></i> Nova partida</a></li>
-                </ul>
-            </li>
-
-            <!-- PROVAS -->
-            <li class="dropdown">
-                <a href="#" class="nav-item dropdown-toggle{% if p|slice:':8' == '/provas/' %} ativo{% endif %}" aria-haspopup="true" aria-expanded="false">
-                    <i class="fas fa-file-lines" aria-hidden="true"></i> Provas
-                </a>
-                <ul class="dropdown-menu">
-                    <li><a href="{% url 'provas:listar' %}"><i class="fas fa-layer-group"></i> Provas e versões</a></li>
-                    <li><a href="{% url 'provas:criar' %}"><i class="fas fa-plus"></i> Nova prova (gerar versões)</a></li>
-                    <li class="so-celular"><a href="{% url 'provas:leitor' %}"><i class="fas fa-camera"></i> Corrigir pelo celular</a></li>
-                </ul>
-            </li>
-
-            <!-- REGISTRO DE NOTAS -->
-            <li>
-                <a href="{% url 'registro_notas:painel' %}" class="nav-item{% if p|slice:':7' == '/notas/' %} ativo{% endif %}" title="Registro de Notas">
-                    <i class="fas fa-table-list" aria-hidden="true"></i> <span><span class="rotulo-extra">Registro de </span>Notas</span>
-                </a>
-            </li>
-        {% endif %}
-
-        {% if user.tipo_usuario == 'PROFESSOR' and not is_admin %}
-            <!-- GESTÃO: cadastros | minhas disciplinas -->
-            <li class="dropdown">
-                <a href="#" class="nav-item dropdown-toggle{% if p|slice:':13' == '/disciplinas/' or p|slice:':7' == '/aulas/' or p|slice:':8' == '/turmas/' or p|slice:':8' == '/alunos/' or p|slice:':14' == '/instituicoes/' or p|slice:':7' == '/areas/' %} ativo{% endif %}" aria-haspopup="true" aria-expanded="false">
-                    <i class="fas fa-book-open" aria-hidden="true"></i> Gestão
-                </a>
-                <ul class="dropdown-menu mega direita">
+                <ul class="dropdown-menu mega">
                     <li>
                         <ul>
-                            <li class="menu-rotulo">Cadastros</li>
-                            <li><a href="{% url 'listar_disciplinas' %}"><i class="fas fa-book"></i> Disciplinas</a></li>
-                            <li><a href="{% url 'listar_turmas' %}"><i class="fas fa-users"></i> Turmas</a></li>
-                            <li><a href="{% url 'listar_alunos' %}"><i class="fas fa-user-graduate"></i> Alunos</a></li>
-                            <li><a href="{% url 'listar_instituicoes' %}"><i class="fas fa-building-columns"></i> Instituições</a></li>
-                            <li><a href="{% url 'listar_areas' %}"><i class="fas fa-shapes"></i> Áreas</a></li>
+                            <li class="menu-rotulo">Banco de questões</li>
+                            <li><a href="{% url 'listar_questoes' %}"><i class="fas fa-list-ul"></i> Todas as questões</a></li>
+                            <li><a href="{% url 'criar_questao' %}"><i class="fas fa-plus"></i> Nova questão</a></li>
+                            <li><a href="{% url 'dashboard_questoes' %}"><i class="fas fa-chart-pie"></i> Painel de questões</a></li>
                             <li class="menu-sep" role="separator"></li>
-                            <li><a href="{% url 'dashboard_professor' %}"><i class="fas fa-chart-line"></i> Painel do professor</a></li>
+                            <li class="menu-rotulo">Provas</li>
+                            <li><a href="{% url 'provas:listar' %}"><i class="fas fa-layer-group"></i> Provas e versões</a></li>
+                            <li><a href="{% url 'provas:criar' %}"><i class="fas fa-plus"></i> Nova prova (gerar versões)</a></li>
+                            <li class="so-celular"><a href="{% url 'provas:leitor' %}"><i class="fas fa-camera"></i> Corrigir pelo celular</a></li>
                         </ul>
                     </li>
-                    <li class="col-disciplinas">
+                    <li class="col-direita">
                         <ul>
-                            <li class="menu-rotulo">Minhas disciplinas</li>
+                            <li class="menu-rotulo">Questionários Assíncronos</li>
+                            <li><a href="{% url 'listar_questionarios' %}"><i class="fas fa-clock"></i> Todos os questionários assíncronos</a></li>
+                            <li><a href="{% url 'criar_questionario' %}"><i class="fas fa-plus"></i> Novo questionário assíncrono</a></li>
+                            <li class="menu-sep" role="separator"></li>
+                            <li class="menu-rotulo">Quiz ao vivo</li>
+                            <li><a href="{% url 'quiz:listar' %}"><i class="fas fa-bolt"></i> Minhas partidas</a></li>
+                            <li><a href="{% url 'quiz:criar' %}"><i class="fas fa-plus"></i> Nova partida</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </li>
+
+            <!-- DISCIPLINAS: as disciplinas já criadas -->
+            {% with em_disc=p|slice:':13' %}
+            <li class="dropdown">
+                <a href="#" class="nav-item dropdown-toggle{% if em_disc == '/disciplinas/' or p|slice:':7' == '/aulas/' %} ativo{% endif %}" aria-haspopup="true" aria-expanded="false">
+                    <i class="fas fa-book" aria-hidden="true"></i> Disciplinas
+                </a>
+                <ul class="dropdown-menu disciplinas">
+                    <li><a href="{% url 'listar_disciplinas' %}" class="ver-todas{% if p == '/disciplinas/' %} atual{% endif %}"><i class="fas fa-list"></i> Todas as disciplinas</a></li>
+                    <li><a href="{% url 'criar_disciplina' %}"><i class="fas fa-plus"></i> Nova disciplina</a></li>
+                    <li class="menu-sep" role="separator"></li>
+                    <li class="menu-rotulo">Minhas disciplinas ({{ navbar_disciplinas|length }})</li>
+                    <li>
+                        <ul class="lista-disciplinas">
                             {% for d in navbar_disciplinas %}
                                 <li><a href="{% url 'detalhes_disciplina' d.uuid %}" class="disciplina{% if d.uuid|stringformat:'s' in p %} atual{% endif %}" title="{{ d.nome }}"><i class="fas fa-circle"></i> {{ d.nome }}</a></li>
                             {% empty %}
                                 <li class="menu-vazio">Nenhuma disciplina ainda.</li>
                             {% endfor %}
-                            <li class="menu-sep" role="separator"></li>
-                            <li><a href="{% url 'listar_disciplinas' %}" class="ver-todas"><i class="fas fa-arrow-right"></i> Ver todas</a></li>
                         </ul>
                     </li>
+                </ul>
+            </li>
+            {% endwith %}
+
+            <!-- TUTORIAIS: tutoriais criados e guia de Markdown -->
+            <li class="dropdown">
+                <a href="#" class="nav-item dropdown-toggle{% if p|slice:':11' == '/tutoriais/' %} ativo{% endif %}" aria-haspopup="true" aria-expanded="false">
+                    <i class="fas fa-circle-play" aria-hidden="true"></i> Tutoriais
+                </a>
+                <ul class="dropdown-menu">
+                    <li><a href="{% url 'listar_tutoriais' %}" class="{% if p|slice:':11' == '/tutoriais/' and 'guia-markdown' not in p %}atual{% endif %}"><i class="fas fa-circle-play"></i> Tutoriais criados</a></li>
+                    <li><a href="{% url 'guia_markdown' %}" class="{% if 'guia-markdown' in p %}atual{% endif %}" title="Como formatar aulas e tutoriais"><i class="fab fa-markdown"></i> Guia Markdown</a></li>
                 </ul>
             </li>
 
@@ -331,21 +327,28 @@
                     <li><a href="{% url 'criar_area' %}"><i class="fas fa-shapes"></i> Nova área</a></li>
                     <li class="menu-sep" role="separator"></li>
                     <li><a href="{% url 'criar_tutorial' %}"><i class="fas fa-circle-play"></i> Novo tutorial</a></li>
+                    <li><a href="{% url 'planos:novo' %}"><i class="fas fa-clipboard-list"></i> + Novo plano de aula</a></li>
                 </ul>
             </li>
 
-            <!-- TUTORIAIS (lista do professor: liberar/ocultar, editar, excluir) -->
-            <li>
-                <a href="{% url 'listar_tutoriais' %}" class="nav-item{% if p|slice:':11' == '/tutoriais/' and 'guia-markdown' not in p %} ativo{% endif %}">
-                    <i class="fas fa-circle-play" aria-hidden="true"></i> Tutoriais
+            <!-- GESTÃO: cadastros, notas e planos -->
+            <li class="dropdown">
+                <a href="#" class="nav-item dropdown-toggle{% if p|slice:':8' == '/turmas/' or p|slice:':8' == '/alunos/' or p|slice:':14' == '/instituicoes/' or p|slice:':7' == '/areas/' or p|slice:':7' == '/notas/' or p|slice:':16' == '/planos-de-aula/' %} ativo{% endif %}" aria-haspopup="true" aria-expanded="false">
+                    <i class="fas fa-book-open" aria-hidden="true"></i> Gestão
                 </a>
-            </li>
-
-            <!-- GUIA DE MARKDOWN (link fixo, só professores) -->
-            <li>
-                <a href="{% url 'guia_markdown' %}" class="nav-item{% if 'guia-markdown' in p %} ativo{% endif %}" title="Guia de Markdown: como formatar aulas e tutoriais">
-                    <i class="fab fa-markdown" aria-hidden="true"></i> Guia Markdown
-                </a>
+                <ul class="dropdown-menu direita gestao">
+                    <li class="menu-rotulo">Cadastros</li>
+                    <li><a href="{% url 'listar_disciplinas' %}" class="{% if p == '/disciplinas/' %}atual{% endif %}"><i class="fas fa-book"></i> Disciplinas</a></li>
+                    <li><a href="{% url 'listar_turmas' %}"><i class="fas fa-users"></i> Turmas</a></li>
+                    <li><a href="{% url 'listar_alunos' %}"><i class="fas fa-user-graduate"></i> Alunos</a></li>
+                    <li><a href="{% url 'listar_instituicoes' %}"><i class="fas fa-building-columns"></i> Instituições</a></li>
+                    <li><a href="{% url 'listar_areas' %}"><i class="fas fa-shapes"></i> Áreas</a></li>
+                    <li class="menu-sep" role="separator"></li>
+                    <li class="menu-rotulo">Acompanhamento</li>
+                    <li><a href="{% url 'registro_notas:painel' %}" class="{% if p|slice:':7' == '/notas/' %}atual{% endif %}"><i class="fas fa-table-list"></i> Registro de Notas</a></li>
+                    <li><a href="{% url 'planos:inicio' %}" class="{% if p|slice:':16' == '/planos-de-aula/' %}atual{% endif %}"><i class="fas fa-clipboard-list"></i> Planos de Aula</a></li>
+                    <li><a href="{% url 'dashboard_professor' %}"><i class="fas fa-chart-line"></i> Painel do professor</a></li>
+                </ul>
             </li>
         {% endif %}
 

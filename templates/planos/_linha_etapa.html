@@ -1,0 +1,17 @@
+<li class="pl-linha{% if f.DELETE.value %} removida{% endif %}" data-linha>
+    <span class="alca" title="Arraste para reordenar" aria-hidden="true"><i class="fas fa-grip-vertical"></i></span>
+    <div class="campos">
+        {{ f.id }}{{ f.ordem }}
+        <div class="pl-campo"><label for="{{ f.tipo.id_for_label }}">Tipo</label>{{ f.tipo }}</div>
+        <div class="pl-campo"><label for="{{ f.titulo.id_for_label }}">Etapa</label>{{ f.titulo }}{% if f.titulo.errors %}<ul class="erro">{% for e in f.titulo.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</div>
+        <div class="pl-campo"><label for="{{ f.minutos.id_for_label }}">Min</label>{{ f.minutos }}</div>
+        <div class="pl-campo largo"><label for="{{ f.descricao.id_for_label }}">O que acontece</label>{{ f.descricao }}</div>
+        <label class="concl largo">{{ f.concluida }} etapa concluída</label>
+        <span hidden>{{ f.DELETE }}</span>
+    </div>
+    <div class="ferramentas">
+        <button type="button" data-acao="subir" aria-label="Subir etapa"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+        <button type="button" data-acao="descer" aria-label="Descer etapa"><i class="fas fa-arrow-down" aria-hidden="true"></i></button>
+        <button type="button" data-acao="remover" class="remover" aria-label="Remover"><i class="fas fa-trash" aria-hidden="true"></i></button>
+    </div>
+</li>
