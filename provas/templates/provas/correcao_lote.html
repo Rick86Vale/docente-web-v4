@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% load static provas_extras %}
+{% block title %}Correção em lote · {{ prova.codigo }} · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static_v 'css/provas.css' %}">
+<link rel="stylesheet" href="{% static_v 'css/provas-lote.css' %}">{% endblock %}
+
+{% block content %}
+<div class="pv pv-lote" id="lote" data-url-base="{% url 'provas:leitor' %}" data-url-salvar="{% url 'provas:correcao_lote_salvar' prova.uuid %}"
+     data-limite="{{ limite }}">
+    {% csrf_token %}
+    {{ versoes_json|json_script:"lote-versoes" }}
+    <a href="{% url 'provas:impressao' prova.uuid %}" class="pv-voltar"><i class="fas fa-arrow-left" aria-hidden="true"></i> {{ prova.codigo }}</a>
+    <header class="pv-topo">
+        <div>
+            <h1><span class="pv-icone" aria-hidden="true"><i class="fas fa-layer-group"></i></span> CORREÇÃO EM LOTE <span class="pv-selo pv-codigo">{{ prova.codigo }}</span></h1>
+            <p class="pv-sub"><b>{{ prova.titulo }}</b>: envie as fotos ou o PDF escaneado das Folhas de Resposta da turma.
+                O sistema lê o QR Code (a versão) e as bolinhas de cada folha; você confere, escreve o nome do aluno e salva tudo de uma vez.</p>
+        </div>
+        <div class="pv-acoes">
+            <a href="{% url 'provas:relatorio' prova.uuid %}" class="btn btn-secondary"><i class="fas fa-chart-column" aria-hidden="true"></i> Relatório da prova</a>
+            <a href="{% url 'provas:correcoes' prova.uuid %}" class="btn btn-secondary"><i class="fas fa-list-check" aria-hidden="true"></i> Folhas corrigidas{% if n_correcoes %} ({{ n_correcoes }}){% endif %}</a>
+        </div>
+    </header>
+
+    <section class="pv-cartao lt-envio" data-envio>
+        <label class="lt-soltar" data-soltar>
+            <input type="file" accept="image/*,application/pdf,.pdf" multiple data-arquivos>
+            <i class="fas fa-cloud-arrow-up" aria-hidden="true"></i>
+            <strong>Arraste aqui as fotos ou o PDF das folhas</strong>
+            <span>ou clique para escolher · JPG, PNG ou PDF (uma folha por página) · até {{ limite }} folhas por vez</span>
+        </label>
+        <div class="lt-config">
+            <label class="lt-notamax">Nota máxima da prova
+                <input type="number" min="0.5" max="1000" step="0.5" value="10" inputmode="decimal" data-nota-max></label>
+            <details class="lt-dicas">
+                <summary><i class="fas fa-lightbulb" aria-hidden="true"></i> Dicas para uma boa leitura</summary>
+                <ul>
+                    <li><b>Scanner/multifuncional:</b> digitalize em PDF, 200 a 300 dpi, preto e branco ou tons de cinza. Pode ser tudo num PDF só.</li>
+                    <li><b>Fotos:</b> folha inteira no quadro, de frente, sem sombra nem reflexo; os 4 quadrados pretos da grade precisam aparecer.</li>
+                    <li>Folha de cabeça para baixo ou deitada é girada sozinha quando o QR Code aparece.</li>
+                    <li>As fotos são lidas <b>no seu computador</b>; só as respostas e os nomes vão para o servidor.</li>
+                </ul>
+            </details>
+        </div>
+        <div class="lt-progresso" data-progresso hidden>
+            <div class="lt-barra"><span data-barra></span></div>
+            <span data-progresso-txt role="status" aria-live="polite"></span>
+        </div>
+    </section>
+
+    <section class="pv-cartao lt-revisao" data-revisao hidden>
+        <div class="lt-revisao-topo">
+            <h2><i class="fas fa-magnifying-glass" aria-hidden="true"></i> Conferência</h2>
+            <div class="lt-contadores" data-contadores></div>
+        </div>
+        <p class="lt-legenda">
+            <span class="lt-r acerto">A</span> acerto <span class="lt-r erro">B</span> erro <span class="lt-r branco">·</span> em branco
+            <span class="lt-r anulada">AB</span> anulada (duas marcas) <span class="lt-r duvida">C</span> leitura em dúvida: confira na imagem.
+            Clique numa resposta para corrigir (digite a letra, ou apague para branco).
+        </p>
+        <datalist id="lote-alunos">{% for n in nomes_alunos %}<option value="{{ n }}">{% endfor %}</datalist>
+        <div class="lt-tabela-rolagem">
+            <table class="lt-tabela">
+                <thead><tr>
+                    <th><input type="checkbox" checked data-todas aria-label="Incluir todas as folhas válidas"></th>
+                    <th>Folha</th><th>Versão</th><th>Aluno</th><th>Matrícula</th><th>Respostas</th><th class="num">Nota</th>
+                </tr></thead>
+                <tbody data-linhas></tbody>
+            </table>
+        </div>
+        <div class="lt-salvar">
+            <span class="lt-aviso" data-aviso role="status" aria-live="polite"></span>
+            <button type="button" class="btn btn-outline-secondary" data-limpar><i class="fas fa-rotate-left" aria-hidden="true"></i> Começar de novo</button>
+            <button type="button" class="btn btn-primary" data-salvar disabled><i class="fas fa-floppy-disk" aria-hidden="true"></i> Salvar folhas</button>
+        </div>
+        <div class="lt-resultado" data-resultado hidden></div>
+    </section>
+
+    <dialog class="lt-zoom" data-zoom aria-label="Imagem da folha">
+        <form method="dialog"><button class="lt-zoom-fechar" aria-label="Fechar">&times;</button></form>
+        <img alt="" data-zoom-img>
+        <p class="lt-zoom-leg">Contorno azul: bolinha lida como marcada · tracejado verde: resposta certa · círculos verdes: as 4 marcas da grade.</p>
+    </dialog>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js" defer></script>
+<script src="{% static_v 'js/provas-omr.js' %}" defer></script>
+<script src="{% static_v 'js/provas-lote.js' %}" defer></script>
+{% endblock %}

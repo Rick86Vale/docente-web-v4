@@ -1,0 +1,61 @@
+/* static/css/recursos-aula.css — telas Gerenciar vídeos / PDFs / links da aula (prefixo ra-) */
+.ra, .ra * { box-sizing: border-box; }
+.ra { max-width: 860px; margin: 32px auto 56px; padding: 0 20px; }
+.ra-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+.ra-topo h1 { margin: 0; font-size: 1.45rem; font-weight: 800; color: var(--dw-tinta, #0f172a); }
+.ra-topo h1 small { display: block; margin-top: 4px; color: var(--dw-suave, #64748b); font-size: .9rem; font-weight: 500; }
+
+.ra-ajuda { margin-bottom: 20px; border: 1px solid #c7d2fe; border-radius: 14px; background: #f5f7ff; color: var(--dw-texto, #334155); }
+.ra-ajuda > summary { display: flex; align-items: center; gap: 10px; padding: 14px 18px; cursor: pointer; font-weight: 800; color: #3730a3; list-style: none; }
+.ra-ajuda > summary::-webkit-details-marker { display: none; }
+.ra-ajuda > summary::after { content: '\25BE'; margin-left: auto; transition: transform .15s ease; }
+.ra-ajuda:not([open]) > summary::after { transform: rotate(-90deg); }
+.ra-ajuda-corpo { padding: 0 18px 16px; font-size: .92rem; line-height: 1.6; }
+.ra-passos { margin: 0 0 12px; padding: 0; list-style: none; counter-reset: passo; display: grid; gap: 8px; }
+.ra-passos > li { position: relative; padding-left: 36px; counter-increment: passo; }
+.ra-passos > li::before { content: counter(passo); position: absolute; left: 0; top: 1px; width: 24px; height: 24px; border-radius: 50%;
+    display: grid; place-items: center; background: #4f46e5; color: #fff; font-size: .76rem; font-weight: 800; }
+.ra-passos ul { margin: 4px 0 0; padding-left: 18px; }
+.ra-ajuda code { padding: 1px 5px; border-radius: 5px; background: #e0e7ff; color: #3730a3; font-size: .84em; word-break: break-all; }
+.ra-ajuda kbd { padding: 1px 6px; border: 1px solid #c7d2fe; border-bottom-width: 2px; border-radius: 5px; background: #fff; font: 600 .8em/1.4 system-ui, sans-serif; }
+.ra-dicas { margin: 0; padding: 12px 14px; border-radius: 10px; background: #fff; border: 1px solid #e0e7ff; }
+.ra-dicas h3 { margin: 0 0 6px; font-size: .86rem; font-weight: 800; color: var(--dw-tinta, #0f172a); }
+.ra-dicas ul { margin: 0; padding-left: 18px; }
+
+.ra-lista { display: grid; gap: 14px; counter-reset: recurso; }
+.ra-cartao { padding: 16px 18px 12px; border: 1px solid var(--dw-linha, #e2e8f0); border-radius: 12px; background: #fff; counter-increment: recurso; }
+.ra-cartao::before { content: attr(data-nome) ' ' counter(recurso); display: block; margin-bottom: 8px; color: var(--dw-suave, #64748b);
+    font-size: .74rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.ra-cartao p { margin: 0 0 12px; }
+.ra-cartao label { display: block; margin-bottom: 4px; font-weight: 700; font-size: .88rem; color: var(--dw-tinta, #0f172a); }
+.ra-cartao input[type="text"], .ra-cartao input[type="url"] { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: .95rem; }
+.ra-cartao input:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, .2); }
+.ra-cartao .helptext { display: block; margin-top: 4px; color: var(--dw-suave, #64748b); font-size: .8rem; }
+.ra-cartao .errorlist { margin: 4px 0 0; padding: 0; list-style: none; color: #b91c1c; font-size: .84rem; font-weight: 600; }
+/* "Remover" (checkbox do formset) na mesma linha do rótulo */
+.ra-cartao p:has(input[type="checkbox"]) { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.ra-cartao p:has(input[type="checkbox"]) label { order: 2; margin: 0; font-weight: 600; color: #b91c1c; }
+.ra-repetir { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; padding-top: 10px; border-top: 1px dashed var(--dw-linha, #e2e8f0); font-size: .86rem; color: var(--dw-texto, #334155); }
+.ra-repetir input { margin-top: 3px; }
+.ra-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.ra-erros { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: #fef2f2; color: #991b1b; font-size: .9rem; }
+
+/* ---------- Menu "Recursos da aula" ---------- */
+.ra-intro { margin-bottom: 20px; padding: 16px 18px; border: 1px solid var(--dw-linha, #e2e8f0); border-radius: 14px; background: #fff;
+    color: var(--dw-texto, #334155); font-size: .93rem; line-height: 1.6; }
+.ra-intro p { margin: 0 0 10px; }
+.ra-intro p:last-child { margin-bottom: 0; }
+.ra-destaque { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: #f5f7ff; border: 1px solid #c7d2fe; }
+.ra-destaque > i { margin-top: 4px; color: #4f46e5; }
+.ra-opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.ra-opcao { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px; border: 1px solid var(--dw-linha, #e2e8f0);
+    border-radius: 14px; background: #fff; }
+.ra-opcao h2 { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--dw-tinta, #0f172a); }
+.ra-opcao p { flex: 1; margin: 0; color: var(--dw-texto, #334155); font-size: .88rem; line-height: 1.5; }
+.ra-opcao .btn { margin-top: 4px; }
+.ra-opcao-icone { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; font-size: 1.15rem; }
+.ra-opcao-icone.video { background: #fee2e2; color: #dc2626; }
+.ra-opcao-icone.pdf { background: #ffedd5; color: #ea580c; }
+.ra-opcao-icone.link { background: #e0e7ff; color: #4f46e5; }
+.ra-qtd { color: var(--dw-suave, #64748b); font-size: .8rem; font-weight: 700; }
+.ra-rodape { justify-content: flex-end; padding-top: 16px; border-top: 1px solid var(--dw-linha, #e2e8f0); }

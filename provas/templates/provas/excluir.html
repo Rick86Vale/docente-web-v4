@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% load static provas_extras %}
+{% block title %}Excluir {{ prova.codigo }} · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static_v 'css/provas.css' %}">
+<link rel="stylesheet" href="{% static_v 'css/provas-lote.css' %}">{% endblock %}
+
+{% block content %}
+<div class="pv pv-estreito">
+    <a href="{% url 'provas:listar' %}" class="pv-voltar"><i class="fas fa-arrow-left" aria-hidden="true"></i> Provas</a>
+    <section class="pv-cartao ex-cartao" aria-labelledby="ex-titulo">
+        <span class="ex-icone" aria-hidden="true"><i class="fas fa-trash"></i></span>
+        <h1 id="ex-titulo">Excluir a prova <span class="pv-codigo">{{ prova.codigo }}</span>?</h1>
+        <p class="ex-nome">{{ prova.titulo }}{% if prova.turma %} · {{ prova.turma }}{% endif %}</p>
+
+        <ul class="ex-lista">
+            <li><i class="fas fa-layer-group" aria-hidden="true"></i> <span>{% if versoes %}{{ versoes }} vers{{ versoes|pluralize:"ão,ões" }} da prova (com os gabaritos){% else %}Rascunho, sem versões geradas{% endif %}</span></li>
+            <li><i class="fas fa-list-check" aria-hidden="true"></i> <span>{% if folhas %}<b>{{ folhas }} folha{{ folhas|pluralize }} corrigida{{ folhas|pluralize }}</b> (notas dos alunos){% else %}Nenhuma folha corrigida{% endif %}</span></li>
+            <li class="ok"><i class="fas fa-circle-check" aria-hidden="true"></i> <span>As questões continuam no seu banco de questões.</span></li>
+            <li class="ok"><i class="fas fa-file-arrow-down" aria-hidden="true"></i> <span>Antes de apagar, o sistema gera um <b>arquivo de backup</b> (baixado na hora e guardado em "Importar backup"), que traz a prova de volta.</span></li>
+        </ul>
+
+        {% if bloqueio %}
+        <p class="ex-erro" role="alert"><i class="fas fa-lock" aria-hidden="true"></i> Muitas senhas erradas. Tente de novo em {{ bloqueio }} minuto{{ bloqueio|pluralize }}.</p>
+        {% else %}
+        <form method="post" class="ex-form">
+            {% csrf_token %}
+            <label for="ex-senha">Para confirmar, digite a <b>senha da sua conta</b></label>
+            <input type="password" id="ex-senha" name="senha" required autocomplete="current-password" autofocus
+                   {% if erro %}aria-invalid="true" aria-describedby="ex-erro"{% endif %}>
+            {% if erro %}<p class="ex-erro" id="ex-erro" role="alert"><i class="fas fa-circle-exclamation" aria-hidden="true"></i> {{ erro }}</p>{% endif %}
+            <div class="ex-acoes">
+                <a href="{% url 'provas:listar' %}" class="btn btn-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-danger"><i class="fas fa-trash" aria-hidden="true"></i> Excluir a prova</button>
+            </div>
+        </form>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

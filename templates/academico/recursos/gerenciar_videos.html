@@ -1,35 +1,59 @@
 {% extends 'base.html' %}
+{% load static provas_extras %}
+{% block title %}Vídeos · {{ aula.titulo }} · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static_v 'css/recursos-aula.css' %}">{% endblock %}
+
 {% block content %}
-<div class="container">
-    <h2>Gerenciar Vídeos: {{ aula.titulo }}</h2>
-    <form method="post" id="video-form">
+<div class="ra">
+    <header class="ra-topo">
+        <h1>🎥 Gerenciar vídeos<small>{{ aula.titulo }}</small></h1>
+        <a href="{% url 'menu_recursos' aula.uuid %}" class="btn btn-secondary btn-sm">Voltar aos recursos da aula</a>
+    </header>
+
+    <details class="ra-ajuda"{% if not formset.initial_form_count %} open{% endif %}>
+        <summary><i class="fas fa-circle-question" aria-hidden="true"></i> Como inserir um vídeo</summary>
+        <div class="ra-ajuda-corpo">
+            <ol class="ra-passos">
+                <li><b>Copie o link do vídeo.</b> No YouTube, abra o vídeo e clique em <b>Compartilhar › Copiar</b>
+                    (ou copie o endereço da barra do navegador). Servem links como <code>youtube.com/watch?v=…</code>,
+                    <code>youtu.be/…</code>, Shorts e transmissões ao vivo. Vídeos de outros sites (Vimeo, Google Drive etc.) também funcionam.</li>
+                <li><b>Título:</b> escreva o nome que o aluno vai ver na aula, por exemplo <i>“Parte 1: o que é um protocolo”</i>.</li>
+                <li><b>Link do vídeo:</b> cole o link copiado (<kbd>Ctrl</kbd> + <kbd>V</kbd>, ou <kbd>⌘</kbd> + <kbd>V</kbd> no Mac). Ele precisa começar com <code>https://</code>.</li>
+                <li><b>Capa (opcional):</b> nos vídeos do YouTube, deixe em branco: a imagem de capa é buscada sozinha.
+                    Nos de outros sites, você pode colar o link de uma imagem (<code>.jpg</code> ou <code>.png</code>); sem ela, aparece uma capa padrão.</li>
+                <li><b>Mais de um vídeo?</b> Clique em <b>+ Adicionar outro vídeo</b> e preencha o novo bloco.
+                    Para tirar um vídeo da aula, marque <b>Remover</b> no bloco dele.</li>
+                <li>Clique em <b>Salvar vídeos</b>. Você volta para a aula, e os vídeos aparecem na seção de recursos.</li>
+            </ol>
+            <div class="ra-dicas">
+                <h3>Dicas</h3>
+                <ul>
+                    <li>No YouTube, vídeos <b>públicos</b> ou <b>não listados</b> abrem para os alunos; vídeos <b>privados</b>, não.</li>
+                    <li>No Google Drive, compartilhe o vídeo como <b>“Qualquer pessoa com o link”</b>, senão o aluno verá um pedido de acesso.</li>
+                    <li>O vídeo abre numa nova aba, então o aluno não perde a página da aula.</li>
+                    <li>Blocos deixados em branco são ignorados ao salvar.</li>
+                </ul>
+            </div>
+        </div>
+    </details>
+
+    <form method="post">
         {% csrf_token %}
         {{ formset.management_form }}
-        
-        <div id="video-forms-container">
+        {% if formset.non_form_errors %}<div class="ra-erros" role="alert">{{ formset.non_form_errors }}</div>{% endif %}
+        <div class="ra-lista" id="ra-lista">
             {% for form in formset %}
-                <div class="video-card" style="border: 1px solid #cbd5e1; margin: 10px; padding: 10px;">
-                    {{ form.as_p }}
-                </div>
+            <div class="ra-cartao" data-nome="Vídeo">{{ form.as_p }}</div>
             {% endfor %}
         </div>
+        <template id="ra-vazio"><div class="ra-cartao" data-nome="Vídeo">{{ formset.empty_form.as_p }}</div></template>
 
-        <button type="button" id="add-video" class="btn-secondary">+ Adicionar mais um vídeo</button>
-        <button type="submit" class="btn-primary">Salvar Vídeos</button>
+        <div class="ra-acoes">
+            <button type="button" class="btn btn-outline-secondary" data-ra-adicionar data-prefixo="{{ formset.prefix }}" data-modelo="ra-vazio" data-lista="ra-lista">+ Adicionar outro vídeo</button>
+            <button type="submit" class="btn btn-primary">Salvar vídeos</button>
+        </div>
     </form>
 </div>
-
-<script>
-    document.getElementById('add-video').addEventListener('click', function() {
-        const container = document.getElementById('video-forms-container');
-        const totalForms = document.getElementById('id_videos-TOTAL_FORMS');
-        const newFormCount = parseInt(totalForms.value);
-        
-        // Clona o primeiro formulário (simplificado)
-        const newForm = container.firstElementChild.cloneNode(true);
-        newForm.innerHTML = newForm.innerHTML.replace(/-0-/g, '-' + newFormCount + '-');
-        container.appendChild(newForm);
-        totalForms.value = newFormCount + 1;
-    });
-</script>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static_v 'js/recursos-aula.js' %}" defer></script>{% endblock %}

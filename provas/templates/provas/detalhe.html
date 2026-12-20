@@ -20,8 +20,7 @@
             <a href="{% url 'provas:gabarito' prova.uuid %}" class="btn btn-secondary" target="_blank" rel="noopener"><i class="fas fa-key" aria-hidden="true"></i> Gabarito de todas</a>
             <form method="post" action="{% url 'provas:regerar' prova.uuid %}" onsubmit="return confirm('Gerar as versões de novo? As ordens serão sorteadas outra vez (as trocas e reordenações manuais serão perdidas).');">
                 {% csrf_token %}<button type="submit" class="btn btn-secondary"><i class="fas fa-shuffle" aria-hidden="true"></i> Gerar de novo</button></form>
-            <form method="post" action="{% url 'provas:excluir' prova.uuid %}" onsubmit="return confirm('Excluir a prova {{ prova.codigo }} e todas as versões? As questões continuam no banco.');">
-                {% csrf_token %}<button type="submit" class="btn btn-outline-danger"><i class="fas fa-trash" aria-hidden="true"></i> Excluir</button></form>
+            <a href="{% url 'provas:excluir' prova.uuid %}" class="btn btn-outline-danger"><i class="fas fa-trash" aria-hidden="true"></i> Excluir</a>
         </div>
     </header>
 

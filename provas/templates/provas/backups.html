@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% load static provas_extras %}
+{% block title %}Importar backup de prova · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static_v 'css/provas.css' %}">
+<link rel="stylesheet" href="{% static_v 'css/provas-lote.css' %}">{% endblock %}
+
+{% block content %}
+<div class="pv">
+    <a href="{% url 'provas:listar' %}" class="pv-voltar"><i class="fas fa-arrow-left" aria-hidden="true"></i> Provas</a>
+    <header class="pv-topo">
+        <div>
+            <h1><span class="pv-icone" aria-hidden="true"><i class="fas fa-file-import"></i></span> IMPORTAR BACKUP DE PROVA</h1>
+            <p class="pv-sub">Toda prova excluída gera um arquivo de backup (<code>.json</code>). Importe esse arquivo, ou restaure um dos backups
+                guardados abaixo, e a prova volta com as versões, os gabaritos e as folhas corrigidas.</p>
+        </div>
+    </header>
+
+    <section class="pv-cartao bk-importar">
+        <h2>Importar pelo arquivo</h2>
+        <form method="post" enctype="multipart/form-data" class="bk-form">
+            {% csrf_token %}
+            <label class="lt-soltar" data-soltar>
+                <input type="file" name="arquivo" accept=".json,application/json" required data-arquivo>
+                <i class="fas fa-file-arrow-up" aria-hidden="true"></i>
+                <strong data-nome>Escolha ou arraste o arquivo de backup</strong>
+                <span>Arquivo <code>backup-prova-….json</code> gerado na exclusão · até {{ limite_mb }} MB</span>
+            </label>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-file-import" aria-hidden="true"></i> Importar prova</button>
+        </form>
+        <p class="rp-nota"><i class="fas fa-circle-info" aria-hidden="true"></i> A prova volta com o mesmo código, se ele estiver livre, e as folhas
+            já impressas continuam sendo reconhecidas pelo QR Code. As questões são ligadas às do seu banco; as que você apagou ficam só com o gabarito.</p>
+    </section>
+
+    <section class="pv-cartao">
+        <h2>Provas excluídas (backups guardados)</h2>
+        {% if copias %}
+        <div class="pv-tabela-rolagem">
+        <table class="pv-tabela">
+            <thead><tr><th>Excluída em</th><th>Prova</th><th class="num">Versões</th><th class="num">Folhas corrigidas</th><th>Situação</th><th><span class="sr-only">Ações</span></th></tr></thead>
+            <tbody>
+            {% for c in copias %}
+            <tr>
+                <td>{{ c.criado_em|date:"d/m/Y H:i" }}</td>
+                <td><b class="pv-codigo">{{ c.codigo }}</b> <small class="cs-titulo">{{ c.titulo|truncatechars:60 }}</small></td>
+                <td class="num">{{ c.resumo.versoes }}</td>
+                <td class="num">{{ c.resumo.folhas }}</td>
+                <td>{% if c.restaurado_em %}<span class="pv-selo verde">restaurada em {{ c.restaurado_em|date:"d/m/Y" }}</span>{% else %}<span class="pv-selo cinza">excluída</span>{% endif %}</td>
+                <td class="cs-acoes">
+                    <a href="{% url 'provas:baixar_backup' c.pk %}" class="btn btn-sm btn-secondary"><i class="fas fa-download" aria-hidden="true"></i> Arquivo</a>
+                    <form method="post" action="{% url 'provas:restaurar_backup' c.pk %}"{% if c.restaurado_em %} onsubmit="return confirm('Esta prova já foi restaurada. Restaurar de novo cria outra cópia (com código novo). Continuar?');"{% endif %}>
+                        {% csrf_token %}<button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-rotate-left" aria-hidden="true"></i> Restaurar</button></form>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% else %}
+        <div class="pv-vazio"><i class="fas fa-box-archive" aria-hidden="true"></i>Nenhuma prova excluída até agora. Quando você excluir uma prova, o backup aparece aqui.</div>
+        {% endif %}
+    </section>
+</div>
+<script>
+(function () {
+    var caixa = document.querySelector('[data-soltar]'), campo = document.querySelector('[data-arquivo]'), nome = document.querySelector('[data-nome]');
+    if (!caixa) return;
+    campo.addEventListener('change', function () { if (campo.files[0]) nome.textContent = campo.files[0].name; });
+    ['dragenter', 'dragover'].forEach(function (t) { caixa.addEventListener(t, function () { caixa.classList.add('sobre'); }); });
+    ['dragleave', 'drop'].forEach(function (t) { caixa.addEventListener(t, function () { caixa.classList.remove('sobre'); }); });
+})();
+</script>
+{% endblock %}

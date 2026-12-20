@@ -19,6 +19,12 @@ DEBUG = True
 # Permite acesso local e de qualquer domínio (importante para deploy)
 ALLOWED_HOSTS = ['*']
 
+# Teste no celular (só em desenvolvimento): a câmera exige HTTPS, então o servidor local é aberto por um
+# túnel temporário (cloudflared). O túnel entrega HTTPS ao celular e HTTP ao Django; sem isto o login e o
+# "Salvar" do leitor seriam recusados pela verificação de origem do CSRF.
+if DEBUG:
+    CSRF_TRUSTED_ORIGINS = ['https://*.trycloudflare.com']
+
 # Define o modelo de usuário customizado que criaremos no app 'usuarios'
 AUTH_USER_MODEL = 'usuarios.CustomUser'
 

@@ -284,3 +284,5 @@
 /* Atalhos do leitor: só em aparelho de toque (celular/tablet) */
 @media (hover: hover) and (pointer: fine) { .pv-so-celular { display: none !important; } }
 .pv-desativado { opacity: .5; cursor: not-allowed; }
+/* Texto só para leitor de tela (ex.: cabeçalho "Ações" das tabelas) */
+.pv .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

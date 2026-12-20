@@ -10,8 +10,17 @@
             <h1><span class="pv-icone" aria-hidden="true"><i class="fas fa-file-lines"></i></span> PROVAS</h1>
             <p class="pv-sub">Provas montadas com as questões do seu banco, com versões (V1, V2...) de questões diferentes ou de ordem embaralhada, prontas para imprimir com gabarito.</p>
         </div>
-        <a href="{% url 'provas:criar' %}" class="btn btn-primary"><i class="fas fa-plus" aria-hidden="true"></i> Nova prova</a>
+        <div class="pv-acoes">
+            <a href="{% url 'provas:backups' %}" class="btn btn-secondary" title="Trazer de volta uma prova excluída pelo arquivo de backup"><i class="fas fa-file-import" aria-hidden="true"></i> Importar backup{% if n_backups %} <span class="pv-selo cinza">{{ n_backups }}</span>{% endif %}</a>
+            <a href="{% url 'provas:criar' %}" class="btn btn-primary"><i class="fas fa-plus" aria-hidden="true"></i> Nova prova</a>
+        </div>
     </header>
+    {% if url_baixar_backup %}
+    {# Logo depois de excluir: baixa o arquivo de backup sem sair da página #}
+    <iframe src="{{ url_baixar_backup }}" hidden title="Download do backup"></iframe>
+    <p class="pv-cartao bk-baixado" role="status"><i class="fas fa-file-arrow-down" aria-hidden="true"></i>
+        O download do backup começou. Se não começou, <a href="{{ url_baixar_backup }}">baixe o arquivo aqui</a>.</p>
+    {% endif %}
 
     {% if provas %}
     <div class="pv-lista">
@@ -32,11 +41,14 @@
                 {% if p.n_versoes %}
                 <a href="{% url 'provas:impressao' p.uuid %}" class="btn btn-primary btn-sm"><i class="fas fa-print" aria-hidden="true"></i> Imprimir</a>
                 <a href="{% url 'provas:detalhe' p.uuid %}" class="btn btn-secondary btn-sm">Versões</a>
+                <a href="{% url 'provas:correcao_lote' p.uuid %}" class="btn btn-secondary btn-sm" title="Corrigir as Folhas de Resposta por fotos ou PDF escaneado"><i class="fas fa-layer-group" aria-hidden="true"></i> Corrigir</a>
+                <a href="{% url 'provas:relatorio' p.uuid %}" class="btn btn-secondary btn-sm"><i class="fas fa-chart-column" aria-hidden="true"></i> Relatório</a>
                 <a href="{% url 'provas:configurar' p.uuid %}" class="btn btn-secondary btn-sm">Editar</a>
                 {% else %}
                 <a href="{% url 'provas:questoes' p.uuid %}" class="btn btn-primary btn-sm">Continuar: escolher questões</a>
                 <a href="{% url 'provas:configurar' p.uuid %}" class="btn btn-secondary btn-sm">Editar</a>
                 {% endif %}
+                <a href="{% url 'provas:excluir' p.uuid %}" class="btn btn-outline-danger btn-sm" aria-label="Excluir a prova {{ p.codigo }}" title="Excluir a prova (pede a sua senha e gera um backup)"><i class="fas fa-trash" aria-hidden="true"></i> Excluir</a>
             </div>
         </article>
         {% endfor %}

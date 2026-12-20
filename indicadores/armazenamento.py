@@ -75,6 +75,7 @@ TABELAS = [
     ('provas.VersaoProva', 'provas', 'prova__criador', None, None, None),
     ('provas.ItemVersao', 'provas', 'versao__prova__criador', None, None, None),
     ('provas.CorrecaoFolha', 'provas', 'versao__prova__criador', None, None, None),
+    ('provas.ProvaBackup', 'provas', 'professor', None, None, None),
 
     ('registro_notas.RegistroNotas', 'notas', 'professor', 'disciplina', None, None),
     ('registro_notas.Periodo', 'notas', 'registro__professor', 'registro__disciplina', None, None),

@@ -90,3 +90,56 @@ class CentralImpressaoTest(TestCase):
         self.assertIn('body.estilo-ondas', html)     # CSS do padrão visual embutido
         self.assertNotIn('icones-disciplinas.svg', html)
 
+
+
+class RecursosDaAulaTest(TestCase):
+    """Telas de vídeos, PDFs e links: passo a passo, rótulos e "+ Adicionar" que cria (não edita) o recurso."""
+
+    def setUp(self):
+        from .models import Video
+        self.prof = User.objects.create_user('prof', password='x', tipo_usuario='PROFESSOR')
+        acesso.liberar(self.prof, LiberacaoProfessor.MENSAL)
+        self.disc = Disciplina.objects.create(nome='Redes', professor=self.prof)
+        self.aula = Aula.objects.create(disciplina=self.disc, titulo='Camadas', conteudo='Texto', ordem=1)
+        self.outra = Aula.objects.create(disciplina=self.disc, titulo='Endereçamento', conteudo='Texto', ordem=2)
+        self.video = Video.objects.create(aula=self.aula, titulo='Parte 1', url='https://youtu.be/dQw4w9WgXcQ')
+        self.client.force_login(self.prof)
+
+    def test_telas_tem_o_passo_a_passo(self):
+        for nome, texto, rotulo in (('gerenciar_videos', 'Como inserir um vídeo', 'Link do vídeo'),
+                                    ('gerenciar_pdfs', 'Como inserir um PDF', 'Link do PDF'),
+                                    ('gerenciar_links', 'Como inserir um link', 'Link (endereço do site)')):
+            r = self.client.get(reverse(nome, args=[self.aula.uuid]))
+            self.assertEqual(r.status_code, 200)
+            self.assertContains(r, texto)
+            self.assertContains(r, f'>{rotulo}:</label>')
+            self.assertContains(r, '<template id="ra-vazio">')
+            self.assertContains(r, '__prefix__')   # bloco vazio para o "+ Adicionar"
+            self.assertContains(r, 'recursos-aula.js')
+            # Passo a passo aberto só quando a aula ainda não tem esse tipo de recurso (ela já tem 1 vídeo)
+            self.assertContains(r, '<details class="ra-ajuda">' if nome == 'gerenciar_videos' else '<details class="ra-ajuda" open>')
+
+    def test_bloco_novo_cria_outro_video(self):
+        dados = {'videos-TOTAL_FORMS': '2', 'videos-INITIAL_FORMS': '1', 'videos-MIN_NUM_FORMS': '0', 'videos-MAX_NUM_FORMS': '1000',
+                 'videos-0-id': str(self.video.pk), 'videos-0-titulo': 'Parte 1', 'videos-0-url': 'https://youtu.be/dQw4w9WgXcQ',
+                 'videos-1-id': '', 'videos-1-titulo': 'Parte 2', 'videos-1-url': 'https://www.youtube.com/watch?v=9bZkp7q19f0'}
+        r = self.client.post(reverse('gerenciar_videos', args=[self.aula.uuid]), dados)
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(sorted(self.aula.videos.values_list('titulo', flat=True)), ['Parte 1', 'Parte 2'])
+
+    def test_link_repetido_em_todas_as_aulas(self):
+        dados = {'links_uteis-TOTAL_FORMS': '1', 'links_uteis-INITIAL_FORMS': '0', 'links_uteis-MIN_NUM_FORMS': '0',
+                 'links_uteis-MAX_NUM_FORMS': '1000', 'links_uteis-0-titulo': 'Biblioteca', 'links_uteis-0-url': 'https://exemplo.org/',
+                 'repetir_todas_aulas_0': 'on'}
+        self.client.post(reverse('gerenciar_links', args=[self.aula.uuid]), dados)
+        self.assertEqual(self.outra.links_uteis.get().url, 'https://exemplo.org/')
+
+    def test_menu_explica_e_usa_os_botoes_do_sistema(self):
+        r = self.client.get(reverse('menu_recursos', args=[self.aula.uuid]))
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'específicos de cada aula')
+        self.assertContains(r, '1 vídeo nesta aula')
+        self.assertContains(r, 'Nenhum PDF ainda')
+        for nome in ('gerenciar_videos', 'gerenciar_pdfs', 'gerenciar_links'):
+            self.assertContains(r, f'href="{reverse(nome, args=[self.aula.uuid])}" class="btn btn-primary"')
+        self.assertNotContains(r, 'class="btn-primary"')

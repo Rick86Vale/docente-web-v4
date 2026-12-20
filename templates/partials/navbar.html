@@ -263,7 +263,11 @@
                             <li class="menu-rotulo">Provas</li>
                             <li><a href="{% url 'provas:listar' %}"><i class="fas fa-layer-group"></i> Provas e versões</a></li>
                             <li><a href="{% url 'provas:criar' %}"><i class="fas fa-plus"></i> Nova prova (gerar versões)</a></li>
-                            <li class="so-celular"><a href="{% url 'provas:leitor' %}"><i class="fas fa-camera"></i> Corrigir pelo celular</a></li>
+                            <li class="menu-sep" role="separator"></li>
+                            <li class="menu-rotulo">Correção de provas</li>
+                            {# No computador, a tela do leitor mostra um QR Code para abri-la no celular #}
+                            <li><a href="{% url 'provas:leitor' %}" class="{% if p|slice:':15' == '/provas/leitor/' %}atual{% endif %}"><i class="fas fa-camera"></i> Corrigir pelo celular</a></li>
+                            <li><a href="{% url 'provas:todas_correcoes' %}" class="{% if p == '/provas/correcoes/' %}atual{% endif %}"><i class="fas fa-list-check"></i> Correções salvas</a></li>
                         </ul>
                     </li>
                     <li class="col-direita">

@@ -42,6 +42,16 @@ class MenuProfessorTest(TestCase):
         self.assertContains(r, f'href="{reverse("registro_notas:painel")}"')
         self.assertContains(r, 'Planos de Aula')
 
+    def test_correcao_pelo_celular_no_menu_avaliacoes(self):
+        r = self.client.get(reverse('index'))
+        html = r.content.decode()
+        avaliacoes = html[html.index('</i> Avaliações'):html.index('</i> Disciplinas')]
+        self.assertIn('Correção de provas', avaliacoes)
+        # Visível em qualquer aparelho: no computador, o leitor mostra o QR Code para abrir no celular
+        self.assertIn(f'<li><a href="{reverse("provas:leitor")}" class=""><i class="fas fa-camera"></i> Corrigir pelo celular</a></li>', avaliacoes)
+        r = self.client.get(reverse('provas:leitor'))
+        self.assertContains(r, f'<a href="{reverse("provas:leitor")}" class="atual"><i class="fas fa-camera"></i> Corrigir pelo celular</a>')
+
     def test_menu_disciplinas_fica_ativo_na_pagina_de_disciplinas(self):
         r = self.client.get(reverse('listar_disciplinas'))
         self.assertContains(r, 'dropdown-toggle ativo" aria-haspopup="true" aria-expanded="false">\n                    <i class="fas fa-book" aria-hidden="true"></i> Disciplinas')

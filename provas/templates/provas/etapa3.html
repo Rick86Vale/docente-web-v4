@@ -62,7 +62,10 @@
                     <i class="fas fa-mobile-screen-button" aria-hidden="true"></i>
                     <div>
                         <p><b>Correção pelo celular:</b> o QR Code da Folha de Resposta abre o leitor no smartphone do professor, já com o gabarito daquela versão. A câmera lê as bolinhas e calcula a nota.</p>
+                        <p><b>Correção em lote:</b> envie de uma vez as fotos ou o PDF escaneado de todas as folhas; o sistema corrige e você confere.</p>
+                        <a href="{% url 'provas:correcao_lote' prova.uuid %}"><i class="fas fa-layer-group" aria-hidden="true"></i> Corrigir em lote</a>
                         <a href="{% url 'provas:correcoes' prova.uuid %}"><i class="fas fa-list-check" aria-hidden="true"></i> Folhas corrigidas{% if n_correcoes %} ({{ n_correcoes }}){% endif %}</a>
+                        <a href="{% url 'provas:relatorio' prova.uuid %}"><i class="fas fa-chart-column" aria-hidden="true"></i> Relatório da prova</a>
                     </div>
                 </div>
                 <div class="pv-e3-links">

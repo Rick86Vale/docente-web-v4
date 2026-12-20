@@ -158,9 +158,29 @@ class TutorialForm(forms.ModelForm):
 # ==========================================
 # SEÇÃO 8: FORMSETS (AULAS / RECURSOS)
 # ==========================================
-VideoFormSet = inlineformset_factory(Aula, Video, fields=('titulo', 'url', 'thumbnail_url'), extra=1, can_delete=True)
-PDFFormSet = inlineformset_factory(Aula, PDF, fields=('titulo', 'link'), extra=1, can_delete=True)
-LinkUtilFormSet = inlineformset_factory(Aula, LinkUtil, fields=('titulo', 'url'), extra=1, can_delete=True)
+# Recursos da aula (vídeos, PDFs e links): rótulos e exemplos citados no passo a passo de cada tela
+def _campo_url(exemplo):
+    return forms.URLInput(attrs={'placeholder': exemplo, 'inputmode': 'url', 'autocomplete': 'off'})
+
+
+VideoFormSet = inlineformset_factory(
+    Aula, Video, fields=('titulo', 'url', 'thumbnail_url'), extra=1, can_delete=True,
+    labels={'titulo': 'Título', 'url': 'Link do vídeo', 'thumbnail_url': 'Capa (opcional)'},
+    help_texts={'thumbnail_url': 'Link de uma imagem. Deixe em branco nos vídeos do YouTube: a capa vem sozinha.'},
+    widgets={'titulo': forms.TextInput(attrs={'placeholder': 'Ex.: Introdução às redes de computadores'}),
+             'url': _campo_url('https://www.youtube.com/watch?v=…'),
+             'thumbnail_url': _campo_url('https://… (imagem .jpg ou .png)')})
+PDFFormSet = inlineformset_factory(
+    Aula, PDF, fields=('titulo', 'link'), extra=1, can_delete=True,
+    labels={'titulo': 'Título', 'link': 'Link do PDF'},
+    help_texts={'link': 'Link de compartilhamento do Google Drive, OneDrive, Dropbox ou de um site.'},
+    widgets={'titulo': forms.TextInput(attrs={'placeholder': 'Ex.: Apostila do capítulo 3'}),
+             'link': _campo_url('https://drive.google.com/file/d/…/view')})
+LinkUtilFormSet = inlineformset_factory(
+    Aula, LinkUtil, fields=('titulo', 'url'), extra=1, can_delete=True,
+    labels={'titulo': 'Título', 'url': 'Link (endereço do site)'},
+    widgets={'titulo': forms.TextInput(attrs={'placeholder': 'Ex.: Simulador de sub-redes'}),
+             'url': _campo_url('https://…')})
 
 # ==========================================
 # SEÇÃO 9: ALUNOS DA TURMA (inclusão manual, CSV e remoção)

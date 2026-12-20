@@ -1,72 +1,67 @@
 <!-- templates/academico/recursos/gerenciar_links.html -->
 {% extends 'base.html' %}
-{% block content %}
-<div class="container" style="max-width: 800px; margin: 40px auto; padding: 25px; background: #fff; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
-    
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px;">
-        <h2 style="color: #0f172a; margin: 0;">Gerenciar Links Úteis: {{ aula.titulo }}</h2>
-        <a href="{% url 'menu_recursos' aula.uuid %}" class="btn btn-secondary btn-sm">Voltar aos Recursos da Aula</a>
-    </div>
+{% load static provas_extras %}
+{% block title %}Links · {{ aula.titulo }} · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static_v 'css/recursos-aula.css' %}">{% endblock %}
 
-    <form method="post" id="link-form">
+{% block content %}
+<div class="ra">
+    <header class="ra-topo">
+        <h1>🔗 Gerenciar links úteis<small>{{ aula.titulo }}</small></h1>
+        <a href="{% url 'menu_recursos' aula.uuid %}" class="btn btn-secondary btn-sm">Voltar aos recursos da aula</a>
+    </header>
+
+    <details class="ra-ajuda"{% if not formset.initial_form_count %} open{% endif %}>
+        <summary><i class="fas fa-circle-question" aria-hidden="true"></i> Como inserir um link</summary>
+        <div class="ra-ajuda-corpo">
+            <p>Use links para indicar qualquer página da internet: artigos, simuladores, documentação, exercícios on-line, formulários, notícias.</p>
+            <ol class="ra-passos">
+                <li><b>Copie o endereço da página.</b> Abra o site no navegador, clique na barra de endereço e copie
+                    (<kbd>Ctrl</kbd> + <kbd>C</kbd>, ou <kbd>⌘</kbd> + <kbd>C</kbd> no Mac).</li>
+                <li><b>Título:</b> descreva para que serve o link, por exemplo <i>“Simulador de sub-redes”</i> ou
+                    <i>“Artigo: história da internet”</i>. O aluno vê o título e o nome do site.</li>
+                <li><b>Link (endereço do site):</b> cole o endereço copiado. Ele precisa começar com <code>https://</code> (ou <code>http://</code>).</li>
+                <li><b>Serve para a disciplina toda?</b> (ambiente virtual, biblioteca, calendário): marque
+                    <b>Repetir este link em todas as aulas</b>. Uma cópia do link é colocada em cada capítulo que já existe.</li>
+                <li><b>Mais de um link?</b> Clique em <b>+ Adicionar outro link</b>. Para tirar um link da aula, marque <b>Remover</b> no bloco dele.</li>
+                <li>Clique em <b>Salvar links</b>. Você volta para a aula, e os links aparecem na seção de recursos.</li>
+            </ol>
+            <div class="ra-dicas">
+                <h3>Dicas</h3>
+                <ul>
+                    <li>Prefira links que abram sem login. Páginas que exigem conta (ex.: um curso pago) só abrem para quem tem acesso.</li>
+                    <li>Os links abrem numa nova aba, então o aluno não perde a página da aula.</li>
+                    <li>A opção “Repetir em todas as aulas” vale para os capítulos que já existem: capítulos criados depois não recebem o link.
+                        As cópias ficam independentes: se trocar o endereço aqui depois, troque também nas outras aulas.</li>
+                    <li>Vídeos e PDFs têm telas próprias, com capa e ícone. Use-as em vez de colar o link aqui.</li>
+                </ul>
+            </div>
+        </div>
+    </details>
+
+    <form method="post">
         {% csrf_token %}
         {{ formset.management_form }}
-        
-        <div id="link-forms-container">
+        {% if formset.non_form_errors %}<div class="ra-erros" role="alert">{{ formset.non_form_errors }}</div>{% endif %}
+        <div class="ra-lista" id="ra-lista">
             {% for form in formset %}
-                <div class="card p-3 mb-3" style="border: 1px solid #e5e5e5; border-radius: 8px; background: #fdfdfd;">
-                    {{ form.as_p }}
-                    
-                    <!-- Checkbox para repetir o link em todas as aulas da disciplina -->
-                    <div class="form-check mt-2 pt-2 border-top">
-                        <input class="form-check-input" type="checkbox" name="repetir_todas_aulas_{{ forloop.counter0 }}" id="repetir_todas_aulas_{{ forloop.counter0 }}">
-                        <label class="form-check-label text-muted small fw-semibold" for="repetir_todas_aulas_{{ forloop.counter0 }}">
-                            Repetir este link em todas as aulas (capítulos) desta disciplina
-                        </label>
-                    </div>
-                </div>
+            <div class="ra-cartao" data-nome="Link">
+                {{ form.as_p }}
+                <label class="ra-repetir"><input type="checkbox" name="repetir_todas_aulas_{{ forloop.counter0 }}"> Repetir este link em todas as aulas (capítulos) desta disciplina</label>
+            </div>
             {% endfor %}
         </div>
-        
-        <div class="d-flex gap-2 mt-4">
-            <button type="button" id="add-link" class="btn btn-outline-secondary">+ Adicionar outro Link</button>
-            <button type="submit" class="btn btn-warning px-4">Salvar Links</button>
+        <template id="ra-vazio"><div class="ra-cartao" data-nome="Link">
+            {{ formset.empty_form.as_p }}
+            <label class="ra-repetir"><input type="checkbox" name="repetir_todas_aulas___prefix__"> Repetir este link em todas as aulas (capítulos) desta disciplina</label>
+        </div></template>
+
+        <div class="ra-acoes">
+            <button type="button" class="btn btn-outline-secondary" data-ra-adicionar data-prefixo="{{ formset.prefix }}" data-modelo="ra-vazio" data-lista="ra-lista">+ Adicionar outro link</button>
+            <button type="submit" class="btn btn-primary">Salvar links</button>
         </div>
     </form>
 </div>
-
-<script>
-    document.getElementById('add-link').addEventListener('click', function() {
-        const container = document.getElementById('link-forms-container');
-        const totalForms = document.getElementById('id_links_uteis-TOTAL_FORMS');
-        const newFormCount = parseInt(totalForms.value);
-        
-        // Clona o primeiro bloco de formulário
-        const newForm = container.firstElementChild.cloneNode(true);
-        
-        // Atualiza os índices do Django formset (-0- vira -novoIndex-)
-        const regex = new RegExp('-0-', 'g');
-        newForm.innerHTML = newForm.innerHTML.replace(regex, '-' + newFormCount + '-');
-        
-        // Limpa os valores dos inputs clonados
-        const inputs = newForm.querySelectorAll('input[type="text"], input[type="url"]');
-        inputs.forEach(input => input.value = '');
-        
-        // Desmarca o checkbox clonado
-        const checkbox = newForm.querySelector('input[type="checkbox"]');
-        if (checkbox) {
-            checkbox.checked = false;
-            checkbox.name = 'repetir_todas_aulas_' + newFormCount;
-            checkbox.id = 'repetir_todas_aulas_' + newFormCount;
-            // Atualiza o atributo 'for' do label correspondente
-            const label = newForm.querySelector('label.form-check-label');
-            if (label) {
-                label.setAttribute('for', 'repetir_todas_aulas_' + newFormCount);
-            }
-        }
-        
-        container.appendChild(newForm);
-        totalForms.value = newFormCount + 1;
-    });
-</script>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static_v 'js/recursos-aula.js' %}" defer></script>{% endblock %}

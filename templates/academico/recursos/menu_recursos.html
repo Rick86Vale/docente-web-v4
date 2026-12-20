@@ -1,16 +1,54 @@
 {% extends 'base.html' %}
-{% block content %}
-<div style="padding: 20px;">
-    <h2>Recursos da Aula: {{ aula.titulo }}</h2>
-    <p>O que você deseja adicionar a esta aula?</p>
+{% load static provas_extras %}
+{% block title %}Recursos da aula · {{ aula.titulo }} · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static_v 'css/recursos-aula.css' %}">{% endblock %}
 
-    <div class="menu-opcoes" style="display: flex; gap: 15px;">
-        <a href="{% url 'gerenciar_videos' aula.uuid %}" class="btn-primary">🎥 Gerenciar Vídeos</a>
-        <a href="{% url 'gerenciar_pdfs' aula.uuid %}" class="btn-primary">📄 Gerenciar PDFs</a>
-        <a href="{% url 'gerenciar_links' aula.uuid %}" class="btn-primary">🔗 Gerenciar Links</a>
+{% block content %}
+{% with n_videos=aula.videos.count n_pdfs=aula.pdfs.count n_links=aula.links_uteis.count %}
+<div class="ra">
+    <header class="ra-topo">
+        <h1>Recursos da aula<small>{{ aula.titulo }} · {{ aula.disciplina.nome }}</small></h1>
+        <a href="{% url 'detalhes_disciplina' aula.disciplina.pk %}" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar à disciplina</a>
+    </header>
+
+    <section class="ra-intro" aria-label="Sobre os recursos da aula">
+        <p>Os <b>recursos</b> são materiais de apoio que complementam o conteúdo da aula: <b>vídeos</b> para assistir,
+            <b>PDFs</b> para ler ou baixar (apostilas, listas de exercícios, slides) e <b>links</b> para sites úteis
+            (artigos, simuladores, formulários). Eles aparecem para os alunos na seção <b>Recursos</b>, no fim da página da aula,
+            e abrem numa nova aba.</p>
+        <p class="ra-destaque"><i class="fas fa-circle-info" aria-hidden="true"></i>
+            <span>Os recursos são <b>específicos de cada aula</b>: o que você adiciona aqui aparece só em <b>“{{ aula.titulo }}”</b>.
+            Cada capítulo da disciplina tem a sua própria lista. Para um PDF ou link valer para a disciplina toda
+            (plano de ensino, cronograma), marque <b>“Repetir em todas as aulas”</b> ao cadastrá-lo.</span></p>
+    </section>
+
+    <div class="ra-opcoes">
+        <article class="ra-opcao">
+            <span class="ra-opcao-icone video" aria-hidden="true"><i class="fas fa-video"></i></span>
+            <h2>Vídeos</h2>
+            <p>Links do YouTube ou de outros sites, com capa automática nos vídeos do YouTube.</p>
+            <span class="ra-qtd">{% if n_videos %}{{ n_videos }} vídeo{{ n_videos|pluralize }} nesta aula{% else %}Nenhum vídeo ainda{% endif %}</span>
+            <a href="{% url 'gerenciar_videos' aula.uuid %}" class="btn btn-primary"><i class="fas fa-video" aria-hidden="true"></i> Gerenciar vídeos</a>
+        </article>
+        <article class="ra-opcao">
+            <span class="ra-opcao-icone pdf" aria-hidden="true"><i class="fas fa-file-pdf"></i></span>
+            <h2>PDFs</h2>
+            <p>Apostilas, listas e slides guardados no Google Drive, OneDrive ou Dropbox.</p>
+            <span class="ra-qtd">{% if n_pdfs %}{{ n_pdfs }} PDF{{ n_pdfs|pluralize }} nesta aula{% else %}Nenhum PDF ainda{% endif %}</span>
+            <a href="{% url 'gerenciar_pdfs' aula.uuid %}" class="btn btn-primary"><i class="fas fa-file-pdf" aria-hidden="true"></i> Gerenciar PDFs</a>
+        </article>
+        <article class="ra-opcao">
+            <span class="ra-opcao-icone link" aria-hidden="true"><i class="fas fa-link"></i></span>
+            <h2>Links úteis</h2>
+            <p>Qualquer página da internet: artigos, simuladores, documentação, exercícios on-line.</p>
+            <span class="ra-qtd">{% if n_links %}{{ n_links }} link{{ n_links|pluralize }} nesta aula{% else %}Nenhum link ainda{% endif %}</span>
+            <a href="{% url 'gerenciar_links' aula.uuid %}" class="btn btn-primary"><i class="fas fa-link" aria-hidden="true"></i> Gerenciar links</a>
+        </article>
     </div>
 
-    <hr>
-    <a href="{% url 'visualizar_aula' aula.uuid %}" class="btn-secondary">Finalizar e Visualizar Aula</a>
+    <div class="ra-acoes ra-rodape">
+        <a href="{% url 'visualizar_aula' aula.uuid %}" class="btn btn-secondary"><i class="fas fa-eye" aria-hidden="true"></i> Finalizar e visualizar a aula</a>
+    </div>
 </div>
+{% endwith %}
 {% endblock %}

@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% load static provas_extras %}
+{% block title %}Correções salvas · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static_v 'css/provas.css' %}">
+<link rel="stylesheet" href="{% static_v 'css/provas-lote.css' %}">{% endblock %}
+
+{% block content %}
+<div class="pv">
+    <a href="{% url 'provas:listar' %}" class="pv-voltar"><i class="fas fa-arrow-left" aria-hidden="true"></i> Provas e versões</a>
+    <header class="pv-topo">
+        <div>
+            <h1><span class="pv-icone" aria-hidden="true"><i class="fas fa-list-check"></i></span> CORREÇÕES SALVAS</h1>
+            <p class="pv-sub">Todas as Folhas de Resposta corrigidas, de todas as suas provas: pelo <b>celular</b> (leitor com a câmera)
+                e <b>em lote</b> (fotos ou PDF no computador).</p>
+        </div>
+        <div class="pv-acoes">
+            <a href="{% url 'provas:leitor' %}" class="btn btn-primary"><i class="fas fa-camera" aria-hidden="true"></i> Corrigir pelo celular</a>
+            {% if resumo.total %}<a href="?{{ query }}{% if query %}&amp;{% endif %}formato=csv" class="btn btn-secondary"><i class="fas fa-file-csv" aria-hidden="true"></i> Exportar (CSV)</a>{% endif %}
+        </div>
+    </header>
+
+    <form method="get" class="pv-cartao cs-filtros" role="search" aria-label="Filtrar correções">
+        <label>Aluno ou matrícula
+            <input type="search" name="q" value="{{ filtros.q }}" placeholder="Buscar…" maxlength="100"></label>
+        <label>Prova
+            <select name="prova">
+                <option value="">Todas as provas</option>
+                {% for p in provas %}<option value="{{ p.uuid }}"{% if filtros.prova == p.uuid|stringformat:'s' %} selected{% endif %}>{{ p.codigo }} · {{ p.titulo|truncatechars:50 }}</option>{% endfor %}
+            </select></label>
+        <label>Corrigida por
+            <select name="origem">
+                <option value="">Celular e lote</option>
+                {% for valor, rotulo in origens %}<option value="{{ valor }}"{% if filtros.origem == valor %} selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+            </select></label>
+        <div class="cs-filtros-acoes">
+            <button type="submit" class="btn btn-primary"><i class="fas fa-filter" aria-hidden="true"></i> Filtrar</button>
+            {% if filtrando %}<a href="{% url 'provas:todas_correcoes' %}" class="btn btn-outline-secondary">Limpar</a>{% endif %}
+        </div>
+    </form>
+
+    {% if resumo.total %}
+    <div class="cs-resumo" role="status">
+        <span class="pv-selo">{{ resumo.total }} folha{{ resumo.total|pluralize }}</span>
+        <span class="pv-selo cinza">{{ resumo.provas }} prova{{ resumo.provas|pluralize }}</span>
+        <span class="pv-selo"><i class="fas fa-mobile-screen-button" aria-hidden="true"></i> {{ resumo.celular }} pelo celular</span>
+        <span class="pv-selo"><i class="fas fa-layer-group" aria-hidden="true"></i> {{ resumo.lote }} em lote</span>
+    </div>
+    {% endif %}
+
+    <section class="pv-cartao">
+        {% if pagina.object_list %}
+        <div class="pv-tabela-rolagem">
+        <table class="pv-tabela cs-tabela">
+            <thead><tr><th>Corrigida em</th><th>Por</th><th>Prova</th><th>Versão</th><th>Aluno</th><th>Matrícula</th>
+                <th class="num">Acertos</th><th class="num">Nota</th><th><span class="sr-only">Ações</span></th></tr></thead>
+            <tbody>
+            {% for c in pagina.object_list %}{% with p=c.versao.prova %}
+            <tr{% if c.repetida %} class="cs-repetida"{% endif %}>
+                <td data-rotulo="Corrigida em">{{ c.criada_em|date:"d/m/Y H:i" }}</td>
+                <td data-rotulo="Por">{% if c.origem == 'lote' %}<span class="pv-selo"><i class="fas fa-layer-group" aria-hidden="true"></i> Lote</span>{% else %}<span class="pv-selo cinza"><i class="fas fa-mobile-screen-button" aria-hidden="true"></i> Celular</span>{% endif %}</td>
+                <td data-rotulo="Prova"><a href="{% url 'provas:correcoes' p.uuid %}" title="{{ p.titulo }}"><b class="pv-codigo">{{ p.codigo }}</b></a><small class="cs-titulo">{{ p.titulo|truncatechars:40 }}{% if p.turma %} · {{ p.turma }}{% endif %}</small></td>
+                <td data-rotulo="Versão" class="pv-codigo">{{ c.versao.codigo }}</td>
+                <td data-rotulo="Aluno" class="cs-aluno">{{ c.aluno|default:"(sem nome)" }}{% if c.repetida %} <span class="pv-selo ambar" title="Outra correção salva tem a mesma versão, o mesmo aluno e as mesmas respostas">possível repetida</span>{% endif %}</td>
+                <td data-rotulo="Matrícula">{{ c.matricula|default:"—" }}</td>
+                <td data-rotulo="Acertos" class="num">{{ c.acertos }}<small> · {{ c.erros }} erro{{ c.erros|pluralize }}{% if c.brancos %} · {{ c.brancos }} em branco{% endif %}{% if c.anuladas %} · {{ c.anuladas }} anulada{{ c.anuladas|pluralize }}{% endif %}</small></td>
+                <td data-rotulo="Nota" class="num"><b>{{ c.nota }}</b> <small>/ {{ c.nota_maxima|floatformat:"-2" }}</small>{% if c.ajustes_manuais %} <span class="pv-selo ambar" title="Bolinhas corrigidas à mão na conferência">{{ c.ajustes_manuais }} ajuste{{ c.ajustes_manuais|pluralize }}</span>{% endif %}</td>
+                <td class="cs-acoes">
+                    <a href="{% url 'provas:relatorio' p.uuid %}" class="btn btn-sm btn-secondary" aria-label="Relatório da prova {{ p.codigo }}" title="Relatório da prova"><i class="fas fa-chart-column" aria-hidden="true"></i></a>
+                    <form method="post" action="{% url 'provas:excluir_correcao' p.uuid c.pk %}" onsubmit="return confirm('Excluir a correção de {{ c.aluno|default:'(sem nome)'|escapejs }}?');">{% csrf_token %}
+                        <input type="hidden" name="next" value="{{ aqui }}">
+                        <button type="submit" class="btn btn-sm btn-danger" aria-label="Excluir correção de {{ c.aluno|default:'sem nome' }}"><i class="fas fa-trash" aria-hidden="true"></i></button></form>
+                </td>
+            </tr>
+            {% endwith %}{% endfor %}
+            </tbody>
+        </table>
+        </div>
+        {% if pagina.has_other_pages %}
+        <nav class="cs-paginas" aria-label="Páginas">
+            {% if pagina.has_previous %}<a class="btn btn-sm btn-secondary" href="?{{ query }}{% if query %}&amp;{% endif %}pagina={{ pagina.previous_page_number }}">← Anteriores</a>{% endif %}
+            <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+            {% if pagina.has_next %}<a class="btn btn-sm btn-secondary" href="?{{ query }}{% if query %}&amp;{% endif %}pagina={{ pagina.next_page_number }}">Próximas →</a>{% endif %}
+        </nav>
+        {% endif %}
+        {% elif filtrando %}
+        <div class="pv-vazio"><i class="fas fa-magnifying-glass" aria-hidden="true"></i>Nenhuma correção com esses filtros. <a href="{% url 'provas:todas_correcoes' %}">Ver todas</a>.</div>
+        {% else %}
+        <div class="pv-vazio"><i class="fas fa-list-check" aria-hidden="true"></i>Nenhuma folha corrigida ainda. Corrija pelo
+            <a href="{% url 'provas:leitor' %}">celular</a> ou, na lista de <a href="{% url 'provas:listar' %}">provas</a>, use o botão <b>Corrigir</b> para enviar fotos ou o PDF escaneado em lote.</div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

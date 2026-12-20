@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% load static provas_extras %}
+{% block title %}Relatório · {{ prova.codigo }} · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static_v 'css/provas.css' %}">
+<link rel="stylesheet" href="{% static_v 'css/provas-lote.css' %}">{% endblock %}
+
+{% block content %}
+<div class="pv">
+    <a href="{% url 'provas:impressao' prova.uuid %}" class="pv-voltar"><i class="fas fa-arrow-left" aria-hidden="true"></i> {{ prova.codigo }}</a>
+    <header class="pv-topo">
+        <div>
+            <h1><span class="pv-icone" aria-hidden="true"><i class="fas fa-chart-column"></i></span> RELATÓRIO DA PROVA <span class="pv-selo pv-codigo">{{ prova.codigo }}</span></h1>
+            <p class="pv-sub"><b>{{ prova.titulo }}</b>{% if prova.turma %} · {{ prova.turma }}{% endif %} · {{ versoes|length }} versão{{ versoes|length|pluralize:"ões" }}.
+                Todas as versões entram juntas: cada questão é contada pela questão do banco, com as alternativas na ordem original.</p>
+        </div>
+        <div class="pv-acoes rp-nao-imprimir">
+            <a href="{% url 'provas:correcao_lote' prova.uuid %}" class="btn btn-primary"><i class="fas fa-layer-group" aria-hidden="true"></i> Corrigir em lote</a>
+            {% if resumo %}
+            <a href="?formato=csv&amp;tipo=alunos" class="btn btn-secondary"><i class="fas fa-file-csv" aria-hidden="true"></i> Alunos (CSV)</a>
+            <a href="?formato=csv&amp;tipo=questoes" class="btn btn-secondary"><i class="fas fa-file-csv" aria-hidden="true"></i> Questões (CSV)</a>
+            <button type="button" class="btn btn-secondary" onclick="window.print()"><i class="fas fa-print" aria-hidden="true"></i> Imprimir</button>
+            {% endif %}
+        </div>
+    </header>
+
+    {% if not resumo %}
+    <section class="pv-cartao">
+        <div class="pv-vazio"><i class="fas fa-chart-column" aria-hidden="true"></i>Nenhuma folha corrigida ainda.
+            Corrija as Folhas de Resposta <a href="{% url 'provas:correcao_lote' prova.uuid %}">em lote</a> (fotos ou PDF escaneado)
+            ou pelo <a href="{% url 'provas:leitor' %}">celular</a>, e o relatório aparece aqui.</div>
+    </section>
+    {% else %}
+
+    <section class="pv-cartao" id="turma">
+        <h2>Resultado da turma</h2>
+        <div class="rp-numeros">
+            <div class="rp-numero"><b>{{ resumo.folhas }}</b><span>folha{{ resumo.folhas|pluralize }} corrigida{{ resumo.folhas|pluralize }}</span></div>
+            <div class="rp-numero"><b>{{ resumo.media }}</b><span>média (de {{ resumo.nota_maxima|floatformat:"-2" }})</span></div>
+            <div class="rp-numero"><b>{{ resumo.mediana }}</b><span>mediana</span></div>
+            <div class="rp-numero"><b>{{ resumo.desvio }}</b><span>desvio padrão</span></div>
+            <div class="rp-numero"><b>{{ resumo.maior }} · {{ resumo.menor }}</b><span>maior e menor nota</span></div>
+            <div class="rp-numero"><b>{{ resumo.acima_60 }}</b><span>com 60% ou mais da nota</span></div>
+        </div>
+        {% if resumo.notas_maximas_diferentes %}<p class="rp-nota" style="margin-top:8px"><i class="fas fa-circle-info" aria-hidden="true"></i> Há folhas corrigidas com notas máximas diferentes: compare pelo percentual.</p>{% endif %}
+        <div class="rp-histograma" role="img" aria-label="Distribuição das notas em faixas de 10%">
+            {% for f in resumo.faixas %}<div class="rp-coluna" title="{{ f.rotulo }}: {{ f.n }} aluno{{ f.n|pluralize }}"><span class="qtd">{% if f.n %}{{ f.n }}{% endif %}</span><span class="barra" style="height: {{ f.altura }}%"></span><span class="faixa">{{ f.rotulo }}</span></div>{% endfor %}
+        </div>
+    </section>
+
+    <nav class="rp-abas rp-nao-imprimir" aria-label="Partes do relatório">
+        <a href="#questoes">Questões ({{ questoes|length }}){% if com_alerta %} · {{ com_alerta }} para revisar{% endif %}</a>
+        <a href="#alunos">Alunos ({{ alunos|length }})</a>
+        <a href="#como-ler">Como ler</a>
+    </nav>
+
+    <section class="pv-cartao" id="questoes">
+        <h2>Análise das questões</h2>
+        {% if not tem_discriminacao %}<p class="rp-nota"><i class="fas fa-circle-info" aria-hidden="true"></i> A discriminação aparece a partir de {{ min_discriminacao }} folhas corrigidas; os alertas, a partir de {{ min_alertas }} respostas por questão.</p>{% endif %}
+        {% for q in questoes %}
+        <article class="rp-questao" id="q{{ q.numero }}">
+            <header>
+                <h3>Questão {{ q.numero }}</h3>
+                <span class="pv-meta">{% if q.identificador %}<span class="pv-codigo">{{ q.identificador }}</span>{% endif %}
+                    <span>{% for v, p in q.posicoes %}V{{ v }}: nº {{ p }}{% if not forloop.last %} · {% endif %}{% endfor %}</span>
+                    {% if q.tipo == 'CE' %}<span class="pv-selo cinza">Certo/Errado</span>{% endif %}</span>
+            </header>
+            <p class="enunciado">{{ q.enunciado|truncatechars:260 }}</p>
+            <div class="rp-indicadores">
+                <span>Acerto: <span class="rp-barra-p" aria-hidden="true"><span style="width: {{ q.p|default:0|stringformat:'s' }}%"></span></span><b>{{ q.p|default:"—" }}%</b> ({{ q.acertos }} de {{ q.n }})</span>
+                <span>Discriminação: <b>{% if q.d is not None %}{{ q.d }}{% else %}—{% endif %}</b></span>
+                <span>Brancos: <b>{{ q.brancos }}</b></span>
+                <span>Anuladas: <b>{{ q.anuladas }}</b></span>
+                <span>Correta: <b>{{ q.correta_rotulo }}</b></span>
+            </div>
+            <div class="rp-dist" aria-label="Marcações por alternativa">
+                {% for d in q.distribuicao %}
+                <div class="rp-dist-linha{% if d.correta %} correta{% elif d.n > q.acertos %} forte{% endif %}">
+                    <span class="letra">{{ d.rotulo }}{% if d.correta %} <i class="fas fa-check" aria-label="correta"></i>{% endif %}</span>
+                    <span class="trilho"><span style="width: {{ d.pct }}%"></span></span>
+                    <span class="val">{{ d.n }} · {{ d.pct }}%</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% if q.alertas %}<ul class="rp-alertas">{% for nivel, texto in q.alertas %}<li class="{{ nivel }}"><i class="fas fa-{% if nivel == 'perigo' %}triangle-exclamation{% elif nivel == 'ambar' %}circle-exclamation{% else %}circle-info{% endif %}" aria-hidden="true"></i> {{ texto }}</li>{% endfor %}</ul>{% endif %}
+        </article>
+        {% empty %}
+        <p class="pv-vazio">Esta prova não tem questões objetivas com gabarito.</p>
+        {% endfor %}
+    </section>
+
+    <section class="pv-cartao" id="alunos">
+        <h2>Alunos</h2>
+        <div class="pv-tabela-rolagem">
+            <table class="pv-tabela">
+                <thead><tr><th>Aluno</th><th>Matrícula</th><th>Versão</th><th class="num">Acertos</th><th class="num">Erros</th><th class="num">Brancos</th><th class="num">Anuladas</th><th class="num">Nota</th><th class="num">%</th></tr></thead>
+                <tbody>{% for a in alunos %}{% with f=a.folha %}
+                    <tr><td>{{ f.aluno|default:"(sem nome)" }}</td><td>{{ f.matricula|default:"—" }}</td><td class="pv-codigo">{{ f.versao.codigo }}</td>
+                        <td class="num">{{ f.acertos }}</td><td class="num">{{ f.erros }}</td><td class="num">{{ f.brancos }}</td><td class="num">{{ f.anuladas }}</td>
+                        <td class="num"><b>{{ f.nota }}</b> <small>/ {{ f.nota_maxima|floatformat:"-2" }}</small></td><td class="num">{{ a.pct }}%</td></tr>
+                {% endwith %}{% endfor %}</tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="pv-cartao" id="como-ler">
+        <h2>Como ler este relatório</h2>
+        <ul class="rp-glossario">
+            <li><b>Acerto (índice de dificuldade):</b> percentual de folhas que acertaram a questão. Abaixo de 30% é muito difícil; acima de 90%, muito fácil.</li>
+            <li><b>Discriminação:</b> acerto dos 27% com as maiores notas menos o acerto dos 27% com as menores (de −1 a 1). A partir de 0,30 a questão separa bem quem domina o conteúdo; abaixo de 0,20 separa pouco; negativa costuma indicar gabarito errado ou enunciado ambíguo.</li>
+            <li><b>Alternativa em vermelho:</b> um distrator escolhido por mais alunos que a resposta correta. Vale conferir o gabarito.</li>
+            <li><b>Anulada:</b> duas ou mais bolinhas marcadas na mesma linha (vale zero).</li>
+            <li>Questões dissertativas ficam fora do relatório: são corrigidas no caderno.</li>
+        </ul>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

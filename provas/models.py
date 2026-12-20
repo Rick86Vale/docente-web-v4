@@ -195,7 +195,7 @@ class ItemVersao(models.Model):
 
 
 class CorrecaoFolha(models.Model):
-    """Folha de Resposta corrigida pelo leitor do celular (leitura óptica + conferência do professor).
+    """Folha de Resposta corrigida pelo leitor do celular ou em lote (leitura óptica + conferência do professor).
 
     marcacoes: uma string por posição da versão, com as letras marcadas ("" = em branco, "AC" = dupla
     marcação). A nota é sempre recalculada no servidor a partir das marcações e do gabarito da versão."""
@@ -211,6 +211,11 @@ class CorrecaoFolha(models.Model):
     nota = models.DecimalField(max_digits=6, decimal_places=2, default=0)
     nota_maxima = models.DecimalField(max_digits=6, decimal_places=2, default=10)
     ajustes_manuais = models.PositiveSmallIntegerField(default=0, help_text="Bolinhas corrigidas à mão na conferência.")
+    ORIGEM_CELULAR = 'celular'
+    ORIGEM_LOTE = 'lote'
+    ORIGENS = [(ORIGEM_CELULAR, 'Celular'), (ORIGEM_LOTE, 'Em lote')]
+    origem = models.CharField(max_length=10, choices=ORIGENS, default=ORIGEM_CELULAR, verbose_name="Corrigida por",
+                              help_text="Leitor do celular ou correção em lote (fotos/PDF no computador).")
     criada_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -220,3 +225,23 @@ class CorrecaoFolha(models.Model):
 
     def __str__(self):
         return f"{self.versao.codigo} · {self.aluno or 'sem nome'} · {self.nota}"
+
+
+class ProvaBackup(models.Model):
+    """Cópia completa de uma prova excluída (o mesmo conteúdo do arquivo de backup .json).
+
+    Fica guardada para o professor baixar o arquivo de novo ou restaurar a prova a qualquer momento."""
+    professor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='backups_provas')
+    codigo = models.CharField(max_length=20, verbose_name="Código da prova")
+    titulo = models.CharField(max_length=200, verbose_name="Título")
+    dados = models.JSONField(verbose_name="Conteúdo do backup")
+    criado_em = models.DateTimeField(auto_now_add=True, verbose_name="Excluída em")
+    restaurado_em = models.DateTimeField(null=True, blank=True, verbose_name="Restaurada em")
+
+    class Meta:
+        ordering = ['-criado_em']
+        verbose_name = 'Backup de prova excluída'
+        verbose_name_plural = 'Backups de provas excluídas'
+
+    def __str__(self):
+        return f"{self.codigo} — {self.titulo}"

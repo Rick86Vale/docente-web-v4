@@ -440,10 +440,13 @@
         LeitorOMR.desenhar(ctx, copia, cores);
     }
 
+    var salvando = null;   // envio em andamento: um segundo toque não grava a folha de novo
     function salvar() {
         if (estado.salvo) return Promise.resolve(true);
-        var g = estado.gabarito;
-        return fetch(g.url_salvar, {
+        if (salvando) return salvando;
+        var g = estado.gabarito, botao = $('[data-salvar-proxima]');
+        botao.disabled = true;
+        salvando = fetch(g.url_salvar, {
             method: 'POST', credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRFToken': token },
             body: JSON.stringify({ marcacoes: estado.marcacoes, nota_maxima: notaMax(), aluno: el.aluno.value,
@@ -456,7 +459,8 @@
         }).catch(function () {
             aviso('Não foi possível salvar. Confira a conexão e tente de novo.', 'erro');
             return false;
-        });
+        }).then(function (ok) { salvando = null; botao.disabled = false; return ok; });
+        return salvando;
     }
 
     function proximaFolha() {

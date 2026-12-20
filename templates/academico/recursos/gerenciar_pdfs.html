@@ -1,72 +1,71 @@
 <!-- templates/academico/recursos/gerenciar_pdfs.html -->
 {% extends 'base.html' %}
-{% block content %}
-<div class="container" style="max-width: 800px; margin: 40px auto; padding: 25px; background: #fff; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
-    
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px;">
-        <h2 style="color: #0f172a; margin: 0;">Gerenciar PDFs: {{ aula.titulo }}</h2>
-        <a href="{% url 'menu_recursos' aula.uuid %}" class="btn btn-secondary btn-sm">Voltar aos Recursos da Aula</a>
-    </div>
+{% load static provas_extras %}
+{% block title %}PDFs · {{ aula.titulo }} · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static_v 'css/recursos-aula.css' %}">{% endblock %}
 
-    <form method="post" id="pdf-form">
+{% block content %}
+<div class="ra">
+    <header class="ra-topo">
+        <h1>📄 Gerenciar PDFs<small>{{ aula.titulo }}</small></h1>
+        <a href="{% url 'menu_recursos' aula.uuid %}" class="btn btn-secondary btn-sm">Voltar aos recursos da aula</a>
+    </header>
+
+    <details class="ra-ajuda"{% if not formset.initial_form_count %} open{% endif %}>
+        <summary><i class="fas fa-circle-question" aria-hidden="true"></i> Como inserir um PDF</summary>
+        <div class="ra-ajuda-corpo">
+            <p>O PDF fica guardado num serviço de arquivos (Google Drive, OneDrive, Dropbox ou o site da instituição) e a aula mostra o <b>link</b> para ele.</p>
+            <ol class="ra-passos">
+                <li><b>Envie o PDF para a nuvem.</b> No Google Drive: <b>Novo › Upload de arquivo</b> e escolha o PDF no computador.</li>
+                <li><b>Libere o acesso e copie o link.</b> Clique com o botão direito no arquivo, <b>Compartilhar › Compartilhar</b>, e em
+                    “Acesso geral” escolha <b>“Qualquer pessoa com o link”</b> (como Leitor). Depois clique em <b>Copiar link</b>.
+                    <ul>
+                        <li>OneDrive: <b>Compartilhar › Qualquer pessoa com o link › Copiar</b>.</li>
+                        <li>Dropbox: <b>Compartilhar › Copiar link</b>.</li>
+                    </ul></li>
+                <li><b>Título:</b> escreva o nome que o aluno vai ver, por exemplo <i>“Apostila do capítulo 3”</i> ou <i>“Lista de exercícios 2”</i>.</li>
+                <li><b>Link do PDF:</b> cole o link copiado. Ele começa com <code>https://</code>, por exemplo <code>https://drive.google.com/file/d/…/view</code>.</li>
+                <li><b>Material de toda a disciplina?</b> (plano de ensino, cronograma, regras de avaliação): marque
+                    <b>Repetir este PDF em todas as aulas</b>. Uma cópia do link é colocada em cada capítulo que já existe.</li>
+                <li><b>Mais de um PDF?</b> Clique em <b>+ Adicionar outro PDF</b>. Para tirar um PDF da aula, marque <b>Remover</b> no bloco dele.</li>
+                <li>Clique em <b>Salvar PDFs</b>. Você volta para a aula, e os PDFs aparecem na seção de recursos.</li>
+            </ol>
+            <div class="ra-dicas">
+                <h3>Dicas</h3>
+                <ul>
+                    <li><b>Teste o link antes:</b> abra-o numa janela anônima do navegador. Se pedir login ou acesso, o aluno também vai ver esse pedido; revise o compartilhamento.</li>
+                    <li>A opção “Repetir em todas as aulas” vale para os capítulos que já existem: capítulos criados depois não recebem o PDF.
+                        As cópias ficam independentes: se trocar o link aqui depois, troque também nas outras aulas.</li>
+                    <li>Se você substituir o arquivo no Drive com <b>Gerenciar versões</b>, o link continua o mesmo e a aula já mostra o PDF novo.</li>
+                    <li>Blocos deixados em branco são ignorados ao salvar.</li>
+                </ul>
+            </div>
+        </div>
+    </details>
+
+    <form method="post">
         {% csrf_token %}
         {{ formset.management_form }}
-        
-        <div id="pdf-forms-container">
+        {% if formset.non_form_errors %}<div class="ra-erros" role="alert">{{ formset.non_form_errors }}</div>{% endif %}
+        <div class="ra-lista" id="ra-lista">
             {% for form in formset %}
-                <div class="card p-3 mb-3" style="border: 1px solid #e5e5e5; border-radius: 8px; background: #fdfdfd;">
-                    {{ form.as_p }}
-                    
-                    <!-- Checkbox para repetir o PDF em todas as aulas da disciplina -->
-                    <div class="form-check mt-2 pt-2 border-top">
-                        <input class="form-check-input" type="checkbox" name="repetir_todas_aulas_{{ forloop.counter0 }}" id="repetir_todas_aulas_{{ forloop.counter0 }}">
-                        <label class="form-check-label text-muted small fw-semibold" for="repetir_todas_aulas_{{ forloop.counter0 }}">
-                            Repetir este PDF em todas as aulas (capítulos) desta disciplina
-                        </label>
-                    </div>
-                </div>
+            <div class="ra-cartao" data-nome="PDF">
+                {{ form.as_p }}
+                <label class="ra-repetir"><input type="checkbox" name="repetir_todas_aulas_{{ forloop.counter0 }}"> Repetir este PDF em todas as aulas (capítulos) desta disciplina</label>
+            </div>
             {% endfor %}
         </div>
-        
-        <div class="d-flex gap-2 mt-4">
-            <button type="button" id="add-pdf" class="btn btn-outline-secondary">+ Adicionar outro PDF</button>
-            <button type="submit" class="btn btn-warning px-4">Salvar PDFs</button>
+        <template id="ra-vazio"><div class="ra-cartao" data-nome="PDF">
+            {{ formset.empty_form.as_p }}
+            <label class="ra-repetir"><input type="checkbox" name="repetir_todas_aulas___prefix__"> Repetir este PDF em todas as aulas (capítulos) desta disciplina</label>
+        </div></template>
+
+        <div class="ra-acoes">
+            <button type="button" class="btn btn-outline-secondary" data-ra-adicionar data-prefixo="{{ formset.prefix }}" data-modelo="ra-vazio" data-lista="ra-lista">+ Adicionar outro PDF</button>
+            <button type="submit" class="btn btn-primary">Salvar PDFs</button>
         </div>
     </form>
 </div>
-
-<script>
-    document.getElementById('add-pdf').addEventListener('click', function() {
-        const container = document.getElementById('pdf-forms-container');
-        const totalForms = document.getElementById('id_pdfs-TOTAL_FORMS');
-        const newFormCount = parseInt(totalForms.value);
-        
-        // Clona o primeiro bloco de formulário
-        const newForm = container.firstElementChild.cloneNode(true);
-        
-        // Atualiza os índices do Django formset (-0- vira -novoIndex-)
-        const regex = new RegExp('-0-', 'g');
-        newForm.innerHTML = newForm.innerHTML.replace(regex, '-' + newFormCount + '-');
-        
-        // Limpa os valores dos inputs clonados
-        const inputs = newForm.querySelectorAll('input[type="text"], input[type="url"]');
-        inputs.forEach(input => input.value = '');
-        
-        // Desmarca o checkbox clonado
-        const checkbox = newForm.querySelector('input[type="checkbox"]');
-        if (checkbox) {
-            checkbox.checked = false;
-            checkbox.name = 'repetir_todas_aulas_' + newFormCount;
-            checkbox.id = 'repetir_todas_aulas_' + newFormCount;
-            // Atualiza o atributo 'for' do label correspondente
-            const label = newForm.querySelector('label.form-check-label');
-            if (label) {
-                label.setAttribute('for', 'repetir_todas_aulas_' + newFormCount);
-            }
-        }
-        
-        container.appendChild(newForm);
-        totalForms.value = newFormCount + 1;
-    });
-</script>
 {% endblock %}
+
+{% block extra_js %}<script src="{% static_v 'js/recursos-aula.js' %}" defer></script>{% endblock %}
