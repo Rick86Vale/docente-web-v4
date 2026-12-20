@@ -99,6 +99,8 @@ class Prova(models.Model):
     linhas_questoes = models.JSONField(default=dict, blank=True)
     semente = models.PositiveBigIntegerField(default=0, editable=False,
                                              help_text="Semente da geração: a mesma semente reproduz as mesmas versões.")
+    # Consulta do gabarito pelo aluno (link e QR Code no rodapé da prova): aberta a partir desta data/hora.
+    gabarito_liberado_em = models.DateTimeField(null=True, blank=True, verbose_name="Gabarito liberado ao aluno em")
     criada_em = models.DateTimeField(auto_now_add=True)
     atualizada_em = models.DateTimeField(auto_now=True)
 
@@ -120,6 +122,12 @@ class Prova(models.Model):
     @property
     def tipos_questao(self):
         return self.TIPOS_QUESTAO.get(self.tipo_prova, self.TIPOS_QUESTAO[self.TIPO_MISTA])
+
+    @property
+    def gabarito_liberado(self):
+        """O aluno já pode consultar o gabarito (a data de abertura chegou)."""
+        from django.utils import timezone
+        return self.gabarito_liberado_em is not None and self.gabarito_liberado_em <= timezone.now()
 
     @property
     def rascunho(self):

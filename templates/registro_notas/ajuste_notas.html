@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Ajuste de notas · {{ periodo.nome }} · {{ registro.disciplina.nome }} · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/registro-notas.css' %}">{% endblock %}
+
+{% block content %}
+<div class="rn" style="{{ registro.estilo_css }}">
+    <section class="rn-ajuste" aria-labelledby="aj-titulo">
+        <a href="{% url 'registro_notas:registro' registro.uuid %}?p={{ periodo.ordem }}" class="voltar"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar ao registro</a>
+        <h1 id="aj-titulo" style="margin-top: 12px;"><i class="fas fa-lock-open" aria-hidden="true"></i> Ajuste de notas</h1>
+        <p class="sub">{{ registro.disciplina.nome }} · {{ registro.turma.nome }} · <b>{{ periodo.nome }}</b></p>
+        <p>As notas deste período foram enviadas em {{ periodo.notas_enviadas_em|date:"d/m/Y \à\s H:i" }}. O ajuste <b>reabre o período</b>:
+            dá para lançar e alterar notas de novo (as notas automáticas de questionários e quiz voltam a ser atualizadas).
+            Depois de corrigir, salve e clique em <b>Enviar notas</b> outra vez.</p>
+        {% if bloqueio %}
+        <p class="erro" role="alert"><i class="fas fa-lock" aria-hidden="true"></i> Muitas senhas erradas. Tente de novo em {{ bloqueio }} minuto{{ bloqueio|pluralize }}.</p>
+        {% else %}
+        <form method="post">
+            {% csrf_token %}
+            <label for="aj-senha">Para confirmar, digite a <b>senha da sua conta</b></label>
+            <input type="password" id="aj-senha" name="senha" required autocomplete="current-password" autofocus
+                   {% if erro %}aria-invalid="true" aria-describedby="aj-erro"{% endif %}>
+            {% if erro %}<p class="erro" id="aj-erro" role="alert"><i class="fas fa-circle-exclamation" aria-hidden="true"></i> {{ erro }}</p>{% endif %}
+            <div class="acoes">
+                <a href="{% url 'registro_notas:registro' registro.uuid %}?p={{ periodo.ordem }}" class="btn btn-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-lock-open" aria-hidden="true"></i> Reabrir {{ periodo.nome }}</button>
+            </div>
+        </form>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

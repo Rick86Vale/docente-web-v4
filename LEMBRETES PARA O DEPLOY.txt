@@ -1,0 +1,122 @@
+LEMBRETES PARA O DEPLOY - DOCENTE WEB
+=====================================
+O que é preciso ajustar ou conferir para colocar o projeto on-line.
+Última revisão: 20/12/2026
+
+
+1. ENDEREÇO DO SITE (SITE_URL) - IMPORTANTE PARA OS QR CODES
+-------------------------------------------------------------
+[ ] Defina SITE_URL em core/settings.py com o domínio definitivo, sem barra no fim:
+        SITE_URL = 'https://docente.seudominio.com.br'
+
+    Por quê: dois QR Codes impressos nas provas guardam um endereço completo:
+      - o da Folha de Resposta, que abre o leitor de gabarito no celular do professor;
+      - o do rodapé das páginas de questões, que abre a consulta do gabarito para o aluno.
+    Sem SITE_URL, o sistema usa o endereço de onde a prova foi impressa. Uma prova
+    impressa pelo computador local (127.0.0.1:8001) leva esse endereço, que não abre
+    em nenhum celular.
+
+[ ] Provas impressas ANTES do deploy (ou antes de definir SITE_URL) têm o QR apontando
+    para o endereço antigo. Imprima-as de novo, ou passe aos alunos o link que aparece em
+    "Provas > Gabarito ao aluno".
+
+
+2. SEGURANÇA (core/settings.py)
+-------------------------------
+[ ] DEBUG = False em produção. Hoje está True.
+[ ] SECRET_KEY: gere uma chave nova e longa só para o servidor e guarde-a fora do código,
+    numa variável de ambiente. A chave atual está escrita no settings.py e não deve ir
+    para o servidor.
+    Para gerar uma:
+        python -c "from django.core.management.utils import get_random_secret_key as g; print(g())"
+[ ] ALLOWED_HOSTS: troque ['*'] pelo domínio real, por exemplo:
+        ALLOWED_HOSTS = ['docente.seudominio.com.br']
+[ ] CSRF_TRUSTED_ORIGINS: hoje só existe para o túnel de testes (*.trycloudflare.com) e
+    só vale com DEBUG ligado. Em produção, coloque o domínio real:
+        CSRF_TRUSTED_ORIGINS = ['https://docente.seudominio.com.br']
+    Sem isso, o "Salvar" do leitor pelo celular e outros formulários podem ser recusados.
+[ ] Com HTTPS ativo, ligue também:
+        SESSION_COOKIE_SECURE = True
+        CSRF_COOKIE_SECURE = True
+        SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')   # se houver proxy/Nginx
+[ ] Rode "python manage.py check --deploy" no servidor e leia os avisos.
+
+
+3. HTTPS É OBRIGATÓRIO
+----------------------
+[ ] O site precisa abrir com https://. O navegador do celular só libera a câmera
+    (leitor de gabarito / correção pelo celular) em páginas HTTPS.
+
+
+4. BANCO DE DADOS
+-----------------
+[ ] O projeto usa SQLite (db.sqlite3). Serve para começar com poucos usuários. Com muitos
+    acessos ao mesmo tempo, avalie migrar para PostgreSQL.
+[ ] Se for levar os dados atuais, copie o db.sqlite3 com o servidor local parado, para não
+    copiar um arquivo no meio de uma gravação.
+[ ] Depois de copiar o código, rode no servidor:
+        python manage.py migrate
+[ ] NÃO envie para o servidor os arquivos db.backup-antes-*.sqlite3 da pasta do projeto.
+    São cópias locais de segurança e têm dados pessoais dos alunos.
+[ ] Configure uma cópia de segurança automática do banco e da pasta media/ no servidor
+    (diária, por exemplo).
+
+
+5. ARQUIVOS ESTÁTICOS E MÍDIA
+-----------------------------
+[ ] Rode no servidor:
+        python manage.py collectstatic
+    Isso junta os arquivos em staticfiles/ (STATIC_ROOT). O servidor web (Nginx, Apache) ou
+    o WhiteNoise deve servir essa pasta em /static/.
+[ ] A pasta media/ (imagens das aulas, questões etc., cerca de 68 MB hoje) precisa ir junto
+    e ser servida em /media/. Com DEBUG=False o Django NÃO serve /media/ sozinho: configure
+    o servidor web para isso, senão as imagens das aulas somem.
+[ ] Confira o limite de tamanho de upload no servidor web (no Nginx, client_max_body_size).
+    A correção em lote recebe fotos e PDFs escaneados, e a importação de backup de prova
+    aceita até 10 MB.
+
+
+6. DEPENDÊNCIAS
+---------------
+[ ] Instale pelo requirements.txt:
+        pip install -r requirements.txt
+    Ele inclui o "segno", que gera os QR Codes. Sem ele, as provas saem só com o código escrito.
+[ ] Para rodar em produção, use um servidor WSGI (por exemplo, gunicorn) atrás do Nginx,
+    não o "manage.py runserver". O gunicorn não está no requirements.txt: acrescente-o.
+[ ] O venv local tem numpy e opencv-python-headless instalados, mas o código Python não
+    usa esses pacotes, que ficam fora do requirements.txt. Não é preciso instalá-los no servidor.
+[ ] Várias páginas carregam bibliotecas de CDNs externos: Bootstrap, Font Awesome, jsQR,
+    pdf.js, Sortable, marked. O servidor e os usuários precisam de acesso à internet a
+    esses endereços (cdn.jsdelivr.net e cdnjs.cloudflare.com).
+
+
+7. FUSO HORÁRIO E DATAS
+-----------------------
+[ ] TIME_ZONE = 'America/Sao_Paulo'. Confira se o relógio do servidor está certo. A liberação
+    do gabarito ao aluno, os prazos dos questionários e o "Enviar notas" dependem da hora.
+
+
+8. ANTES DE ABRIR PARA OS USUÁRIOS
+----------------------------------
+[ ] Rode os testes no servidor (ou numa cópia igual a ele):
+        python manage.py test
+[ ] Crie ou confira a conta de administrador (python manage.py createsuperuser) e as
+    liberações dos professores (teste, mensal, trimestral).
+[ ] Teste no celular, pelo endereço definitivo:
+      - o QR da Folha de Resposta abre o leitor e salva a correção;
+      - o QR do rodapé das questões abre a consulta do gabarito do aluno
+        (com o gabarito fechado, agendado e liberado);
+      - o login de aluno, "Minhas turmas" e "Minhas notas".
+[ ] Imprima uma prova de teste a partir do endereço definitivo e confira os QR Codes.
+[ ] Feche o túnel de testes (cloudflared / trycloudflare.com), que só serve para testar
+    pelo celular durante o desenvolvimento.
+
+
+9. PENDÊNCIAS CONHECIDAS (ver também TODO_FUTURO.md)
+----------------------------------------------------
+[ ] A restauração do backup geral em .zip (academico/views/backup.py) ainda está marcada
+    como pendente de correção no TODO_FUTURO.md. Não conte com ela no servidor antes de
+    testá-la.
+[ ] Registro de Notas: depois de "Enviar notas", as notas e atividades do bimestre ficam
+    travadas. Mudar a configuração do regime (escala, peso das provas, número de períodos)
+    ainda pode alterar as médias de um bimestre já enviado.

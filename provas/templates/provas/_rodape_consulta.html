@@ -1,0 +1,7 @@
+{# Rodapé repetido em cada página de questões (tfoot de tabela: o navegador repete na impressão). Não vai na Folha de Resposta. #}
+{% load provas_extras %}{% qr_svg versao.url_consulta as qr %}
+<div class="rodape-consulta">
+    {% if qr %}<span class="rc-qr" role="img" aria-label="QR Code para consultar o gabarito da versão {{ versao.codigo }}">{{ qr }}</span>{% endif %}
+    <span class="rc-texto"><b>Gabarito desta prova</b> (disponível quando o professor liberar): aponte a câmera para o QR Code ou acesse
+        <span class="rc-link">{{ versao.url_consulta }}</span></span>
+</div>

@@ -1271,6 +1271,18 @@
         .leitura-box.concluida { background: #f0fdf4; border-top-color: #bbf7d0; }
         .leitura-box.concluida .leitura-texto { color: #15803d; margin-bottom: 0; }
 
+        /* Botões só do smartphone: anterior / próxima no topo e "Voltar ao topo" no fim do conteúdo */
+        .so-celular { display: none !important; }
+        @media (max-width: 767.98px) {
+            .so-celular { display: flex !important; }
+            .nav-aulas-topo { gap: 10px; margin: 4px 0 18px; }
+            .nav-aulas-topo .btn { flex: 1 1 0; justify-content: center; min-height: 44px; }
+            .nav-aulas-topo .btn.disabled { opacity: .45; pointer-events: none; }
+            .voltar-topo-box { justify-content: center; margin: 22px 0 6px; }
+            .voltar-topo-box .btn { width: 100%; justify-content: center; min-height: 44px; }
+            #topo-aula { scroll-margin-top: calc(var(--nav-alto, 64px) + 8px); }
+        }
+
         @media (prefers-reduced-motion: reduce) {
                 .layout-aula-container *,
                 .layout-aula-container *::before,
@@ -1318,7 +1330,7 @@
     <!-- ==========================================================================
     SEÇÃO HTML 2: CONTEÚDO PRINCIPAL E AÇÕES DO AUTOR/ALUNO
     ========================================================================== -->
-    <main class="main-conteudo">
+    <main class="main-conteudo" id="topo-aula">
     
         <h2 style="margin: 0; color: #061c78; font-size: 1.8rem;">{{ disciplina.nome }}</h2>
 
@@ -1365,7 +1377,21 @@
             </div>
         {% endif %}
 
-        <h1 style="font-size: 2.0rem; color: #16ac75; margin-bottom: 30px; text-align: center;">{{ aula.titulo }}</h1>
+        {# Só no smartphone: anterior / próxima no topo da aula #}
+        {% if aula_anterior or proxima_aula %}
+        <nav class="no-print so-celular nav-aulas-topo" aria-label="Navegar entre as aulas">
+            {% if aula_anterior %}
+                <a href="{% url 'visualizar_aula' aula_anterior.uuid %}" class="btn btn-outline-primary" title="{{ aula_anterior.titulo }}">
+                    <i class="fas fa-arrow-left" aria-hidden="true"></i> Anterior</a>
+            {% else %}<span class="btn btn-outline-primary disabled" aria-disabled="true"><i class="fas fa-arrow-left" aria-hidden="true"></i> Anterior</span>{% endif %}
+            {% if proxima_aula %}
+                <a href="{% url 'visualizar_aula' proxima_aula.uuid %}" class="btn btn-primary" title="{{ proxima_aula.titulo }}">
+                    Próxima <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            {% else %}<span class="btn btn-primary disabled" aria-disabled="true">Próxima <i class="fas fa-arrow-right" aria-hidden="true"></i></span>{% endif %}
+        </nav>
+        {% endif %}
+
+        <h1 id="titulo-aula" tabindex="-1" style="font-size: 2.0rem; color: #16ac75; margin-bottom: 30px; text-align: center;">{{ aula.titulo }}</h1>
         
         <!-- ==========================================================================
         SEÇÃO HTML 3: CORPO DA AULA
@@ -1417,6 +1443,12 @@
                     </a>
                 {% endif %}
             </div>
+        </div>
+
+        {# Só no smartphone: fim do conteúdo, antes dos Recursos da Aula #}
+        <div class="no-print so-celular voltar-topo-box">
+            <a href="#topo-aula" class="btn btn-secondary btn-voltar-topo" data-voltar-topo>
+                <i class="fas fa-arrow-up" aria-hidden="true"></i> Voltar ao topo</a>
         </div>
     </main>
 
@@ -1503,6 +1535,17 @@
 </div>
 
 <script>
+    // "Voltar ao topo" (smartphone): rola até o início da página e leva o foco ao título da aula
+    document.querySelectorAll('[data-voltar-topo]').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            window.scrollTo({ top: 0, behavior: suave ? 'smooth' : 'auto' });
+            const titulo = document.getElementById('titulo-aula');
+            if (titulo) titulo.focus({ preventScroll: true });
+        });
+    });
+
     /* ==========================================================================
     SEÇÃO JS 1: CONTROLE DE MODOS DE IMPRESSÃO
     ========================================================================== */

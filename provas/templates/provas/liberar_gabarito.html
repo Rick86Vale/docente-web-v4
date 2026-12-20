@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% load static provas_extras %}
+{% block title %}Gabarito para o aluno · {{ prova.codigo }} · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static_v 'css/provas.css' %}">
+<link rel="stylesheet" href="{% static_v 'css/provas-lote.css' %}">{% endblock %}
+
+{% block content %}
+<div class="pv pv-estreito">
+    <a href="{% url 'provas:listar' %}" class="pv-voltar"><i class="fas fa-arrow-left" aria-hidden="true"></i> Provas</a>
+    <section class="pv-cartao lg-cartao" aria-labelledby="lg-titulo">
+        <span class="pv-selo pv-codigo">{{ prova.codigo }}</span>
+        <h1 id="lg-titulo">Gabarito para o aluno</h1>
+        <p class="lg-nome">{{ prova.titulo }}{% if prova.turma %} · {{ prova.turma }}{% endif %}</p>
+
+        <div class="lg-estado {% if prova.gabarito_liberado %}aberto{% elif agendado %}agendado{% else %}fechado{% endif %}" role="status">
+            <i class="fas {% if prova.gabarito_liberado %}fa-lock-open{% elif agendado %}fa-clock{% else %}fa-lock{% endif %}" aria-hidden="true"></i>
+            <div>
+                {% if prova.gabarito_liberado %}<strong>Liberado</strong> desde {{ abertura|date:"d/m/Y \à\s H:i" }}. Os alunos já podem consultar.
+                {% elif agendado %}<strong>Agendado</strong> para {{ abertura|date:"d/m/Y \à\s H:i" }}. Até lá, o aluno vê só o aviso.
+                {% else %}<strong>Fechado.</strong> Quem abrir o link vê o aviso de que o gabarito ainda não foi liberado.{% endif %}
+            </div>
+        </div>
+
+        <p class="lg-ajuda">Cada página de questões da prova impressa traz no rodapé um <b>link e um QR Code</b> (a Folha de Resposta não).
+            O aluno abre pelo celular e vê o gabarito <b>da versão dele</b>: as questões com a alternativa correta e o comentário, quando houver.</p>
+
+        <form method="post" class="lg-form">
+            {% csrf_token %}
+            <label for="lg-abertura">Data e hora de abertura</label>
+            <div class="lg-linha">
+                <input type="datetime-local" id="lg-abertura" name="abertura" value="{{ valor_campo }}" required
+                       {% if erro %}aria-invalid="true" aria-describedby="lg-erro"{% endif %}>
+                <button type="submit" name="acao" value="agendar" class="btn btn-primary"><i class="fas fa-calendar-check" aria-hidden="true"></i> Salvar data</button>
+            </div>
+            {% if erro %}<p class="ex-erro" id="lg-erro" role="alert"><i class="fas fa-circle-exclamation" aria-hidden="true"></i> {{ erro }}</p>{% endif %}
+        </form>
+        <div class="lg-acoes">
+            {% if not prova.gabarito_liberado %}
+            <form method="post">{% csrf_token %}
+                <button type="submit" name="acao" value="agora" class="btn btn-success"><i class="fas fa-lock-open" aria-hidden="true"></i> Liberar agora</button>
+            </form>
+            {% endif %}
+            {% if abertura %}
+            <form method="post">{% csrf_token %}
+                <button type="submit" name="acao" value="fechar" class="btn btn-outline-danger"><i class="fas fa-lock" aria-hidden="true"></i> Fechar a consulta</button>
+            </form>
+            {% endif %}
+        </div>
+
+        {% if versoes %}
+        <h2 class="lg-sub">Links de cada versão</h2>
+        <ul class="lg-versoes">
+            {% for v in versoes %}
+            <li><span class="pv-codigo">{{ v.codigo }}</span>
+                <a href="{% url 'provas:consulta_gabarito' v.codigo %}" target="_blank" rel="noopener">Ver como o aluno vê <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
+                <small>{{ v.url_consulta }}</small></li>
+            {% endfor %}
+        </ul>
+        <p class="lg-nota">Você, como autor da prova, vê o gabarito mesmo antes da liberação (com um aviso de prévia).
+            Provas impressas antes desta função não têm o QR Code: imprima de novo ou passe o link aos alunos.</p>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

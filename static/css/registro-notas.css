@@ -187,3 +187,27 @@
 .rn-abrir { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; color: #fff; font-size: .78rem; font-weight: 700; text-decoration: none;
             opacity: .9; border-bottom: 1px solid rgba(255,255,255,.5); }
 .rn-abrir:hover { color: #fff; opacity: 1; }
+
+/* Envio das notas do período ("Enviar notas" / "Ajuste de notas") */
+.rn-envio { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 12px; padding: 10px 14px;
+            border: 1px dashed var(--dw-linha); border-radius: 14px; background: #fff; }
+.rn-envio .aviso { flex: 1 1 260px; color: var(--dw-suave); font-size: .84rem; }
+.rn-envio form { margin: 0; }
+.rn-enviado { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; padding: 10px 14px; border: 1px solid #bbf7d0; border-radius: 12px;
+              background: #f0fdf4; color: #166534; font-size: .88rem; }
+.rn-enviado i { margin-top: 3px; }
+.rn-tabela input.nota:disabled { background: #f8fafc; color: var(--dw-tinta); border-color: var(--dw-linha); opacity: 1; cursor: not-allowed; }
+.rn-media-btn.fixo { cursor: default; }
+.rn-abas a .fa-lock { font-size: .72rem; opacity: .8; }
+.rn-ajuste { max-width: 560px; margin: 30px auto; padding: 26px 28px; border: 1px solid var(--dw-linha); border-radius: 18px; background: #fff;
+             box-shadow: 0 12px 30px rgba(15, 23, 42, .06); }
+.rn-ajuste h1 { margin: 0 0 4px; font-size: 1.3rem; font-weight: 800; color: var(--dw-tinta); }
+.rn-ajuste .sub { margin: 0 0 14px; color: var(--dw-suave); }
+.rn-ajuste form { display: grid; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--dw-linha); }
+.rn-ajuste input { min-height: 44px; padding: 8px 12px; border-radius: 10px; font-size: 1rem; }
+.rn-ajuste input[aria-invalid="true"] { border-color: #dc2626; }
+.rn-ajuste .erro { margin: 0; color: #b91c1c; font-size: .88rem; font-weight: 600; }
+.rn-ajuste .acoes { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 6px; }
+@media (max-width: 640px) { .rn-envio .btn, .rn-envio form { width: 100%; justify-content: center; } .rn-ajuste { margin: 16px 12px; padding: 20px 16px; } }
+.rn .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.rn-ajuste .voltar { display: inline-flex; align-items: center; gap: 6px; font-size: .86rem; font-weight: 700; text-decoration: none; }

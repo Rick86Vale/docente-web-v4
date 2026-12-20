@@ -1,24 +1,82 @@
 {% extends 'base.html' %}
+{% block title %}Minhas turmas · Docente Web{% endblock %}
+
+{% block extra_css %}
+<style>
+    .mt { max-width: 1000px; margin: 0 auto; padding: 30px 18px 50px; box-sizing: border-box; }
+    .mt-topo { margin-bottom: 22px; }
+    .mt-topo h1 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; color: var(--dw-tinta, #0f172a); font-size: 1.6rem; font-weight: 800; }
+    .mt-topo p { margin: 0; color: var(--dw-suave, #64748b); }
+    .mt-lista { display: grid; gap: 18px; }
+    .mt-turma { overflow: hidden; border: 1px solid var(--dw-linha, #e2e8f0); border-radius: 18px; background: #fff; box-shadow: 0 10px 28px rgba(15, 23, 42, .06); }
+    .mt-cab { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; padding: 16px 20px;
+              background: var(--dw-grad, linear-gradient(110deg, #1d4ed8, #4338ca 58%, #6d28d9)); color: #fff; }
+    .mt-cab h2 { margin: 0; font-size: 1.2rem; font-weight: 800; }
+    .mt-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 4px; font-size: .86rem; opacity: .92; }
+    .mt-cont { flex: none; padding: 4px 12px; border-radius: 999px; background: rgba(255, 255, 255, .18); font-size: .82rem; font-weight: 700; }
+    .mt-disc { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin: 0; padding: 16px 20px 20px; list-style: none; }
+    .mt-disc li { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border: 1px solid var(--dw-linha, #e2e8f0); border-radius: 12px; background: #f8fafc; }
+    .mt-disc .ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #e0e7ff; color: #4338ca; }
+    .mt-disc .nome { flex: 1; min-width: 0; color: var(--dw-tinta, #0f172a); font-weight: 700; line-height: 1.3; }
+    .mt-disc a.nome { text-decoration: none; }
+    .mt-disc a.nome:hover { text-decoration: underline; }
+    .mt-disc small { display: block; color: var(--dw-suave, #64748b); font-weight: 500; font-size: .78rem; }
+    .mt-disc .susp { color: #92400e; }
+    .mt-sem { margin: 0; padding: 16px 20px 20px; color: var(--dw-suave, #64748b); }
+    .mt-vazio { padding: 34px 24px; border: 1px dashed var(--dw-linha, #cbd5e1); border-radius: 18px; background: #fff; text-align: center; color: var(--dw-texto, #334155); }
+    .mt-vazio i { font-size: 2rem; color: #6366f1; }
+    .mt-vazio h2 { margin: 10px 0 6px; font-size: 1.15rem; color: var(--dw-tinta, #0f172a); }
+    @media (max-width: 640px) { .mt { padding: 20px 12px 40px; } .mt-cab, .mt-disc { padding-left: 14px; padding-right: 14px; } }
+</style>
+{% endblock %}
 
 {% block content %}
-<div class="container" style="max-width: 800px; margin: 40px auto; padding: 20px;">
-    <h2>📢 Minhas Turmas</h2>
-    <hr>
-    
+<div class="mt">
+    <header class="mt-topo">
+        <h1><i class="fas fa-users" aria-hidden="true"></i> Minhas turmas</h1>
+        <p>As turmas em que você está matriculado e as disciplinas de cada uma.</p>
+    </header>
+
     {% if turmas %}
-        <div class="row" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px;">
-            {% for turma in turmas %}
-                <div class="card" style="padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
-                    <h4 style="margin-top: 0;">{{ turma.nome }}</h4>
-                    <p>Ano: {{ turma.ano }}</p>
-                    <a href="{% url 'listar_avisos' turma.uuid %}" class="btn btn-primary">Acessar Mural</a>
+    <div class="mt-lista">
+        {% for turma in turmas %}
+        <section class="mt-turma" aria-labelledby="t-{{ turma.uuid }}">
+            <div class="mt-cab">
+                <div>
+                    <h2 id="t-{{ turma.uuid }}">{{ turma.nome }}</h2>
+                    <div class="mt-meta">
+                        <span><i class="far fa-calendar" aria-hidden="true"></i> {{ turma.ano }}</span>
+                        {% if turma.instituicao %}<span><i class="fas fa-school" aria-hidden="true"></i> {{ turma.instituicao.nome }}</span>{% endif %}
+                        {% if turma.professor %}<span><i class="fas fa-chalkboard-user" aria-hidden="true"></i> {{ turma.professor.get_full_name|default:turma.professor.username }}</span>{% endif %}
+                    </div>
                 </div>
-            {% endfor %}
-        </div>
+                {% with n=turma.disciplinas.all|length %}<span class="mt-cont">{{ n }} disciplina{{ n|pluralize }}</span>{% endwith %}
+            </div>
+            {% if turma.disciplinas.all %}
+            <ul class="mt-disc">
+                {% for d in turma.disciplinas.all %}
+                <li>
+                    <span class="ic" aria-hidden="true"><i class="fas fa-book"></i></span>
+                    {% if d.professor_id in professores_suspensos %}
+                    <span class="nome">{{ d.nome }}<small class="susp"><i class="fas fa-lock" aria-hidden="true"></i> Aulas temporariamente indisponíveis</small></span>
+                    {% else %}
+                    <a class="nome" href="{% url 'detalhes_disciplina' d.uuid %}">{{ d.nome }}{% if d.codigo %}<small>{{ d.codigo }}</small>{% endif %}</a>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="mt-sem">Nenhuma disciplina foi disponibilizada nesta turma ainda.</p>
+            {% endif %}
+        </section>
+        {% endfor %}
+    </div>
     {% else %}
-        <div class="alert alert-info" style="padding: 20px; background: #e7f3fe; border-radius: 8px;">
-            Você ainda não está matriculado em nenhuma turma.
-        </div>
+    <div class="mt-vazio">
+        <i class="fas fa-graduation-cap" aria-hidden="true"></i>
+        <h2>Você ainda não está matriculado em nenhuma turma</h2>
+        <p>Peça o código da turma ao seu professor e faça a matrícula em <a href="{% url 'ver_disciplinas_aluno' %}">Minhas disciplinas › Ver todas</a>.</p>
+    </div>
     {% endif %}
 </div>
 {% endblock %}

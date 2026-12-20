@@ -110,6 +110,9 @@ class Periodo(models.Model):
     nome = models.CharField(max_length=60)
     data_inicio = models.DateField(null=True, blank=True, verbose_name="Início")
     data_fim = models.DateField(null=True, blank=True, verbose_name="Fim")
+    # "Enviar notas": fecha o período (nada mais é lançado nem alterado, nem as notas automáticas).
+    # Reaberto pelo "Ajuste de notas", que pede a senha do professor.
+    notas_enviadas_em = models.DateTimeField(null=True, blank=True, verbose_name="Notas enviadas em")
 
     class Meta:
         ordering = ['ordem']
@@ -120,6 +123,10 @@ class Periodo(models.Model):
 
     def contem(self, data):
         return bool(self.data_inicio and self.data_fim and self.data_inicio <= data <= self.data_fim)
+
+    @property
+    def enviado(self):
+        return self.notas_enviadas_em is not None
 
 
 class Atividade(models.Model):

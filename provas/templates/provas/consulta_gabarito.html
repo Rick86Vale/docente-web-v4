@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Gabarito {{ versao.codigo }} · {{ prova.titulo }}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --tinta: #0f172a; --texto: #334155; --suave: #64748b; --linha: #e2e8f0; --verde: #15803d; }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f1f5f9; color: var(--texto); font: 16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+        .topo { padding: 22px 18px 26px; background: linear-gradient(110deg, #1d4ed8, #4338ca 58%, #6d28d9); color: #fff; }
+        .topo .dentro, main { max-width: 760px; margin: 0 auto; }
+        .topo small { opacity: .85; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; font-weight: 700; }
+        .topo h1 { margin: 4px 0 6px; font-size: 1.35rem; line-height: 1.25; }
+        .topo .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .88rem; opacity: .92; }
+        .cod { font-family: ui-monospace, Menlo, monospace; font-weight: 700; }
+        main { padding: 16px 14px 40px; }
+        .aviso { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 14px; padding: 14px 16px; border-radius: 14px; border: 1px solid; background: #fff; }
+        .aviso i { margin-top: 3px; }
+        .aviso.espera { border-color: #fde68a; background: #fffbeb; color: #92400e; }
+        .aviso.previa { border-color: #c7d2fe; background: #eef2ff; color: #3730a3; }
+        .aviso strong { display: block; color: inherit; }
+        .resumo { margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid var(--linha); }
+        .resumo h2 { margin: 0 0 8px; font-size: .95rem; color: var(--tinta); }
+        .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+        .grade li { display: flex; justify-content: space-between; padding: 4px 8px; border-radius: 8px; background: #f8fafc; font-size: .88rem; font-variant-numeric: tabular-nums; }
+        .grade b { color: var(--verde); }
+        .q { margin: 0 0 12px; padding: 14px 16px; border-radius: 14px; background: #fff; border: 1px solid var(--linha); }
+        .q-cab { display: flex; gap: 10px; align-items: baseline; }
+        .q-num { flex: none; min-width: 28px; font-weight: 800; color: var(--tinta); }
+        .enun { color: var(--tinta); }
+        .q img { display: block; max-width: 100%; height: auto; margin: 8px 0; border-radius: 8px; }
+        .alts { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+        .alts li { display: flex; gap: 8px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--linha); }
+        .alts li.correta { border-color: #86efac; background: #f0fdf4; color: #14532d; font-weight: 600; }
+        .alts .letra { flex: none; font-weight: 800; }
+        .alts .selo { margin-left: auto; flex: none; font-size: .78rem; color: var(--verde); white-space: nowrap; }
+        .coment { margin: 10px 0 0; padding: 9px 12px; border-left: 4px solid #6366f1; border-radius: 0 10px 10px 0; background: #f8fafc; font-size: .92rem; }
+        .coment b { color: var(--tinta); }
+        .rodape { margin-top: 20px; text-align: center; color: var(--suave); font-size: .8rem; }
+    </style>
+</head>
+<body>
+    <header class="topo">
+        <div class="dentro">
+            <small>Gabarito da prova</small>
+            <h1>{{ prova.titulo }}</h1>
+            <div class="meta">
+                <span>Versão <span class="cod">{{ versao.codigo }}</span></span>
+                {% if prova.disciplina_cabecalho %}<span>{{ prova.disciplina_cabecalho }}</span>{% endif %}
+                {% if prova.turma %}<span>{{ prova.turma }}</span>{% endif %}
+                {% if prova.data_aplicacao %}<span>{{ prova.data_aplicacao|date:"d/m/Y" }}</span>{% endif %}
+            </div>
+        </div>
+    </header>
+    <main>
+        {% if previa %}
+        <div class="aviso previa" role="status"><i class="fas fa-eye" aria-hidden="true"></i>
+            <div><strong>Prévia do professor</strong>{% if abertura %}Os alunos verão este gabarito a partir de {{ abertura|date:"d/m/Y \à\s H:i" }}.{% else %}O gabarito ainda está fechado para os alunos.{% endif %}</div></div>
+        {% endif %}
+
+        {% if not mostrar %}
+        <div class="aviso espera" role="status"><i class="fas fa-lock" aria-hidden="true"></i>
+            <div><strong>O gabarito ainda não foi liberado.</strong>
+                {% if abertura %}Ele abre em <b>{{ abertura|date:"d/m/Y \à\s H:i" }}</b>. Volte por este mesmo link.
+                {% else %}O professor vai liberar a consulta depois da prova. Volte por este mesmo link.{% endif %}</div></div>
+        {% else %}
+        {% if versao.n_objetivas %}
+        <section class="resumo" aria-labelledby="r-titulo">
+            <h2 id="r-titulo">Respostas corretas</h2>
+            <ul class="grade">{% for item in itens %}{% if item.questao and item.questao.tipo != 'DISSERTATIVA' %}
+                <li><span>{{ item.posicao }}</span><b>{% for alt in item.alternativas_ordenadas %}{% if alt.correta %}{{ alt.letra }}{% endif %}{% empty %}—{% endfor %}</b></li>{% endif %}{% endfor %}</ul>
+        </section>
+        {% endif %}
+        {% for item in itens %}{% if item.questao %}
+        <article class="q" aria-label="Questão {{ item.posicao }}">
+            <div class="q-cab"><span class="q-num">{{ item.posicao }}.</span><div class="enun">{{ item.questao.enunciado|linebreaksbr }}</div></div>
+            {% if item.questao.imagem %}<img src="{{ item.questao.imagem.url }}" alt="Imagem da questão {{ item.posicao }}">{% endif %}
+            {% if item.alternativas_ordenadas %}
+            <ul class="alts">{% for alt in item.alternativas_ordenadas %}
+                <li{% if alt.correta %} class="correta"{% endif %}><span class="letra">{{ alt.letra }})</span>
+                    <span>{{ alt.texto|default:""|linebreaksbr }}{% if alt.imagem %}<img src="{{ alt.imagem.url }}" alt="Alternativa {{ alt.letra }}">{% endif %}</span>
+                    {% if alt.correta %}<span class="selo"><i class="fas fa-check" aria-hidden="true"></i> correta</span>{% endif %}</li>{% endfor %}</ul>
+            {% endif %}
+            {% if item.questao.gabarito %}<p class="coment"><b>{% if item.questao.tipo == 'DISSERTATIVA' %}Resposta esperada{% else %}Comentário{% endif %}:</b> {{ item.questao.gabarito|linebreaksbr }}</p>{% endif %}
+        </article>
+        {% endif %}{% endfor %}
+        {% endif %}
+        <p class="rodape">Docente Web · {{ prova.codigo }}</p>
+    </main>
+</body>
+</html>

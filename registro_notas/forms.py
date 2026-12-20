@@ -48,7 +48,8 @@ class AtividadeForm(forms.ModelForm):
 
     def __init__(self, *args, registro, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['periodo'].queryset = registro.periodos.order_by('ordem')
+        # Períodos com as notas enviadas não recebem atividades (nem novas, nem movidas para lá)
+        self.fields['periodo'].queryset = registro.periodos.filter(notas_enviadas_em__isnull=True).order_by('ordem')
         self.fields['periodo'].empty_label = None
         if self.instance.pk and self.instance.automatica:
             for campo in ('titulo', 'nota_maxima', 'data'):

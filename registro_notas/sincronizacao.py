@@ -17,6 +17,8 @@ Regras
   mover a atividade, ela fica onde ele pôs.
 - Notas automáticas são regravadas a cada sincronização; a de um aluno que não tem mais tentativa
   (tentativa reaberta/apagada) é removida.
+- Período com as notas enviadas fica congelado: nada é criado, regravado ou removido nele até o
+  professor reabrir pelo "Ajuste de notas".
 """
 from decimal import Decimal
 
@@ -53,19 +55,29 @@ def _gravar_notas(atividade, notas_por_aluno):
 
 
 def _atividade(registro, chave, defaults, atuais, periodos, momento):
-    """get_or_create da atividade automática; mantém nome/valor em dia, sem mexer no período escolhido."""
+    """get_or_create da atividade automática; mantém nome/valor em dia, sem mexer no período escolhido.
+    Devolve (atividade, congelada); (None, True) quando ela cairia num período com as notas já enviadas."""
     a = atuais.get(chave)
     if a is None:
-        a = Atividade.objects.create(registro=registro, periodo=_periodo_para(registro, momento, periodos),
+        periodo = _periodo_para(registro, momento, periodos)
+        if periodo.enviado:
+            return None, True
+        a = Atividade.objects.create(registro=registro, periodo=periodo,
                                      contabilizar=registro.automaticas_entram_na_media, **defaults)
         atuais[chave] = a
-        return a
+        return a, False
+    if a.periodo_id in _fechados(periodos):
+        return a, True
     mudou = [c for c in ('titulo', 'nota_maxima', 'data') if getattr(a, c) != defaults[c]]
     for c in mudou:
         setattr(a, c, defaults[c])
     if mudou:
         a.save(update_fields=mudou)
-    return a
+    return a, False
+
+
+def _fechados(periodos):
+    return {p.pk for p in periodos if p.enviado}
 
 
 def sincronizar(registro):
@@ -82,6 +94,7 @@ def sincronizar(registro):
         return {'publico': {}, 'abertas': set()}
     alunos = dict(Aluno.objects.filter(turmas=registro.turma).values_list('user_id', 'pk'))
     publico, abertas = {}, set()
+    abertos = registro.atividades.exclude(periodo__notas_enviadas_em__isnull=False)   # fora dos períodos enviados
 
     # ---------- Questionários assíncronos ----------
     if registro.importar_questionarios:
@@ -105,16 +118,19 @@ def sincronizar(registro):
         for chave, membros in grupos.items():
             base = por_pk[chave]
             momento = base.data_fim or base.data_inicio or base.data_criacao
-            a = _atividade(registro, chave, {
+            a, congelada = _atividade(registro, chave, {
                 'titulo': base.titulo[:150], 'origem': Atividade.QUESTIONARIO, 'questionario': base,
                 'nota_maxima': Decimal(base.nota_total or 0) or Decimal(10),
                 'data': timezone.localtime(momento).date() if momento else None,
             }, atuais, periodos, momento)
+            if a is None:
+                continue
             notas = {}
             for m in membros:
                 for aluno_id, nota in notas_q.get(m.pk, {}).items():
                     notas[aluno_id] = nota if aluno_id not in notas else max(notas[aluno_id], nota)
-            _gravar_notas(a, notas)
+            if not congelada:
+                _gravar_notas(a, notas)
             # Aberta enquanto algum questionário do grupo não encerrou (nota em branco ainda não é zero)
             if not all(m.situacao() == 'encerrado' for m in membros):
                 abertas.add(a.pk)
@@ -122,9 +138,9 @@ def sincronizar(registro):
             if alvo:
                 publico[a.pk] = alvo
         # Questionário que deixou de pertencer ao registro (trocou de turma/disciplina): sai do registro
-        registro.atividades.filter(origem=Atividade.QUESTIONARIO).exclude(questionario_id__in=list(grupos)).delete()
+        abertos.filter(origem=Atividade.QUESTIONARIO).exclude(questionario_id__in=list(grupos)).delete()
     else:
-        registro.atividades.filter(origem=Atividade.QUESTIONARIO).delete()
+        abertos.filter(origem=Atividade.QUESTIONARIO).delete()
 
     # ---------- Quiz ao vivo ----------
     if registro.importar_quiz:
@@ -143,14 +159,15 @@ def sincronizar(registro):
                 continue                          # sem questões, ou sem ninguém desta turma
             validas.append(p.pk)
             momento = p.encerrada_em or p.criada_em
-            a = _atividade(registro, p.pk, {
+            a, congelada = _atividade(registro, p.pk, {
                 'titulo': f"Quiz: {p.titulo}"[:150], 'origem': Atividade.QUIZ, 'partida': p,
                 'nota_maxima': Decimal(total),
                 'data': timezone.localtime(momento).date() if momento else None,
             }, atuais, periodos, momento)
-            _gravar_notas(a, part.get(p.pk, {}))
-        registro.atividades.filter(origem=Atividade.QUIZ).exclude(partida_id__in=validas).delete()
+            if a is not None and not congelada:
+                _gravar_notas(a, part.get(p.pk, {}))
+        abertos.filter(origem=Atividade.QUIZ).exclude(partida_id__in=validas).delete()
     else:
-        registro.atividades.filter(origem=Atividade.QUIZ).delete()
+        abertos.filter(origem=Atividade.QUIZ).delete()
 
     return {'publico': publico, 'abertas': abertas}

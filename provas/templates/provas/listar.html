@@ -43,6 +43,7 @@
                 <a href="{% url 'provas:detalhe' p.uuid %}" class="btn btn-secondary btn-sm">Versões</a>
                 <a href="{% url 'provas:correcao_lote' p.uuid %}" class="btn btn-secondary btn-sm" title="Corrigir as Folhas de Resposta por fotos ou PDF escaneado"><i class="fas fa-layer-group" aria-hidden="true"></i> Corrigir</a>
                 <a href="{% url 'provas:relatorio' p.uuid %}" class="btn btn-secondary btn-sm"><i class="fas fa-chart-column" aria-hidden="true"></i> Relatório</a>
+                <a href="{% url 'provas:liberar_gabarito' p.uuid %}" class="btn btn-secondary btn-sm" title="{% if p.gabarito_liberado %}Gabarito liberado aos alunos{% elif p.gabarito_liberado_em %}Liberação do gabarito agendada{% else %}Marcar quando o aluno pode consultar o gabarito{% endif %}"><i class="fas {% if p.gabarito_liberado %}fa-lock-open{% elif p.gabarito_liberado_em %}fa-clock{% else %}fa-key{% endif %}" aria-hidden="true"></i> Gabarito ao aluno</a>
                 <a href="{% url 'provas:configurar' p.uuid %}" class="btn btn-secondary btn-sm">Editar</a>
                 {% else %}
                 <a href="{% url 'provas:questoes' p.uuid %}" class="btn btn-primary btn-sm">Continuar: escolher questões</a>

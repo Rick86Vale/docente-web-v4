@@ -33,7 +33,8 @@
     <nav class="rn-abas" aria-label="Períodos">
         {% for b in boletim.periodos %}
         <a href="?p={{ b.periodo.ordem }}" class="{% if aba == b.periodo.ordem %}ativa{% endif %}"{% if aba == b.periodo.ordem %} aria-current="page"{% endif %}>
-            {% if registro.periodo_atual_id == b.periodo.pk %}<span class="ponto" title="Período em andamento"></span>{% endif %}
+            {% if b.periodo.enviado %}<i class="fas fa-lock" aria-hidden="true" title="Notas enviadas"></i><span class="sr-only">(notas enviadas)</span>
+            {% elif registro.periodo_atual_id == b.periodo.pk %}<span class="ponto" title="Período em andamento"></span>{% endif %}
             {{ b.periodo.nome }}</a>
         {% endfor %}
         <a href="?p=geral" class="{% if aba == 'geral' %}ativa{% endif %}"{% if aba == 'geral' %} aria-current="page"{% endif %}>
@@ -59,12 +60,17 @@
             {{ atual.atividades|length }} atividade{{ atual.atividades|length|pluralize }}
         </span>
     </div>
+    {% if atual.periodo.enviado %}
+    <div class="rn-enviado" role="status"><i class="fas fa-lock" aria-hidden="true"></i>
+        <span><b>Notas de {{ atual.periodo.nome }} enviadas</b> em {{ atual.periodo.notas_enviadas_em|date:"d/m/Y \à\s H:i" }}.
+            Não dá mais para lançar nem alterar notas deste período, e os alunos já não veem "em andamento".</span></div>
+    {% endif %}
 
     {% if not atual.atividades %}
     <div class="rn-bloco rn-vazio"><i class="fas fa-list-check" aria-hidden="true"></i>
-        Nenhuma atividade em {{ atual.periodo.nome }}.<br>
+        Nenhuma atividade em {{ atual.periodo.nome }}.{% if not atual.periodo.enviado %}<br>
         <a href="{% url 'registro_notas:atividade_nova' registro.uuid %}?periodo={{ atual.periodo.ordem }}">Lance a primeira atividade</a>
-        — questionários e quiz desta turma aparecem aqui sozinhos.</div>
+        — questionários e quiz desta turma aparecem aqui sozinhos.{% endif %}</div>
     {% else %}
     <form method="post" id="form-media">{% csrf_token %}</form>
     <form method="post" id="form-notas">
@@ -82,12 +88,13 @@
                             {% if a.e_prova %}<span class="rn-selo prova">Prova</span>{% endif %}
                             <a href="{% url 'registro_notas:atividade_editar' registro.uuid a.uuid %}" title="Editar atividade">{{ a.titulo }}</a>
                             <span class="vale">vale {{ a.nota_maxima|floatformat:"-2" }}{% if a.peso != 1 %} · peso {{ a.peso|floatformat:"-2" }}{% endif %}</span>
-                            <button type="submit" form="form-media" formaction="{% url 'registro_notas:alternar_media' registro.uuid a.uuid %}"
+                            {% if not atual.periodo.enviado %}<button type="submit" form="form-media" formaction="{% url 'registro_notas:alternar_media' registro.uuid a.uuid %}"
                                     class="rn-media-btn{% if not a.contabilizar %} fora{% endif %}"
                                     title="{% if a.contabilizar %}Clique para tirar da média{% else %}Clique para pôr na média{% endif %}"
                                     aria-label="{{ a.titulo }}: {% if a.contabilizar %}entra na média — tirar{% else %}fora da média — incluir{% endif %}">
                                 <i class="fas {% if a.contabilizar %}fa-check{% else %}fa-ban{% endif %}" aria-hidden="true"></i>
                                 {% if a.contabilizar %}Na média{% else %}Fora da média{% endif %}</button>
+                            {% else %}<span class="rn-media-btn{% if not a.contabilizar %} fora{% endif %} fixo">{% if a.contabilizar %}Na média{% else %}Fora da média{% endif %}</span>{% endif %}
                         </th>
                         {% endfor %}
                         {% if atual.tem_provas and registro.prova_percentual %}
@@ -114,7 +121,7 @@
                                        value="{% if c.valor is not None %}{{ c.valor|floatformat:2 }}{% endif %}"
                                        placeholder="{% if c.situacao == 'zero' %}0{% else %}—{% endif %}"
                                        aria-label="{{ c.atividade.titulo }} — {{ linha.aluno.user.get_full_name|default:linha.aluno.user.username }}"
-                                       autocomplete="off">
+                                       autocomplete="off"{% if atual.periodo.enviado %} disabled{% endif %}>
                             {% endif %}
                         </td>
                         {% endfor %}
@@ -128,13 +135,30 @@
                 </tbody>
             </table>
         </div>
-        {% if tem_manuais %}
+        {% if tem_manuais and not atual.periodo.enviado %}
         <div class="rn-barra-salvar">
             <span class="aviso" id="aviso-notas">Digite as notas e salve. Campo vazio = sem nota. Vírgula ou ponto.</span>
             <button type="submit" class="btn btn-primary"><i class="fas fa-floppy-disk" aria-hidden="true"></i> Salvar notas de {{ atual.periodo.nome }}</button>
         </div>
         {% endif %}
     </form>
+    {% endif %}
+
+    <div class="rn-envio">
+        {% if atual.periodo.enviado %}
+        <span class="aviso">Precisa corrigir alguma nota? O ajuste reabre {{ atual.periodo.nome }} depois de confirmar a sua senha.</span>
+        <a href="{% url 'registro_notas:ajuste_notas' registro.uuid atual.periodo.ordem %}" class="btn btn-secondary">
+            <i class="fas fa-lock-open" aria-hidden="true"></i> Ajuste de notas</a>
+        {% else %}
+        <span class="aviso">Terminou {{ atual.periodo.nome }}? Envie as notas: o período fica fechado para alterações e o aluno deixa de ver "em andamento".</span>
+        <form method="post" action="{% url 'registro_notas:enviar_notas' registro.uuid atual.periodo.ordem %}" data-rn-enviar
+              data-confirmar="Enviar as notas de {{ atual.periodo.nome }}? Depois disso não dá para lançar nem alterar notas deste período sem o Ajuste de notas (com senha).">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-success"><i class="fas fa-paper-plane" aria-hidden="true"></i> Enviar notas de {{ atual.periodo.nome }}</button>
+        </form>
+        {% endif %}
+    </div>
+    {% if atual.atividades %}
     <div class="rn-legenda">
         <span><span class="rn-selo questionario">Questionário</span> / <span class="rn-selo quiz">Quiz</span> nota automática, não precisa digitar</span>
         <span><b>—</b> sem nota (fora da média)</span>
@@ -217,5 +241,17 @@
         form.addEventListener('submit', function () { sujo = false; });
         window.addEventListener('beforeunload', function (e) { if (sujo) { e.preventDefault(); e.returnValue = ''; } });
     })();
+    // "Enviar notas": não deixa enviar com notas digitadas e não salvas; pede confirmação
+    document.querySelectorAll('form[data-rn-enviar]').forEach(function (f) {
+        f.addEventListener('submit', function (e) {
+            const notas = document.getElementById('form-notas');
+            if (notas && notas.querySelector('input.nota.alterada')) {
+                e.preventDefault();
+                alert('Há notas digitadas e não salvas. Clique em "Salvar notas" antes de enviar.');
+                return;
+            }
+            if (!confirm(f.dataset.confirmar)) e.preventDefault();
+        });
+    });
 </script>
 {% endblock %}

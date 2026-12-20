@@ -25,6 +25,9 @@ urlpatterns = [
     path('backups/<int:backup_id>/baixar/', views.baixar_backup, name='baixar_backup'),
     path('backups/<int:backup_id>/restaurar/', views.restaurar_backup, name='restaurar_backup'),
     path('<uuid:uuid>/excluir/', views.excluir_prova, name='excluir'),
+    # Consulta do gabarito pelo aluno: o professor marca a abertura; o link/QR Code sai no rodapé da prova
+    path('<uuid:uuid>/liberar-gabarito/', views.liberar_gabarito, name='liberar_gabarito'),
+    path('consulta/<str:codigo>/', views.consulta_gabarito, name='consulta_gabarito'),
     path('leitor/', views.leitor, name='leitor'),
     path('leitor/<str:codigo>/', views.leitor, name='leitor_versao'),
     path('leitor/<str:codigo>/gabarito/', views.leitor_gabarito, name='leitor_gabarito'),

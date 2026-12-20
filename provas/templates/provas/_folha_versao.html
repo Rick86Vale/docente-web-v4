@@ -1,4 +1,5 @@
 {# Uma versão da prova pronta para imprimir. Espera: prova, versao, itens, com_gabarito (= versão do professor, com respostas), gerada_em #}
+        {% if versao.url_consulta and not com_gabarito %}<table class="pagina-q"><tbody><tr><td>{% endif %}
         {% if com_gabarito %}<p class="faixa-professor">Versão do professor — com respostas · não entregar ao aluno</p>{% endif %}
         <header class="cab">
             {% include 'provas/_cabecalho_institucional.html' %}
@@ -43,3 +44,5 @@
         </section>
         {% endif %}
         <p class="rodape-impressao"><span>{{ prova.codigo }} · versão {{ versao.numero|stringformat:"02d" }} de {{ prova.num_versoes|stringformat:"02d" }}</span><span>Gerado em {{ gerada_em|date:"d/m/Y H:i" }}</span></p>
+        {% if versao.url_consulta and not com_gabarito %}</td></tr></tbody>
+        <tfoot><tr><td>{% include 'provas/_rodape_consulta.html' %}</td></tr></tfoot></table>{% endif %}

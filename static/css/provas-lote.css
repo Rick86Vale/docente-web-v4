@@ -188,3 +188,28 @@ input.lt-r:focus { outline: none; border-color: var(--dw-indigo-500); box-shadow
 .bk-form { display: grid; gap: 12px; margin-bottom: 10px; }
 .bk-form .btn { justify-self: start; }
 .bk-baixado { display: flex; gap: 10px; align-items: center; margin: 0 0 14px; padding: 12px 16px; border-color: #bbf7d0; background: var(--dw-verde-claro); color: #14532d; font-size: .9rem; }
+
+/* ---------- Gabarito para o aluno (liberação) ---------- */
+.lg-cartao { padding: 26px 28px; }
+.lg-cartao h1 { margin: 8px 0 2px; font-size: 1.35rem; font-weight: 800; color: var(--dw-tinta); }
+.lg-nome { margin: 0 0 16px; color: var(--dw-suave); }
+.lg-estado { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; border: 1px solid; font-size: .92rem; }
+.lg-estado > i { margin-top: 3px; font-size: 1.05rem; }
+.lg-estado.aberto { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+.lg-estado.agendado { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.lg-estado.fechado { background: #f8fafc; border-color: var(--dw-linha); color: var(--dw-texto); }
+.lg-ajuda { margin: 14px 0 18px; color: var(--dw-texto); font-size: .9rem; line-height: 1.55; }
+.lg-form { display: grid; gap: 8px; padding-top: 16px; border-top: 1px solid var(--dw-linha); }
+.lg-form label { font-size: .9rem; font-weight: 700; color: var(--dw-tinta); }
+.lg-linha { display: flex; flex-wrap: wrap; gap: 10px; }
+.lg-linha input { flex: 1 1 220px; min-height: 44px; padding: 8px 12px; border-radius: 10px; font-size: 1rem; }
+.lg-linha input[aria-invalid="true"] { border-color: #dc2626; }
+.lg-acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.lg-acoes form { margin: 0; }
+.lg-sub { margin: 24px 0 8px; padding-top: 16px; border-top: 1px solid var(--dw-linha); font-size: 1rem; font-weight: 800; color: var(--dw-tinta); }
+.lg-versoes { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.lg-versoes li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--dw-linha); border-radius: 10px; }
+.lg-versoes a { font-weight: 700; font-size: .88rem; }
+.lg-versoes small { flex-basis: 100%; color: var(--dw-suave); word-break: break-all; }
+.lg-nota { margin: 12px 0 0; color: var(--dw-suave); font-size: .82rem; }
+@media (max-width: 640px) { .lg-cartao { padding: 20px 16px; } .lg-linha .btn, .lg-acoes .btn, .lg-acoes form { width: 100%; justify-content: center; } }

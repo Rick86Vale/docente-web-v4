@@ -211,6 +211,14 @@
         .navbar .nav-item { padding: 0 9px; gap: 7px; }
     }
 
+    /* Menu do aluno (7 itens): em telas médias sem os ícones dos itens, para caber com o menu da conta */
+    @media (min-width: 1280px) and (max-width: 1679px) {
+        .navbar .nav-aluno > li:not(.item-usuario) > .nav-item > i { display: none; }
+    }
+    @media (min-width: 1280px) and (max-width: 1439px) {
+        .navbar .nav-aluno > li > .nav-item { padding: 0 6px; font-size: .85rem; }
+    }
+
     @media (max-width: 480px) {
         .navbar .logo-texto small { display: none; }
         .navbar .logo-mark { width: 36px; height: 36px; }
@@ -243,7 +251,7 @@
         <i class="fas fa-bars" aria-hidden="true"></i>
     </button>
 
-    <ul class="nav-links" id="nav-links">
+    <ul class="nav-links{% if user.tipo_usuario == 'ALUNO' %} nav-aluno{% endif %}" id="nav-links">
     {% if user.is_authenticated %}
 
         {% if user.tipo_usuario == 'PROFESSOR' and not is_admin %}
@@ -401,6 +409,7 @@
                     <li><a href="{% url 'ver_disciplinas_aluno' %}" class="ver-todas"><i class="fas fa-arrow-right"></i> Ver todas</a></li>
                 </ul>
             </li>
+            <li><a href="{% url 'listar_turmas_aluno' %}" class="nav-item{% if p == '/minhas-turmas/' %} ativo{% endif %}"><i class="fas fa-users" aria-hidden="true"></i> Minhas turmas</a></li>
             <li><a href="{% url 'mural_em_construcao' %}" class="nav-item{% if p == '/mural/' or '/avisos/' in p %} ativo{% endif %}"><i class="fas fa-bullhorn" aria-hidden="true"></i> Mural de avisos</a></li>
             <li><a href="{% url 'listar_questionarios_aluno' %}" class="nav-item{% if p|slice:':10' == '/questoes/' %} ativo{% endif %}"><i class="fas fa-clock" aria-hidden="true"></i> Questionários Assíncronos</a></li>
             <li><a href="{% url 'quiz:aluno' %}" class="nav-item{% if p|slice:':6' == '/quiz/' %} ativo{% endif %}"><i class="fas fa-bolt" aria-hidden="true"></i> Quiz ao vivo</a></li>

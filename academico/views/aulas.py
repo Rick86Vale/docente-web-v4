@@ -171,9 +171,19 @@ def visualizar_aula(request, aula_id):
                     # Início da leitura (o servidor também exige o tempo mínimo ao marcar como lida)
                     request.session[f'leitura_inicio_{aula.pk}'] = timezone.now().timestamp()
 
+    # Anterior / próxima na ordem da barra de capítulos; o aluno só navega pelas aulas publicadas
+    visiveis = aula.disciplina.aulas.all() if e_autor else aula.disciplina.aulas.filter(publicado=True)
+    ids = list(visiveis.values_list('pk', flat=True))
+    pos = ids.index(aula.pk) if aula.pk in ids else None
+    vizinhas = Aula.objects.in_bulk([ids[i] for i in (pos - 1, pos + 1) if pos is not None and 0 <= i < len(ids)])
+    aula_anterior = vizinhas.get(ids[pos - 1]) if pos else None
+    proxima_aula = vizinhas.get(ids[pos + 1]) if pos is not None and pos + 1 < len(ids) else None
+
     return render(request, 'academico/aulas/visualizar_aula.html', {
         'aula': aula,
         'disciplina': aula.disciplina,
+        'aula_anterior': aula_anterior,
+        'proxima_aula': proxima_aula,
         'conteudo_html': aula.conteudo,
         'e_autor': e_autor,
         'eh_apresentacao': eh_apresentacao,

@@ -375,3 +375,101 @@ class HomeEAreaDoProfessorTest(Base):
     def test_aluno_nao_entra_na_area_do_professor(self):
         self.client.force_login(self.ana)
         self.assertNotEqual(self.client.get(reverse('area_professor')).status_code, 200)
+
+
+class EnvioDeNotasTest(Base):
+    """"Enviar notas" fecha o período; "Ajuste de notas" reabre com a senha do professor."""
+
+    def setUp(self):
+        super().setUp()
+        self.atv = Atividade.objects.create(registro=self.reg, periodo=self.p1, titulo='Lista 01', nota_maxima=10)
+        Nota.objects.create(atividade=self.atv, aluno=self.al_ana, valor=7)
+        self.url = reverse('registro_notas:registro', args=[self.reg.uuid])
+        self.enviar = reverse('registro_notas:enviar_notas', args=[self.reg.uuid, 1])
+        self.ajuste = reverse('registro_notas:ajuste_notas', args=[self.reg.uuid, 1])
+
+    def test_botao_enviar_aparece_e_envio_fecha_o_periodo(self):
+        r = self.client.get(self.url + '?p=1')
+        self.assertContains(r, 'Salvar notas de 1º Bimestre')
+        self.assertContains(r, f'action="{self.enviar}"')
+        self.assertRedirects(self.client.post(self.enviar), self.url + '?p=1')
+        self.p1.refresh_from_db()
+        self.assertTrue(self.p1.enviado)
+        r = self.client.get(self.url + '?p=1')
+        self.assertNotContains(r, 'Salvar notas de 1º Bimestre')
+        self.assertContains(r, f'href="{self.ajuste}"')
+        self.assertContains(r, 'Ajuste de notas')
+        self.assertContains(r, ' disabled>')
+
+    def test_periodo_enviado_nao_aceita_notas_nem_mudancas(self):
+        self.client.post(self.enviar)
+        self.client.post(self.url, {'p': '1', f'n_{self.atv.pk}_{self.al_ana.pk}': '10', f'n_{self.atv.pk}_{self.al_beto.pk}': '5'})
+        self.assertEqual(Nota.objects.get(atividade=self.atv, aluno=self.al_ana).valor, Decimal('7.00'))
+        self.assertFalse(Nota.objects.filter(aluno=self.al_beto).exists())
+        self.client.post(reverse('registro_notas:alternar_media', args=[self.reg.uuid, self.atv.uuid]))
+        self.client.post(reverse('registro_notas:atividade_excluir', args=[self.reg.uuid, self.atv.uuid]))
+        self.atv.refresh_from_db()
+        self.assertTrue(self.atv.contabilizar)
+        # Nova atividade não pode ir para o período enviado
+        r = self.client.post(reverse('registro_notas:atividade_nova', args=[self.reg.uuid]),
+                             {'titulo': 'Extra', 'periodo': self.p1.pk, 'tipo': Atividade.ATIVIDADE, 'nota_maxima': '10', 'peso': '1'})
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(Atividade.objects.filter(titulo='Extra').exists())
+        # Os outros períodos continuam abertos
+        a2 = Atividade.objects.create(registro=self.reg, periodo=self.p2, titulo='Lista 02')
+        self.client.post(self.url, {'p': '2', f'n_{a2.pk}_{self.al_ana.pk}': '9'})
+        self.assertEqual(Nota.objects.get(atividade=a2, aluno=self.al_ana).valor, Decimal('9.00'))
+
+    def test_notas_automaticas_ficam_congeladas(self):
+        q = self.questionario()
+        t = TentativaQuestionario.objects.create(questionario=q, aluno=self.ana, nota_obtida=Decimal('2'), finalizado=True)
+        self.client.post(self.enviar)
+        t.nota_obtida = Decimal('5')
+        t.save()
+        novo = self.questionario(titulo='Lista nova')
+        sincronizar(self.reg)
+        self.assertEqual(Nota.objects.get(atividade__questionario=q, aluno=self.al_ana).valor, Decimal('2.00'))
+        self.assertFalse(Atividade.objects.filter(questionario=novo).exists())   # não entra no período fechado
+        q.turmas.clear()                                                       # saiu da turma: continua no período enviado
+        sincronizar(self.reg)
+        self.assertTrue(Atividade.objects.filter(questionario=q).exists())
+
+    def test_aluno_nao_ve_em_andamento_depois_do_envio(self):
+        self.client.login(username='ana', password='x')
+        self.assertContains(self.client.get(reverse('registro_notas:minhas_notas')), 'em andamento')
+        self.client.login(username='prof', password='x')
+        self.client.post(self.enviar)
+        self.client.login(username='ana', password='x')
+        r = self.client.get(reverse('registro_notas:minhas_notas'))
+        self.assertNotContains(r, 'em andamento')
+        self.assertContains(r, 'notas fechadas')
+
+    def test_ajuste_pede_a_senha_e_reabre(self):
+        self.client.post(self.enviar)
+        self.assertContains(self.client.get(self.ajuste), 'senha da sua conta')
+        r = self.client.post(self.ajuste, {'senha': 'errada'})
+        self.assertContains(r, 'Senha incorreta', status_code=400)
+        self.p1.refresh_from_db()
+        self.assertTrue(self.p1.enviado)
+        self.assertRedirects(self.client.post(self.ajuste, {'senha': 'x'}), self.url + '?p=1')
+        self.p1.refresh_from_db()
+        self.assertFalse(self.p1.enviado)
+        self.client.post(self.url, {'p': '1', f'n_{self.atv.pk}_{self.al_ana.pk}': '10'})
+        self.assertEqual(Nota.objects.get(atividade=self.atv, aluno=self.al_ana).valor, Decimal('10.00'))
+
+    def test_ajuste_bloqueia_depois_de_muitas_senhas_erradas(self):
+        self.client.post(self.enviar)
+        for _ in range(5):
+            self.client.post(self.ajuste, {'senha': 'errada'})
+        r = self.client.post(self.ajuste, {'senha': 'x'})
+        self.assertContains(r, 'Muitas senhas erradas')
+        self.p1.refresh_from_db()
+        self.assertTrue(self.p1.enviado)
+
+    def test_outro_professor_nao_envia(self):
+        outro = User.objects.create_user('outro', password='x', tipo_usuario='PROFESSOR')
+        acesso.liberar(outro, LiberacaoProfessor.MENSAL)
+        self.client.force_login(outro)
+        self.assertEqual(self.client.post(self.enviar).status_code, 404)
+        self.p1.refresh_from_db()
+        self.assertFalse(self.p1.enviado)

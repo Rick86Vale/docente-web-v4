@@ -151,11 +151,25 @@ def remover_aluno_turma(request, aluno_id):
     messages.success(request, f"Matrícula do aluno {aluno.user.username} removida com sucesso.")
     return redirect('listar_alunos_turma', turma_id=aluno.turma_id if aluno.turma else 1)
 
+def _eh_aluno(user):
+    return user.is_authenticated and getattr(user, 'tipo_usuario', None) == 'ALUNO'
+
+
 @login_required
+@user_passes_test(_eh_aluno)
 def listar_turmas_aluno(request):
-    # Filtra as turmas onde o aluno está matriculado
-    turmas = Turma.objects.filter(alunos_na_turma__user=request.user)
-    return render(request, 'academico/listar_turmas_aluno.html', {'turmas': turmas})
+    """"Minhas turmas" (só no perfil de aluno): as turmas em que o aluno está matriculado e as disciplinas de cada uma."""
+    from django.db.models import Prefetch
+    from acesso.services import professores_com_alunos_bloqueados
+    turmas = (Turma.objects.filter(alunos_na_turma__user=request.user).distinct()
+              .select_related('professor', 'instituicao')
+              .prefetch_related(Prefetch('disciplinas', queryset=Disciplina.objects.order_by('nome')))
+              .order_by('-ano', 'nome'))
+    return render(request, 'academico/listar_turmas_aluno.html', {
+        'turmas': turmas,
+        # Professores sem acesso há mais de 90 dias: as disciplinas deles aparecem como indisponíveis
+        'professores_suspensos': professores_com_alunos_bloqueados(),
+    })
 
 # --- 4. ÁREAS DO CONHECIMENTO ---
 @login_required

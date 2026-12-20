@@ -472,6 +472,7 @@ def imprimir_versao(request, uuid):
     versao = get_object_or_404(VersaoProva.objects.select_related('prova'), uuid=uuid, prova__criador=request.user)
     _preparar_versao(versao)
     versao.url_leitor = _url_leitor(request, versao)
+    versao.url_consulta = _url_consulta(request, versao)
     return render(request, 'provas/imprimir.html', {
         'prova': versao.prova, 'versao': versao, 'itens': versao.itens_montados, **_contexto_folha(request, versao.prova)})
 
@@ -486,6 +487,7 @@ def imprimir_todas(request, uuid):
     for v in versoes:
         _preparar_versao(v)
         v.url_leitor = _url_leitor(request, v)
+        v.url_consulta = _url_consulta(request, v)
     contexto = _contexto_folha(request, prova)
     resumo = (f"{prova.codigo} · somente as Folhas de Resposta das {len(versoes)} versões (uma por página)"
               if contexto['so_folha'] else
@@ -528,6 +530,13 @@ def _url_leitor(request, versao):
     """Endereço gravado no QR Code da Folha de Resposta: abre o leitor já com o gabarito desta versão.
     Com settings.SITE_URL (ex.: https://docente.exemplo.com.br) o link independe de onde a prova foi impressa."""
     caminho = reverse('provas:leitor_versao', args=[versao.codigo])
+    base = (getattr(settings, 'SITE_URL', '') or '').rstrip('/')
+    return base + caminho if base else request.build_absolute_uri(caminho)
+
+
+def _url_consulta(request, versao):
+    """Link impresso (texto e QR Code) no rodapé das páginas de questões: o aluno consulta o gabarito da versão dele."""
+    caminho = reverse('provas:consulta_gabarito', args=[versao.codigo])
     base = (getattr(settings, 'SITE_URL', '') or '').rstrip('/')
     return base + caminho if base else request.build_absolute_uri(caminho)
 
@@ -921,4 +930,74 @@ def baixar_backup(request, backup_id):
     copia = get_object_or_404(ProvaBackup, pk=backup_id, professor=request.user)
     resposta = HttpResponse(backup.para_arquivo(copia.dados), content_type='application/json; charset=utf-8')
     resposta['Content-Disposition'] = f'attachment; filename="{backup.nome_arquivo(copia.codigo, copia.criado_em)}"'
+    return resposta
+
+
+# ===================================================================================
+# Consulta do gabarito pelo aluno (link/QR Code no rodapé da prova), liberada pelo professor
+# ===================================================================================
+def _ler_data_hora(texto):
+    """Valor de <input type="datetime-local"> (2026-12-20T14:30) no fuso do sistema; None se inválido."""
+    try:
+        valor = datetime.datetime.fromisoformat((texto or '').strip())
+    except ValueError:
+        return None
+    return timezone.make_aware(valor) if timezone.is_naive(valor) else valor
+
+
+@login_required
+@so_professor
+def liberar_gabarito(request, uuid):
+    """Define quando o aluno pode consultar o gabarito: numa data/hora marcada ou agora; ou fecha a consulta."""
+    prova = _prova_do_professor(request, uuid)
+    erro = ''
+    if request.method == 'POST':
+        acao = request.POST.get('acao')
+        if acao == 'agora':
+            prova.gabarito_liberado_em = timezone.now()
+            msg = 'Gabarito liberado: os alunos já podem consultar pelo link ou QR Code da prova.'
+        elif acao == 'fechar':
+            prova.gabarito_liberado_em = None
+            msg = 'Consulta do gabarito fechada. Os alunos veem o aviso de que ele ainda não foi liberado.'
+        else:
+            quando = _ler_data_hora(request.POST.get('abertura'))
+            if quando is None:
+                erro = 'Informe a data e a hora de abertura.'
+            else:
+                prova.gabarito_liberado_em = quando
+                local = timezone.localtime(quando)
+                msg = (f'Gabarito liberado desde {local:%d/%m/%Y às %H:%M}.' if quando <= timezone.now() else
+                       f'Gabarito será liberado em {local:%d/%m/%Y às %H:%M}.')
+        if not erro:
+            prova.save(update_fields=['gabarito_liberado_em', 'atualizada_em'])
+            messages.success(request, msg)
+            return redirect('provas:liberar_gabarito', uuid=prova.uuid)
+    versoes = list(prova.versoes.all())
+    for v in versoes:
+        v.url_consulta = _url_consulta(request, v)
+    abertura = timezone.localtime(prova.gabarito_liberado_em) if prova.gabarito_liberado_em else None
+    return render(request, 'provas/liberar_gabarito.html', {
+        'prova': prova, 'versoes': versoes, 'erro': erro, 'abertura': abertura,
+        'agendado': abertura is not None and not prova.gabarito_liberado,
+        'valor_campo': (abertura or (timezone.localtime() + datetime.timedelta(days=1)).replace(
+            hour=8, minute=0)).strftime('%Y-%m-%dT%H:%M'),
+    }, status=400 if erro else 200)
+
+
+def consulta_gabarito(request, codigo):
+    """Página pública aberta pelo QR Code do rodapé da prova: o gabarito da versão, depois de liberado.
+    Antes disso, só o aviso (com a data marcada, se houver). O professor dono vê uma prévia a qualquer momento."""
+    versao = get_object_or_404(VersaoProva.objects.select_related('prova'), codigo=(codigo or '').strip().upper())
+    prova = versao.prova
+    previa = request.user.is_authenticated and prova.criador_id == request.user.pk
+    liberado = prova.gabarito_liberado
+    if liberado or previa:
+        _preparar_versao(versao)
+    abertura = timezone.localtime(prova.gabarito_liberado_em) if prova.gabarito_liberado_em else None
+    resposta = render(request, 'provas/consulta_gabarito.html', {
+        'prova': prova, 'versao': versao, 'liberado': liberado, 'previa': previa and not liberado,
+        'mostrar': liberado or previa, 'abertura': abertura,
+        'itens': getattr(versao, 'itens_montados', []),
+    })
+    resposta['X-Robots-Tag'] = 'noindex'
     return resposta

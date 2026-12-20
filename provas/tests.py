@@ -357,3 +357,91 @@ class ExclusaoEBackupTest(BaseProva):
 def correcao_gabarito(versao):
     from .correcao import gabarito_versao
     return gabarito_versao(versao)
+
+
+class GabaritoAoAlunoTest(BaseProva):
+    """O professor marca quando o aluno pode consultar o gabarito; o link/QR Code sai no rodapé das questões."""
+
+    def setUp(self):
+        super().setUp()
+        self.url = reverse('provas:liberar_gabarito', args=[self.prova.uuid])
+        self.consulta = reverse('provas:consulta_gabarito', args=[self.v2.codigo])
+
+    def ver_como_aluno(self, codigo=None):
+        self.client.logout()
+        return self.client.get(reverse('provas:consulta_gabarito', args=[codigo or self.v2.codigo]))
+
+    def test_lista_tem_o_botao(self):
+        self.assertContains(self.client.get(reverse('provas:listar')), f'href="{self.url}"')
+
+    def test_fechado_por_padrao(self):
+        r = self.ver_como_aluno()
+        self.assertContains(r, 'ainda não foi liberado')
+        self.assertNotContains(r, 'Porta do HTTP?')
+
+    def test_liberar_agora(self):
+        self.assertRedirects(self.client.post(self.url, {'acao': 'agora'}), self.url)
+        self.prova.refresh_from_db()
+        self.assertTrue(self.prova.gabarito_liberado)
+        r = self.ver_como_aluno()
+        self.assertContains(r, 'Porta do HTTP?')
+        # V2: posição 1 = Q2 com a ordem C, A, B → o "80" é a letra B
+        self.assertContains(r, '<li class="correta"><span class="letra">B)</span>')
+        self.assertContains(r, '<li><span>1</span><b>B</b></li>', html=False)
+
+    def test_agendar_e_fechar(self):
+        import datetime
+        from django.utils import timezone
+        amanha = timezone.localtime() + datetime.timedelta(days=1)
+        self.client.post(self.url, {'acao': 'agendar', 'abertura': amanha.strftime('%Y-%m-%dT%H:%M')})
+        self.prova.refresh_from_db()
+        self.assertIsNotNone(self.prova.gabarito_liberado_em)
+        self.assertFalse(self.prova.gabarito_liberado)
+        r = self.ver_como_aluno()
+        self.assertContains(r, 'Ele abre em')
+        self.assertContains(r, amanha.strftime('%d/%m/%Y'))
+        self.client.force_login(self.prof)
+        ontem = timezone.localtime() - datetime.timedelta(days=1)
+        self.client.post(self.url, {'acao': 'agendar', 'abertura': ontem.strftime('%Y-%m-%dT%H:%M')})
+        self.prova.refresh_from_db()
+        self.assertTrue(self.prova.gabarito_liberado)
+        self.client.post(self.url, {'acao': 'fechar'})
+        self.prova.refresh_from_db()
+        self.assertIsNone(self.prova.gabarito_liberado_em)
+
+    def test_data_invalida(self):
+        r = self.client.post(self.url, {'acao': 'agendar', 'abertura': 'amanhã'})
+        self.assertContains(r, 'Informe a data e a hora', status_code=400)
+
+    def test_professor_ve_previa_antes_de_liberar(self):
+        r = self.client.get(self.consulta)
+        self.assertContains(r, 'Prévia do professor')
+        self.assertContains(r, 'Porta do HTTP?')
+
+    def test_outro_professor_nao_configura(self):
+        outro = User.objects.create_user('outro', password='x', tipo_usuario='PROFESSOR')
+        acesso.liberar(outro, LiberacaoProfessor.MENSAL)
+        self.client.force_login(outro)
+        self.assertEqual(self.client.post(self.url, {'acao': 'agora'}).status_code, 404)
+        r = self.client.get(self.consulta)              # e não ganha prévia
+        self.assertContains(r, 'ainda não foi liberado')
+
+    def test_codigo_inexistente(self):
+        self.assertEqual(self.ver_como_aluno('XYZ-99').status_code, 404)
+
+    def test_rodape_com_qr_nas_questoes_e_nao_na_folha(self):
+        r = self.client.get(reverse('provas:imprimir', args=[self.v1.uuid]))
+        html = r.content.decode()
+        self.assertEqual(html.count('class="rodape-consulta"'), 1)
+        self.assertIn('<tfoot>', html)
+        self.assertIn(f'http://testserver{reverse("provas:consulta_gabarito", args=[self.v1.codigo])}', html)
+        # O rodapé fica depois da Folha de Resposta (que vem antes, sem ele)
+        self.assertLess(html.index('class="folha fr"'), html.index('class="pagina-q"'))
+        self.assertNotIn('rodape-consulta', html[html.index('class="folha fr"'):html.index('class="folha rosto"')])
+        # Versão do professor (com respostas) não leva o QR do aluno
+        r = self.client.get(reverse('provas:imprimir', args=[self.v1.uuid]) + '?gabarito=1')
+        self.assertNotContains(r, 'class="rodape-consulta"')
+        # Todas as versões: um rodapé por versão, cada um com o seu código
+        r = self.client.get(reverse('provas:imprimir_todas', args=[self.prova.uuid]))
+        self.assertContains(r, 'class="rodape-consulta"', count=2)
+        self.assertContains(r, reverse('provas:consulta_gabarito', args=[self.v2.codigo]))

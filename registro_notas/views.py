@@ -18,7 +18,7 @@ from academico.permissoes import eh_professor_ou_staff
 
 from .calculo import calcular
 from .forms import AtividadeForm, ConfigurarRegistroForm
-from .models import Atividade, Nota, RegistroNotas
+from .models import Atividade, Nota, Periodo, RegistroNotas
 from .sincronizacao import sincronizar
 
 
@@ -115,6 +115,10 @@ def registro(request, pk):
     atual = None if aba == 'geral' else next(b for b in boletim['periodos'] if b['periodo'].ordem == aba)
 
     if request.method == 'POST' and atual is not None:
+        if atual['periodo'].enviado:
+            messages.error(request, f"As notas de {atual['periodo'].nome} já foram enviadas. Para mudar alguma, "
+                                    "use \"Ajuste de notas\" (pede a sua senha).")
+            return redirect(_url_registro(registro, aba))
         salvas, erros = _salvar_notas(request, atual, alunos)
         if salvas:
             messages.success(request, f"{salvas} nota{'s' if salvas != 1 else ''} salva{'s' if salvas != 1 else ''}.")
@@ -130,6 +134,80 @@ def registro(request, pk):
         'form_aluno': AdicionarAlunoTurmaForm(),
         'credenciais': request.session.pop(f'registro_notas_cred_{registro.pk}', None),
     })
+
+
+def _bloqueado(request, registro, periodo):
+    """Período com as notas enviadas: avisa e devolve True (a ação não é feita)."""
+    if periodo.enviado:
+        messages.error(request, f"As notas de {periodo.nome} já foram enviadas: atividades e notas desse período não "
+                                "podem ser alteradas. Para mudar, use \"Ajuste de notas\" (pede a sua senha).")
+        return True
+    return False
+
+
+# Envio das notas do período (fecha) e "Ajuste de notas" (reabre com a senha do professor)
+MAX_SENHAS_ERRADAS = 5
+BLOQUEIO_SENHA_MIN = 15
+
+
+def _periodo_do_registro(registro, ordem):
+    return get_object_or_404(Periodo, registro=registro, ordem=ordem)
+
+
+def _bloqueio_senha(request):
+    """Minutos restantes de bloqueio depois de muitas senhas erradas (0 = liberado)."""
+    agora = timezone.now().timestamp()
+    falhas = [t for t in request.session.get('notas_senha_falhas', []) if agora - t < BLOQUEIO_SENHA_MIN * 60]
+    request.session['notas_senha_falhas'] = falhas
+    if len(falhas) >= MAX_SENHAS_ERRADAS:
+        return max(1, round((BLOQUEIO_SENHA_MIN * 60 - (agora - falhas[0])) / 60))
+    return 0
+
+
+@login_required
+@user_passes_test(eh_professor_ou_staff)
+@require_POST
+def enviar_notas(request, pk, ordem):
+    """Fecha o período: não dá mais para lançar nem alterar notas, e o aluno deixa de ver "em andamento"."""
+    registro = _registro_do_professor(request, pk)
+    periodo = _periodo_do_registro(registro, ordem)
+    if periodo.enviado:
+        messages.info(request, f"As notas de {periodo.nome} já tinham sido enviadas.")
+    else:
+        sincronizar(registro)               # grava as notas automáticas mais recentes antes de congelar
+        periodo.notas_enviadas_em = timezone.now()
+        periodo.save(update_fields=['notas_enviadas_em'])
+        messages.success(request, f"Notas de {periodo.nome} enviadas. Para mudar alguma, use \"Ajuste de notas\".")
+    return redirect(_url_registro(registro, periodo.ordem))
+
+
+@login_required
+@user_passes_test(eh_professor_ou_staff)
+def ajuste_notas(request, pk, ordem):
+    """Reabre um período com as notas enviadas, depois de confirmar a senha da conta."""
+    registro = _registro_do_professor(request, pk)
+    periodo = _periodo_do_registro(registro, ordem)
+    if not periodo.enviado:
+        return redirect(_url_registro(registro, periodo.ordem))
+    erro = ''
+    bloqueio = _bloqueio_senha(request)
+    if request.method == 'POST' and not bloqueio:
+        if not request.user.has_usable_password():
+            erro = 'Sua conta não tem senha cadastrada: defina uma senha no seu perfil para poder ajustar notas.'
+        elif not request.user.check_password(request.POST.get('senha', '')):
+            request.session['notas_senha_falhas'] = request.session.get('notas_senha_falhas', []) + [timezone.now().timestamp()]
+            bloqueio = _bloqueio_senha(request)
+            restantes = MAX_SENHAS_ERRADAS - len(request.session['notas_senha_falhas'])
+            erro = 'Senha incorreta.' + (f' Mais {restantes} tentativa{"s" if restantes > 1 else ""} antes do bloqueio.' if restantes > 0 else '')
+        else:
+            request.session.pop('notas_senha_falhas', None)
+            periodo.notas_enviadas_em = None
+            periodo.save(update_fields=['notas_enviadas_em'])
+            messages.success(request, f"{periodo.nome} reaberto para ajuste. Depois de corrigir, salve e envie as notas de novo.")
+            return redirect(_url_registro(registro, periodo.ordem))
+    return render(request, 'registro_notas/ajuste_notas.html', {
+        'registro': registro, 'periodo': periodo, 'erro': erro, 'bloqueio': bloqueio,
+    }, status=400 if erro else 200)
 
 
 def _ler_decimal(texto):
@@ -240,6 +318,11 @@ def atividade_form(request, pk, atividade_pk=None):
     """Nova atividade (manual) ou edição de qualquer atividade (automática: só período, tipo, peso e média)."""
     registro = _registro_do_professor(request, pk)
     atividade = get_object_or_404(Atividade, pk=atividade_pk, registro=registro) if atividade_pk else None
+    if atividade is not None and _bloqueado(request, registro, atividade.periodo):
+        return redirect(_url_registro(registro, atividade.periodo.ordem))
+    if not registro.periodos.filter(notas_enviadas_em__isnull=True).exists():
+        messages.error(request, "Todos os períodos estão com as notas enviadas. Use \"Ajuste de notas\" para reabrir um.")
+        return redirect(_url_registro(registro))
     if request.method == 'POST':
         form = AtividadeForm(request.POST, instance=atividade, registro=registro)
         if form.is_valid():
@@ -252,8 +335,9 @@ def atividade_form(request, pk, atividade_pk=None):
         inicial = {}
         if atividade is None:
             ordem = request.GET.get('periodo')
-            periodo = (registro.periodos.filter(ordem=ordem).first() if ordem and ordem.isdigit() else None) \
-                or registro.periodo_atual or registro.periodos.first()
+            abertos = registro.periodos.filter(notas_enviadas_em__isnull=True)
+            periodo = (abertos.filter(ordem=ordem).first() if ordem and ordem.isdigit() else None) \
+                or abertos.filter(pk=registro.periodo_atual_id).first() or abertos.first()
             inicial = {'periodo': periodo, 'nota_maxima': registro.escala,
                        'tipo': Atividade.PROVA if request.GET.get('tipo') == 'prova' else Atividade.ATIVIDADE,
                        'contabilizar': True}
@@ -270,6 +354,8 @@ def alternar_media(request, pk, atividade_pk):
     """Põe ou tira uma atividade (questionário, quiz, prova ou trabalho) da média, direto da tabela."""
     registro = _registro_do_professor(request, pk)
     atividade = get_object_or_404(Atividade, pk=atividade_pk, registro=registro)
+    if _bloqueado(request, registro, atividade.periodo):
+        return redirect(_url_registro(registro, atividade.periodo.ordem))
     atividade.contabilizar = not atividade.contabilizar
     atividade.save(update_fields=['contabilizar'])
     messages.success(request, f"\"{atividade.titulo}\" " + ("agora entra na média." if atividade.contabilizar
@@ -284,6 +370,8 @@ def atividade_excluir(request, pk, atividade_pk):
     registro = _registro_do_professor(request, pk)
     atividade = get_object_or_404(Atividade, pk=atividade_pk, registro=registro)
     ordem = atividade.periodo.ordem
+    if _bloqueado(request, registro, atividade.periodo):
+        return redirect(_url_registro(registro, ordem))
     if atividade.automatica:
         messages.error(request, "Atividades automáticas saem do registro quando o questionário/quiz é excluído "
                                 "ou deixa a turma. Para tirá-la da média, desmarque \"Entra na média\".")

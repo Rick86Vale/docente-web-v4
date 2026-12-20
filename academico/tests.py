@@ -143,3 +143,91 @@ class RecursosDaAulaTest(TestCase):
         for nome in ('gerenciar_videos', 'gerenciar_pdfs', 'gerenciar_links'):
             self.assertContains(r, f'href="{reverse(nome, args=[self.aula.uuid])}" class="btn btn-primary"')
         self.assertNotContains(r, 'class="btn-primary"')
+
+
+class MinhasTurmasAlunoTest(TestCase):
+    """"Minhas turmas": só para o aluno, com as turmas dele e as disciplinas de cada uma."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        from academico.models import Aluno, Turma
+        User = get_user_model()
+        self.prof = User.objects.create_user('prof', password='x', tipo_usuario='PROFESSOR', first_name='Rita')
+        self.ana = User.objects.create_user('ana', password='x', tipo_usuario='ALUNO')
+        redes = Disciplina.objects.create(nome='Redes', professor=self.prof)
+        algo = Disciplina.objects.create(nome='Algoritmos', professor=self.prof)
+        outra = Disciplina.objects.create(nome='Química', professor=self.prof)
+        self.t1 = Turma.objects.create(nome='2º A', professor=self.prof)
+        self.t1.disciplinas.add(redes, algo)
+        vazia = Turma.objects.create(nome='Reforço', professor=self.prof)
+        alheia = Turma.objects.create(nome='3º B', professor=self.prof)
+        alheia.disciplinas.add(outra)
+        aluno = Aluno.objects.create(user=self.ana)
+        aluno.turmas.add(self.t1, vazia)
+        self.url = reverse('listar_turmas_aluno')
+
+    def test_lista_turmas_e_disciplinas_do_aluno(self):
+        self.client.login(username='ana', password='x')
+        r = self.client.get(self.url)
+        self.assertContains(r, '2º A')
+        self.assertContains(r, 'Redes')
+        self.assertContains(r, 'Algoritmos')
+        self.assertContains(r, 'Reforço')
+        self.assertContains(r, 'Nenhuma disciplina foi disponibilizada')
+        self.assertContains(r, 'Rita')
+        self.assertNotContains(r, '3º B')
+        self.assertNotContains(r, 'Química')
+        self.assertContains(r, f'href="{self.url}"')          # item no menu do aluno
+
+    def test_professor_nao_tem_a_tela_nem_o_menu(self):
+        self.client.login(username='prof', password='x')
+        self.assertNotEqual(self.client.get(self.url).status_code, 200)
+        acesso.liberar(self.prof, LiberacaoProfessor.MENSAL)
+        self.assertNotContains(self.client.get('/'), f'href="{self.url}"')     # início do professor: sem o item
+
+
+class NavegacaoAulaCelularTest(TestCase):
+    """Anterior/próxima (topo, só no smartphone) e "Voltar ao topo" na visualização da aula."""
+
+    def setUp(self):
+        from academico.models import Aluno
+        self.prof = User.objects.create_user('prof', password='x', tipo_usuario='PROFESSOR')
+        acesso.liberar(self.prof, LiberacaoProfessor.MENSAL)
+        self.disc = Disciplina.objects.create(nome='Redes', professor=self.prof)
+        self.a1 = Aula.objects.create(disciplina=self.disc, titulo='Apresentação', conteudo='x', ordem=1, publicado=True)
+        self.a2 = Aula.objects.create(disciplina=self.disc, titulo='Rascunho', conteudo='x', ordem=2, publicado=False)
+        self.a3 = Aula.objects.create(disciplina=self.disc, titulo='Camadas', conteudo='x', ordem=3, publicado=True)
+        turma = Turma.objects.create(nome='2º A', professor=self.prof)
+        turma.disciplinas.add(self.disc)
+        self.ana = User.objects.create_user('ana', password='x', tipo_usuario='ALUNO')
+        Aluno.objects.create(user=self.ana).turmas.add(turma)
+
+    def ver(self, aula):
+        return self.client.get(reverse('visualizar_aula', args=[aula.uuid]))
+
+    def url(self, aula):
+        return reverse('visualizar_aula', args=[aula.uuid])
+
+    def test_autor_navega_por_todas_inclusive_rascunho(self):
+        self.client.force_login(self.prof)
+        r = self.ver(self.a2)
+        self.assertContains(r, 'nav-aulas-topo')
+        self.assertContains(r, f'href="{self.url(self.a1)}" class="btn btn-outline-primary"')
+        self.assertContains(r, f'href="{self.url(self.a3)}" class="btn btn-primary"')
+        self.assertContains(r, 'Voltar ao topo')
+
+    def test_aluno_pula_o_rascunho_e_ve_os_limites(self):
+        self.client.force_login(self.ana)
+        r = self.ver(self.a1)
+        self.assertContains(r, f'href="{self.url(self.a3)}" class="btn btn-primary"')
+        self.assertContains(r, 'btn btn-outline-primary disabled')       # primeira: sem anterior
+        self.assertNotContains(r, self.url(self.a2) + '" class="btn')
+        r = self.ver(self.a3)
+        self.assertContains(r, f'href="{self.url(self.a1)}" class="btn btn-outline-primary"')
+        self.assertContains(r, 'btn btn-primary disabled')               # última: sem próxima
+
+    def test_voltar_ao_topo_vem_antes_dos_recursos(self):
+        self.client.force_login(self.prof)
+        html = self.ver(self.a3).content.decode()
+        self.assertLess(html.index('data-voltar-topo'), html.index('class="sidebar-recursos"'))
+        self.assertLess(html.index('class="markdown-body"'), html.index('data-voltar-topo'))
