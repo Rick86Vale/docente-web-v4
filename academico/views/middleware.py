@@ -36,3 +36,32 @@ class ActiveUserMiddleware:
 
         response = self.get_response(request)
         return response
+
+class DisciplinaConcluidaMiddleware:
+    """Converte DisciplinaConcluida (academico.permissoes) numa resposta amigável: em requisições
+    fetch/JSON responde 423 com a mensagem; nas demais, mostra um aviso e volta para os detalhes
+    da disciplina, onde o professor pode reabri-la com a senha."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        return self.get_response(request)
+
+    def process_exception(self, request, exception):
+        from django.contrib import messages
+        from django.http import JsonResponse
+        from django.shortcuts import redirect
+        from academico.permissoes import DisciplinaConcluida
+        if not isinstance(exception, DisciplinaConcluida):
+            return None
+        texto = (f"A disciplina “{exception.disciplina.nome}” está concluída e o conteúdo está protegido "
+                 "contra alterações. Para editar, reabra a disciplina com a sua senha.")
+        quer_json = ('application/json' in request.headers.get('Accept', '')
+                     or 'application/json' in request.headers.get('Content-Type', '')
+                     or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+                     or request.headers.get('X-CSRFToken'))
+        if quer_json:
+            return JsonResponse({'status': 'error', 'erro': texto, 'message': texto}, status=423)
+        messages.warning(request, texto)
+        return redirect('detalhes_disciplina', pk=exception.disciplina.uuid)

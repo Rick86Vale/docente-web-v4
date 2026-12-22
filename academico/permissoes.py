@@ -20,17 +20,37 @@ def eh_dono_ou_staff(user, professor_id):
     return user.is_authenticated and (user.is_staff or user.pk == professor_id)
 
 
-def disciplina_do_professor(request, pk):
+class DisciplinaConcluida(Exception):
+    """Tentativa de alterar o conteúdo de uma disciplina concluída. O DisciplinaConcluidaMiddleware
+    transforma em aviso + volta para "Detalhes da disciplina" (ou JSON 423 em requisições fetch)."""
+
+    def __init__(self, disciplina):
+        self.disciplina = disciplina
+        super().__init__(f"A disciplina “{disciplina.nome}” está concluída.")
+
+
+def exigir_disciplina_editavel(disciplina):
+    if disciplina.concluida:
+        raise DisciplinaConcluida(disciplina)
+
+
+def disciplina_do_professor(request, pk, editar=False):
+    """editar=True: também recusa (DisciplinaConcluida) se a disciplina estiver concluída."""
     disciplina = get_object_or_404(Disciplina, pk=pk)
     if not eh_dono_ou_staff(request.user, disciplina.professor_id):
         raise Http404
+    if editar:
+        exigir_disciplina_editavel(disciplina)
     return disciplina
 
 
-def aula_do_professor(request, pk):
+def aula_do_professor(request, pk, editar=False):
+    """editar=True: também recusa (DisciplinaConcluida) se a disciplina da aula estiver concluída."""
     aula = get_object_or_404(Aula.objects.select_related("disciplina"), pk=pk)
     if not eh_dono_ou_staff(request.user, aula.disciplina.professor_id):
         raise Http404
+    if editar:
+        exigir_disciplina_editavel(aula.disciplina)
     return aula
 
 

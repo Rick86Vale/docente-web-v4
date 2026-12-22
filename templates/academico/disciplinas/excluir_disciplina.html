@@ -1,0 +1,76 @@
+<!-- path: templates/academico/disciplinas/excluir_disciplina.html -->
+{% extends 'base.html' %}
+{% load static icones_disciplinas %}
+{% block title %}Excluir disciplina · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/disciplinas.css' %}">{% endblock %}
+
+{% block content %}
+<div class="dc" style="max-width: 720px;">
+    <header class="dc-hero dc-hero-compacto" style="--dc-grad: {{ disciplina.gradiente_css }};">
+        <a href="{% url 'detalhes_disciplina' disciplina.uuid %}" class="dc-hero-voltar"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar à disciplina</a>
+        <div class="dc-hero-cab">
+            <span class="dc-hero-ic">{% icone_disciplina disciplina.icone %}</span>
+            <div>
+                <span class="dc-sobretitulo">Excluir disciplina</span>
+                <h1>{{ disciplina.nome }}</h1>
+            </div>
+        </div>
+        <div class="dc-hero-meta">
+            <span class="dc-chip codigo">{{ disciplina.codigo }}</span>
+            {% if disciplina.concluida %}<span class="dc-selo-concluida"><i class="fas fa-circle-check" aria-hidden="true"></i> Concluída</span>{% endif %}
+        </div>
+    </header>
+
+    <section class="dc-painel dc-painel-perigo">
+        <h2 class="dc-painel-titulo">Esta ação não pode ser desfeita</h2>
+        <p class="dc-texto">Ao confirmar, o sistema baixa um <b>backup completo (.zip)</b>, o mesmo pacote de “Exportar disciplina”, e então apaga a disciplina. Confira o que será afetado:</p>
+        {% if impacto %}
+        <table class="dc-impacto">
+            <thead><tr><th scope="col">Item</th><th scope="col" class="n">Quantidade</th><th scope="col">Efeito</th></tr></thead>
+            <tbody>
+            {% for item in impacto %}
+                <tr><td>{{ item.rotulo }}</td><td class="n">{{ item.total }}</td>
+                    <td><span class="dc-efeito {% if item.efeito == 'será apagado' %}apaga{% else %}vinculo{% endif %}">{{ item.efeito }}</span></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="dc-texto">A disciplina não tem aulas, recursos nem vínculos.</p>
+        {% endif %}
+
+        <div class="dc-alternativa">
+            <i class="fas fa-lightbulb" aria-hidden="true"></i>
+            <div><b>Quer só guardar ou reaproveitar o material?</b> Exporte a disciplina: o pacote preserva o gradiente, o ícone, os textos, as imagens, os links e os recursos das aulas, e pode ser importado depois.
+                <a href="{% url 'exportar_disciplina_zip' disciplina.uuid %}" class="btn btn-sm btn-primary"><i class="fas fa-file-zipper" aria-hidden="true"></i> Exportar disciplina (.zip)</a>
+                {% if not disciplina.concluida %}<a href="{% url 'concluir_disciplina' disciplina.uuid %}" class="btn btn-sm btn-success"><i class="fas fa-circle-check" aria-hidden="true"></i> Concluir em vez de excluir</a>{% endif %}
+            </div>
+        </div>
+
+        <form method="post" class="dc-form-senha" novalidate>
+            {% csrf_token %}
+            {% for erro in erros_extra %}<p class="dc-erro" role="alert"><i class="fas fa-circle-exclamation" aria-hidden="true"></i> {{ erro }}</p>{% endfor %}
+            {% if disciplina.concluida %}
+            <label for="confirmar_codigo">Esta disciplina está concluída. Digite o código <code>{{ disciplina.codigo }}</code> para confirmar</label>
+            <input type="text" name="confirmar_codigo" id="confirmar_codigo" autocomplete="off" spellcheck="false" class="form-control" value="{{ request.POST.confirmar_codigo|default:'' }}">
+            <label class="dc-ciente"><input type="checkbox" name="ciente" value="1"{% if request.POST.ciente %} checked{% endif %}> Entendo que a disciplina e os itens marcados como “será apagado” serão removidos definitivamente.</label>
+            {% endif %}
+            <label for="{{ form.senha.id_for_label }}">Sua senha de usuário</label>
+            {{ form.senha }}
+            {% for erro in form.senha.errors %}<p class="dc-erro" role="alert"><i class="fas fa-circle-exclamation" aria-hidden="true"></i> {{ erro }}</p>{% endfor %}
+            <div class="dc-form-botoes">
+                <a href="{% url 'detalhes_disciplina' disciplina.uuid %}" class="btn btn-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-danger"><i class="fas fa-trash" aria-hidden="true"></i> Baixar backup e excluir</button>
+            </div>
+        </form>
+    </section>
+</div>
+<script>
+    // Depois do download do backup, o servidor cria este cookie: volta para a lista de disciplinas
+    setInterval(function () {
+        if (document.cookie.indexOf('download_backup_realizado=true') !== -1) {
+            document.cookie = 'download_backup_realizado=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+            window.location.href = "{% url 'listar_disciplinas' %}";
+        }
+    }, 500);
+</script>
+{% endblock %}

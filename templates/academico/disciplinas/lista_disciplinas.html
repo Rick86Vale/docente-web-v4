@@ -10,7 +10,13 @@
         <div>
             <span class="dc-sobretitulo">Área do professor</span>
             <h1>Minhas disciplinas</h1>
-            <p>{{ total }} disciplina{{ total|pluralize }}{% if disciplinas_por_area|length > 1 %} em {{ disciplinas_por_area|length }} áreas{% endif %}. Cada uma tem o seu padrão de cores, que acompanha a exportação.</p>
+            <p>{% if filtro == 'concluidas' %}Mostrando {{ total }} disciplina{{ total|pluralize }} concluída{{ total|pluralize }} de {{ total_todas }}.{% else %}{{ total }} disciplina{{ total|pluralize }}{% if disciplinas_por_area|length > 1 %} em {{ disciplinas_por_area|length }} áreas{% endif %}. Cada uma tem o seu padrão de cores, que acompanha a exportação.{% endif %}</p>
+            <nav class="dc-filtro" aria-label="Filtrar disciplinas">
+                <a href="{% url 'listar_disciplinas' %}" class="dc-filtro-op{% if filtro == 'todas' %} ativo{% endif %}"{% if filtro == 'todas' %} aria-current="page"{% endif %}>
+                    <i class="fas fa-layer-group" aria-hidden="true"></i> Todas <span class="dc-filtro-n">{{ total_todas }}</span></a>
+                <a href="{% url 'listar_disciplinas' %}?filtro=concluidas" class="dc-filtro-op{% if filtro == 'concluidas' %} ativo{% endif %}"{% if filtro == 'concluidas' %} aria-current="page"{% endif %}>
+                    <i class="fas fa-circle-check" aria-hidden="true"></i> Concluídas <span class="dc-filtro-n">{{ total_concluidas }}</span></a>
+            </nav>
         </div>
         <div class="dc-acoes">
             <a href="{% url 'importar_disciplina' %}" class="btn btn-secondary"><i class="fas fa-file-import" aria-hidden="true"></i> Importar disciplina</a>
@@ -23,10 +29,13 @@
         <h2 class="dc-area-titulo" id="area-{{ forloop.counter }}">{{ area }} <small>{{ disc_list|length }}</small></h2>
         <div class="dc-grade">
             {% for d in disc_list %}
-            <article class="dc-card" style="--dc-grad: {{ d.gradiente_css }}; --dc-cor: {{ d.cor_destaque }};">
+            <article class="dc-card{% if d.concluida %} concluida{% endif %}" style="--dc-grad: {{ d.gradiente_css }}; --dc-cor: {{ d.cor_destaque }};">
                 <div class="dc-card-topo">
                     <span class="dc-card-ic">{% icone_disciplina d.icone %}</span>
-                    <span class="dc-codigo">{{ d.codigo }}</span>
+                    <span class="dc-card-topo-linha">
+                        <span class="dc-codigo">{{ d.codigo }}</span>
+                        {% if d.concluida %}<span class="dc-selo-concluida" title="Concluída{% if d.data_conclusao %} em {{ d.data_conclusao|date:'d/m/Y' }}{% endif %}: conteúdo protegido contra edição"><i class="fas fa-circle-check" aria-hidden="true"></i> Concluída</span>{% endif %}
+                    </span>
                     <h3><a href="{% url 'detalhes_disciplina' d.uuid %}">{{ d.nome }}</a></h3>
                 </div>
                 <div class="dc-card-corpo">
@@ -40,18 +49,26 @@
                 </div>
                 <div class="dc-card-rodape">
                     <a href="{% url 'detalhes_disciplina' d.uuid %}" class="btn btn-sm btn-primary"><i class="fas fa-arrow-right" aria-hidden="true"></i> Abrir disciplina</a>
-                    <a href="{% url 'exportar_disciplina_zip' d.uuid %}" class="btn btn-sm btn-secondary" title="Baixar o pacote completo (.zip): aulas, imagens, recursos e cores"><i class="fas fa-file-zipper" aria-hidden="true"></i> Exportar</a>
+                    <a href="{% url 'exportar_disciplina_zip' d.uuid %}" class="btn btn-sm {% if d.concluida %}btn-success{% else %}btn-secondary{% endif %}" title="Baixar o pacote completo (.zip): aulas, imagens, recursos e cores"><i class="fas fa-file-zipper" aria-hidden="true"></i> Exportar</a>
                 </div>
             </article>
             {% endfor %}
         </div>
     </section>
     {% empty %}
+    {% if filtro == 'concluidas' %}
+    <div class="dc-vazio">
+        <i class="fas fa-circle-check" aria-hidden="true"></i>
+        <p>Nenhuma disciplina concluída ainda. Para concluir uma, abra os detalhes da disciplina e use “Concluir disciplina”.</p>
+        <a href="{% url 'listar_disciplinas' %}" class="btn btn-secondary"><i class="fas fa-layer-group" aria-hidden="true"></i> Ver todas as disciplinas</a>
+    </div>
+    {% else %}
     <div class="dc-vazio">
         <i class="fas fa-book" aria-hidden="true"></i>
         <p>Você ainda não tem disciplinas. Crie a primeira ou importe um pacote exportado.</p>
         <a href="{% url 'criar_disciplina' %}" class="btn btn-primary"><i class="fas fa-plus" aria-hidden="true"></i> Nova disciplina</a>
     </div>
+    {% endif %}
     {% endfor %}
 </div>
 {% endblock %}

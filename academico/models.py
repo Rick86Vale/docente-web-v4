@@ -90,6 +90,11 @@ class Disciplina(models.Model):
     # Ícone do centro de ícones (academico/icones.py; sprite static/img/icones-disciplinas.svg). Vazio = livro.
     icone = models.CharField(max_length=40, blank=True, default='', verbose_name="Ícone")
 
+    # Disciplina concluída: continua visível (visualizar, imprimir, exportar), mas o conteúdo fica
+    # travado contra edição até ser reaberta. Concluir e reabrir exigem a senha do professor.
+    concluida = models.BooleanField(default=False, verbose_name="Concluída")
+    data_conclusao = models.DateTimeField(null=True, blank=True, verbose_name="Concluída em")
+
     def save(self, *args, **kwargs):
         from . import gradientes
         if not gradientes.valido(self.gradiente) and self.professor_id:

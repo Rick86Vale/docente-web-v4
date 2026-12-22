@@ -60,6 +60,8 @@ MIDDLEWARE = [
     'academico.views.middleware.ActiveUserMiddleware',
     # Liberação de professores (teste/mensal/trimestral) e suspensão do conteúdo para alunos
     'acesso.middleware.LiberacaoMiddleware',
+    # Disciplina concluída: tentativas de edição viram aviso + volta para os detalhes
+    'academico.views.middleware.DisciplinaConcluidaMiddleware',
 ]
 
 ROOT_URLCONF = 'core.urls'

@@ -73,11 +73,18 @@ def listar_disciplinas(request):
                              n_publicadas=Count('aulas', filter=Q(aulas__publicado=True), distinct=True),
                              n_turmas=Count('turmas', distinct=True))
                    .order_by('area__nome', 'nome'))
+    # Filtro do topo: ?filtro=concluidas mostra só as concluídas; sem filtro, todas
+    filtro = 'concluidas' if request.GET.get('filtro') == 'concluidas' else 'todas'
+    total_todas = Disciplina.objects.filter(professor=request.user).count()
+    total_concluidas = Disciplina.objects.filter(professor=request.user, concluida=True).count()
+    if filtro == 'concluidas':
+        disciplinas = disciplinas.filter(concluida=True)
     disciplinas_por_area = {}
     for d in disciplinas:
         disciplinas_por_area.setdefault(d.area.nome if d.area else "Sem área definida", []).append(d)
     return render(request, 'academico/disciplinas/lista_disciplinas.html', {
-        'disciplinas_por_area': disciplinas_por_area, 'total': len(disciplinas)})
+        'disciplinas_por_area': disciplinas_por_area, 'total': len(disciplinas), 'filtro': filtro,
+        'total_todas': total_todas, 'total_concluidas': total_concluidas})
 
 
 
@@ -114,7 +121,7 @@ def detalhes_disciplina(request, pk):
 @login_required
 @user_passes_test(eh_professor_ou_staff)
 def editar_disciplina(request, pk):
-    disciplina = disciplina_do_professor(request, pk)  # só o professor dono (404 para os demais)
+    disciplina = disciplina_do_professor(request, pk, editar=True)  # só o dono; concluída: reabrir antes
     
     form = DisciplinaForm(request.POST or None, instance=disciplina, user=disciplina.professor)
     if request.method == 'POST' and form.is_valid():
@@ -126,24 +133,120 @@ def editar_disciplina(request, pk):
                   _contexto_form_disciplina(request, form, disciplina))
 
 
+# Rótulos legíveis das relações da disciplina e das aulas (o verbose_name de alguns modelos é técnico)
+_ROTULOS_IMPACTO = {
+    'turmas': 'Turmas vinculadas', 'aulas': 'Aulas (capítulos)', 'notas_disciplina': 'Notas de alunos',
+    'questoes': 'Questões do banco ligadas à disciplina', 'questionario_set': 'Questionários',
+    'partidaquiz_set': 'Partidas de quiz ao vivo', 'provas': 'Provas vinculadas',
+    'registros_notas': 'Registros de notas', 'horarios_aula': 'Horários de aula',
+    'periodos_planejamento': 'Períodos de planejamento', 'planos_aula': 'Planos de aula',
+    'videos': 'Vídeos (recursos da aula)', 'pdfs': 'PDFs (recursos da aula)', 'links_uteis': 'Links úteis (recursos da aula)',
+    'quizzes': 'Quizzes dos capítulos', 'comentarios_contextuais': 'Comentários nas aulas', 'aulalida_set': 'Leituras registradas pelos alunos',
+}
+
+
+def _efeito_exclusao(rel):
+    if rel.many_to_many:
+        return 'perde o vínculo'
+    from django.db.models import CASCADE
+    return 'será apagado' if rel.on_delete is CASCADE else 'perde o vínculo'
+
+
+def resumo_impacto_exclusao(disciplina):
+    """O que a exclusão da disciplina leva junto: percorre as relações do modelo (Disciplina e Aula),
+    para que um vínculo novo no futuro apareça aqui sem precisar lembrar de atualizar esta lista."""
+    import re
+    from django.db.models import Count
+    itens = []
+    for rel in Disciplina._meta.related_objects:
+        nome = rel.get_accessor_name()
+        total = getattr(disciplina, nome).count()
+        if total:
+            itens.append({'rotulo': _ROTULOS_IMPACTO.get(nome, str(rel.related_model._meta.verbose_name_plural).capitalize()),
+                          'total': total, 'efeito': _efeito_exclusao(rel)})
+    aulas = disciplina.aulas.all()
+    for rel in Aula._meta.related_objects:
+        nome = rel.get_accessor_name()
+        total = rel.related_model.objects.filter(**{f'{rel.field.name}__disciplina': disciplina}).count()
+        if total:
+            itens.append({'rotulo': _ROTULOS_IMPACTO.get(nome, str(rel.related_model._meta.verbose_name_plural).capitalize()),
+                          'total': total, 'efeito': _efeito_exclusao(rel)})
+    n_imagens = sum(len(re.findall(r'!\[[^\]]*\]\(', a.conteudo or '')) for a in aulas)
+    if n_imagens:
+        itens.insert(1, {'rotulo': 'Imagens usadas nos textos das aulas', 'total': n_imagens, 'efeito': 'será apagado'})
+    return itens
+
+
 @login_required
 @user_passes_test(eh_professor_ou_staff)
 def excluir_disciplina(request, pk):
+    """Exclusão com resumo do impacto e senha do professor. Disciplina concluída exige, além da senha,
+    digitar o código da disciplina e marcar a ciência. Antes de apagar, baixa o backup completo (.zip)."""
+    from ..forms import ConfirmarSenhaProfessorForm
     disciplina = disciplina_do_professor(request, pk)  # só o professor dono (404 para os demais)
-    
-    def acao_excluir_e_baixar(req, p):
-        # Backup = o mesmo pacote completo de "Exportar Disciplina" (aulas, imagens e Recursos da Aula),
-        # que pode ser reimportado. Sem baixar cópias dos PDFs aqui: os links dos PDFs vão no pacote.
-        from ..exportacao import gerar_zip_disciplina
-        conteudo, nome_arquivo = gerar_zip_disciplina(disciplina, baixar_pdfs=False)
-        response = HttpResponse(conteudo, content_type='application/zip')
-        response['Content-Disposition'] = f'attachment; filename="backup_{nome_arquivo}"'
+    form = ConfirmarSenhaProfessorForm(request.POST or None, usuario=request.user,
+                                       erro_senha="Senha incorreta. A disciplina não foi excluída.")
+    erros_extra = []
+    if request.method == 'POST':
+        if disciplina.concluida:
+            if (request.POST.get('confirmar_codigo') or '').strip().upper() != (disciplina.codigo or '').upper():
+                erros_extra.append(f"Digite o código {disciplina.codigo} para confirmar a exclusão desta disciplina concluída.")
+            if not request.POST.get('ciente'):
+                erros_extra.append("Marque a caixa confirmando que entende o que será apagado.")
+        if form.is_valid() and not erros_extra:
+            # Backup = o mesmo pacote completo de "Exportar Disciplina" (aulas, imagens e Recursos da Aula),
+            # que pode ser reimportado. Sem baixar cópias dos PDFs aqui: os links dos PDFs vão no pacote.
+            from ..exportacao import gerar_zip_disciplina
+            conteudo, nome_arquivo = gerar_zip_disciplina(disciplina, baixar_pdfs=False)
+            response = HttpResponse(conteudo, content_type='application/zip')
+            response['Content-Disposition'] = f'attachment; filename="backup_{nome_arquivo}"'
+            logger.info("Disciplina %s (%s) excluída por %s (concluída=%s)", disciplina.codigo, disciplina.pk,
+                        request.user.pk, disciplina.concluida)
+            disciplina.delete()
+            response.set_cookie('download_backup_realizado', 'true', max_age=10)
+            return response
+    return render(request, 'academico/disciplinas/excluir_disciplina.html', {
+        'disciplina': disciplina, 'form': form, 'erros_extra': erros_extra,
+        'impacto': resumo_impacto_exclusao(disciplina)})
 
-        disciplina.delete()
-        response.set_cookie('download_backup_realizado', 'true', max_age=10)
-        return response
 
-    return verificar_senha_e_executar(request, acao_excluir_e_baixar, pk)
+def _alterar_conclusao(request, pk, concluir):
+    """Concluir (concluir=True) ou reabrir a disciplina, sempre com a senha do professor (check_password)."""
+    from django.utils import timezone
+    from ..forms import ConfirmarSenhaProfessorForm
+    disciplina = disciplina_do_professor(request, pk)
+    if disciplina.concluida == concluir:
+        messages.info(request, f"A disciplina “{disciplina.nome}” já está {'concluída' if concluir else 'aberta para edição'}.")
+        return redirect('detalhes_disciplina', pk=disciplina.uuid)
+    form = ConfirmarSenhaProfessorForm(
+        request.POST or None, usuario=request.user,
+        erro_senha=("Senha incorreta. A disciplina não foi marcada como concluída." if concluir
+                    else "Senha incorreta. A disciplina continua concluída."))
+    if request.method == 'POST' and form.is_valid():
+        disciplina.concluida = concluir
+        disciplina.data_conclusao = timezone.now() if concluir else None
+        disciplina.save(update_fields=['concluida', 'data_conclusao', 'data_atualizacao'])
+        logger.info("Disciplina %s %s por %s", disciplina.codigo, 'concluída' if concluir else 'reaberta', request.user.pk)
+        if concluir:
+            messages.success(request, f"Disciplina “{disciplina.nome}” marcada como concluída. O conteúdo está protegido "
+                                      "contra alterações; visualização, impressão e exportação continuam liberadas.")
+        else:
+            messages.success(request, f"Disciplina “{disciplina.nome}” reaberta. A edição está liberada novamente.")
+        return redirect('detalhes_disciplina', pk=disciplina.uuid)
+    return render(request, 'academico/disciplinas/confirmar_conclusao_disciplina.html', {
+        'disciplina': disciplina, 'form': form, 'concluir': concluir})
+
+
+@login_required
+@user_passes_test(eh_professor_ou_staff)
+def concluir_disciplina(request, pk):
+    return _alterar_conclusao(request, pk, concluir=True)
+
+
+@login_required
+@user_passes_test(eh_professor_ou_staff)
+def reabrir_disciplina(request, pk):
+    return _alterar_conclusao(request, pk, concluir=False)
 
 # --- Importação/Exportação ---
 

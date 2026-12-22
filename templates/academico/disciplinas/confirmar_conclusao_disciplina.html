@@ -1,0 +1,57 @@
+<!-- path: templates/academico/disciplinas/confirmar_conclusao_disciplina.html -->
+{% extends 'base.html' %}
+{% load static icones_disciplinas %}
+{% block title %}{% if concluir %}Concluir{% else %}Reabrir{% endif %} disciplina · Docente Web{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/disciplinas.css' %}">{% endblock %}
+
+{% block content %}
+<div class="dc" style="max-width: 640px;">
+    <header class="dc-hero dc-hero-compacto" style="--dc-grad: {{ disciplina.gradiente_css }};">
+        <a href="{% url 'detalhes_disciplina' disciplina.uuid %}" class="dc-hero-voltar"><i class="fas fa-arrow-left" aria-hidden="true"></i> Voltar à disciplina</a>
+        <div class="dc-hero-cab">
+            <span class="dc-hero-ic">{% icone_disciplina disciplina.icone %}</span>
+            <div>
+                <span class="dc-sobretitulo">{% if concluir %}Concluir disciplina{% else %}Reabrir disciplina{% endif %}</span>
+                <h1>{{ disciplina.nome }}</h1>
+            </div>
+        </div>
+        <div class="dc-hero-meta">
+            <span class="dc-chip codigo">{{ disciplina.codigo }}</span>
+            {% if disciplina.concluida %}<span class="dc-selo-concluida"><i class="fas fa-circle-check" aria-hidden="true"></i> Concluída</span>{% endif %}
+        </div>
+    </header>
+
+    <section class="dc-painel">
+        {% if concluir %}
+        <h2 class="dc-painel-titulo">O que acontece ao concluir</h2>
+        <ul class="dc-lista-efeitos">
+            <li class="ok"><i class="fas fa-eye" aria-hidden="true"></i> A disciplina continua visível para você e para os alunos das turmas vinculadas.</li>
+            <li class="ok"><i class="fas fa-print" aria-hidden="true"></i> Visualizar, imprimir (Central de impressão), gerar slides e <b>exportar</b> continuam liberados.</li>
+            <li class="trava"><i class="fas fa-lock" aria-hidden="true"></i> Editar aulas, recursos, ordem, publicação e configurações da disciplina fica bloqueado até você reabri-la.</li>
+            <li class="trava"><i class="fas fa-shield-halved" aria-hidden="true"></i> A exclusão passa a pedir também o código da disciplina, para evitar acidentes.</li>
+        </ul>
+        {% else %}
+        <h2 class="dc-painel-titulo">O que acontece ao reabrir</h2>
+        <ul class="dc-lista-efeitos">
+            <li class="ok"><i class="fas fa-lock-open" aria-hidden="true"></i> A edição de aulas, recursos e configurações volta a ser liberada.</li>
+            <li class="ok"><i class="fas fa-rotate-left" aria-hidden="true"></i> O selo “Concluída” é retirado. Você pode concluir a disciplina de novo quando quiser.</li>
+        </ul>
+        {% endif %}
+
+        <form method="post" class="dc-form-senha" novalidate>
+            {% csrf_token %}
+            <label for="{{ form.senha.id_for_label }}">Confirme com a sua senha de usuário</label>
+            {{ form.senha }}
+            {% for erro in form.senha.errors %}<p class="dc-erro" role="alert"><i class="fas fa-circle-exclamation" aria-hidden="true"></i> {{ erro }}</p>{% endfor %}
+            <div class="dc-form-botoes">
+                <a href="{% url 'detalhes_disciplina' disciplina.uuid %}" class="btn btn-secondary">Cancelar</a>
+                {% if concluir %}
+                <button type="submit" class="btn btn-success"><i class="fas fa-circle-check" aria-hidden="true"></i> Marcar como concluída</button>
+                {% else %}
+                <button type="submit" class="btn btn-primary"><i class="fas fa-lock-open" aria-hidden="true"></i> Reabrir disciplina</button>
+                {% endif %}
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}

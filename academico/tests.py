@@ -231,3 +231,96 @@ class NavegacaoAulaCelularTest(TestCase):
         html = self.ver(self.a3).content.decode()
         self.assertLess(html.index('data-voltar-topo'), html.index('class="sidebar-recursos"'))
         self.assertLess(html.index('class="markdown-body"'), html.index('data-voltar-topo'))
+
+
+class DisciplinaConcluidaTest(TestCase):
+    """Concluir/reabrir com a senha do professor; disciplina concluída trava a edição e protege a exclusão."""
+
+    def setUp(self):
+        from acesso import services as acesso
+        self.prof = User.objects.create_user('prof', password='segredo123', tipo_usuario='PROFESSOR')
+        acesso.liberar(self.prof, LiberacaoProfessor.MENSAL)
+        self.disc = Disciplina.objects.create(nome='Redes', professor=self.prof)
+        self.aula = Aula.objects.create(disciplina=self.disc, titulo='Camadas', conteudo='![x](/media/a.png)', ordem=1)
+        self.client.force_login(self.prof)
+
+    def _concluir(self):
+        self.disc.concluida = True
+        self.disc.save()
+
+    def test_concluir_exige_senha_correta(self):
+        url = reverse('concluir_disciplina', args=[self.disc.uuid])
+        r = self.client.post(url, {'senha': 'errada'})
+        self.assertContains(r, 'Senha incorreta')
+        self.disc.refresh_from_db()
+        self.assertFalse(self.disc.concluida)
+        r = self.client.post(url, {'senha': 'segredo123'})
+        self.assertRedirects(r, reverse('detalhes_disciplina', args=[self.disc.uuid]), fetch_redirect_response=False)
+        self.disc.refresh_from_db()
+        self.assertTrue(self.disc.concluida)
+        self.assertIsNotNone(self.disc.data_conclusao)
+
+    def test_reabrir_exige_senha_correta(self):
+        self._concluir()
+        url = reverse('reabrir_disciplina', args=[self.disc.uuid])
+        self.client.post(url, {'senha': ''})
+        self.disc.refresh_from_db()
+        self.assertTrue(self.disc.concluida)
+        self.client.post(url, {'senha': 'segredo123'})
+        self.disc.refresh_from_db()
+        self.assertFalse(self.disc.concluida)
+        self.assertIsNone(self.disc.data_conclusao)
+
+    def test_concluida_bloqueia_edicao_e_mantem_visualizacao(self):
+        self._concluir()
+        detalhes = reverse('detalhes_disciplina', args=[self.disc.uuid])
+        for url in [reverse('editar_disciplina', args=[self.disc.uuid]), reverse('editar_aula', args=[self.aula.uuid]),
+                    reverse('criar_aula', args=[self.disc.uuid])]:
+            self.assertRedirects(self.client.get(url), detalhes, fetch_redirect_response=False)
+        r = self.client.post(reverse('editar_aula', args=[self.aula.uuid]), {'titulo': 'Mudou', 'conteudo': 'x'})
+        self.assertRedirects(r, detalhes, fetch_redirect_response=False)
+        self.client.post(reverse('alternar_publicacao', args=[self.aula.uuid]))
+        self.aula.refresh_from_db()
+        self.assertEqual(self.aula.titulo, 'Camadas')
+        self.assertFalse(self.aula.publicado)
+        r = self.client.post(reverse('reordenar_aulas', args=[self.disc.uuid]), data='{"ordem": []}',
+                             content_type='application/json', HTTP_X_CSRFTOKEN='x')
+        self.assertEqual(r.status_code, 423)
+        # Visualizar, detalhes e exportar continuam liberados
+        self.assertEqual(self.client.get(detalhes).status_code, 200)
+        self.assertEqual(self.client.get(reverse('visualizar_aula', args=[self.aula.uuid])).status_code, 200)
+        self.assertEqual(self.client.get(reverse('exportar_disciplina_zip', args=[self.disc.uuid])).status_code, 200)
+        self.assertContains(self.client.get(detalhes), 'Disciplina concluída')
+        self.assertContains(self.client.get(reverse('listar_disciplinas')), 'Concluída')
+
+    def test_exclusao_de_concluida_exige_codigo_ciencia_e_senha(self):
+        self._concluir()
+        url = reverse('excluir_disciplina', args=[self.disc.uuid])
+        r = self.client.get(url)
+        self.assertContains(r, 'Aulas (capítulos)')
+        self.assertContains(r, 'Imagens usadas nos textos das aulas')
+        r = self.client.post(url, {'senha': 'segredo123'})
+        self.assertContains(r, 'Digite o código')
+        self.assertTrue(Disciplina.objects.filter(pk=self.disc.pk).exists())
+        r = self.client.post(url, {'senha': 'segredo123', 'confirmar_codigo': self.disc.codigo, 'ciente': '1'})
+        self.assertEqual(r['Content-Type'], 'application/zip')
+        self.assertFalse(Disciplina.objects.filter(pk=self.disc.pk).exists())
+
+    def test_exclusao_de_aberta_so_exige_senha(self):
+        url = reverse('excluir_disciplina', args=[self.disc.uuid])
+        self.client.post(url, {'senha': 'errada'})
+        self.assertTrue(Disciplina.objects.filter(pk=self.disc.pk).exists())
+        r = self.client.post(url, {'senha': 'segredo123'})
+        self.assertEqual(r['Content-Type'], 'application/zip')
+        self.assertFalse(Disciplina.objects.filter(pk=self.disc.pk).exists())
+
+    def test_filtro_da_lista_mostra_so_concluidas(self):
+        Disciplina.objects.create(nome='Algoritmos', professor=self.prof)
+        self._concluir()
+        # Conta os cards (o menu do topo também lista as disciplinas pelo nome)
+        todas = self.client.get(reverse('listar_disciplinas'))
+        self.assertContains(todas, '<article class="dc-card', count=2)
+        so = self.client.get(reverse('listar_disciplinas') + '?filtro=concluidas')
+        self.assertContains(so, '<article class="dc-card concluida"', count=1)
+        self.assertContains(so, '<article class="dc-card', count=1)
+        self.assertContains(so, 'Mostrando 1 disciplina concluída de 2')

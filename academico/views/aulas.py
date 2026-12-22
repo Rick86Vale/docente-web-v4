@@ -35,7 +35,7 @@ from academico.models import (
     AulaLida,
 )
 from usuarios.views import eh_professor
-from ..permissoes import aula_do_professor, disciplina_do_professor, exigir_acesso_a_aula
+from ..permissoes import aula_do_professor, disciplina_do_professor, exigir_acesso_a_aula, exigir_disciplina_editavel
 
 from ..forms import (
     AulaForm, 
@@ -67,6 +67,7 @@ def criar_aula(request, disciplina_id):
     disciplina = get_object_or_404(Disciplina, pk=disciplina_id)
     if not (request.user == disciplina.professor or request.user.is_staff):
         raise PermissionDenied("Acesso negado.")
+    exigir_disciplina_editavel(disciplina)   # disciplina concluída: reabrir antes
     
     if request.method == 'POST':
         form = AulaForm(request.POST)
@@ -90,7 +91,7 @@ def criar_aula(request, disciplina_id):
 @login_required
 @require_POST
 def excluir_aula(request, pk):
-    aula = aula_do_professor(request, pk)
+    aula = aula_do_professor(request, pk, editar=True)
     disciplina_id = aula.disciplina.id
     aula.delete()
     return redirect('gerenciar_aulas', disciplina_id=disciplina_id)
@@ -103,6 +104,7 @@ def editar_aula(request, pk):
     # Validação de permissão
     if not (request.user == aula.disciplina.professor or request.user.is_staff):
         raise PermissionDenied("Sem permissão.")
+    exigir_disciplina_editavel(aula.disciplina)   # disciplina concluída: reabrir antes
 
     if request.method == 'POST':
         form = AulaForm(request.POST, instance=aula)
@@ -223,8 +225,15 @@ def editar_conteudo_slide(request, aula_id):
     disciplina = aula.disciplina
 
     if request.method == 'POST':
-        # O modelo escolhido na página vira o padrão da disciplina (vale para todas as aulas dela)
-        _definir_modelo(disciplina, request.POST.get('modelo', ''))
+        # O modelo escolhido na página vira o padrão da disciplina (vale para todas as aulas dela).
+        # Disciplina concluída: gera os slides no modelo escolhido, mas sem alterar o padrão salvo.
+        chave = request.POST.get('modelo', '')
+        if disciplina.concluida:
+            from academico.slides_modelos import MODELOS_SLIDES
+            if chave in MODELOS_SLIDES:
+                disciplina.modelo_slides = chave   # só em memória, para este download
+        else:
+            _definir_modelo(disciplina, chave)
         # Gera com o conteúdo EDITADO na página, e não o da aula original
         return _resposta_pptx(aula, request.POST.get('conteudo_slide', ''))
 
@@ -254,7 +263,7 @@ def previa_slides(request, aula_id):
 @require_POST
 def definir_modelo_slides(request, aula_id):
     """Salva (via fetch) o modelo visual escolhido como padrão da disciplina da aula."""
-    aula = aula_do_professor(request, aula_id)   # só o professor dono (404 para os demais)
+    aula = aula_do_professor(request, aula_id, editar=True)   # só o professor dono; disciplina aberta
     if not _definir_modelo(aula.disciplina, request.POST.get('modelo', '')):
         return JsonResponse({'erro': 'Modelo desconhecido.'}, status=400)
     from academico.slides_modelos import modelo_slides
@@ -266,7 +275,7 @@ def definir_modelo_slides(request, aula_id):
 @login_required
 @require_POST
 def alternar_publicacao(request, aula_id):
-    aula = aula_do_professor(request, aula_id)  # só o professor dono (404 para os demais)
+    aula = aula_do_professor(request, aula_id, editar=True)  # só o professor dono (404 para os demais)
     aula.publicado = not aula.publicado
     aula.save(update_fields=['publicado'])
     messages.success(request, f"Aula “{aula.titulo}” {'publicada' if aula.publicado else 'ocultada dos alunos'}.")
@@ -315,7 +324,7 @@ def menu_recursos(request, aula_id):
 # -- 7.1.1 Videos
 @login_required
 def gerenciar_videos(request, aula_id):
-    aula = aula_do_professor(request, aula_id)
+    aula = aula_do_professor(request, aula_id, editar=request.method == 'POST')   # ver é livre; salvar exige disciplina aberta
     
     if request.method == 'POST':
         formset = VideoFormSet(request.POST, instance=aula)
@@ -360,7 +369,7 @@ def listar_videos_disciplina(request, disciplina_id):
 # -- 7.1.2 PDF
 @login_required
 def gerenciar_pdfs(request, aula_id):
-    aula = aula_do_professor(request, aula_id)
+    aula = aula_do_professor(request, aula_id, editar=request.method == 'POST')
     
     if request.method == 'POST':
         formset = PDFFormSet(request.POST, instance=aula)
@@ -400,7 +409,7 @@ def gerenciar_pdfs(request, aula_id):
 # -- 7.1.3 Links Úteis
 @login_required
 def gerenciar_links(request, aula_id):
-    aula = aula_do_professor(request, aula_id)
+    aula = aula_do_professor(request, aula_id, editar=request.method == 'POST')
     
     if request.method == 'POST':
         formset = LinkUtilFormSet(request.POST, instance=aula)
@@ -464,7 +473,7 @@ def verificar_quizzes_disciplina(request, disciplina_id):
 
 @login_required
 def reordenar_aulas_template(request, pk):
-    disciplina = disciplina_do_professor(request, pk)
+    disciplina = disciplina_do_professor(request, pk, editar=True)
     aulas = disciplina.aulas.all().order_by('ordem')
     return render(request, 'academico/aulas/reordenar_aulas.html', {'disciplina': disciplina, 'aulas': aulas})
 
@@ -487,7 +496,7 @@ def reordenar_aulas_salvar(request, pk):
     {"ordem": ["<uuid>", ...]} (página da disciplina). A lista precisa conter todas as aulas da
     disciplina. A aula marcada como "sempre última" continua no fim. Responde com a ordem final.
     """
-    disciplina = disciplina_do_professor(request, pk)
+    disciplina = disciplina_do_professor(request, pk, editar=True)
     try:
         itens = json.loads(request.body)['ordem']
         if itens and isinstance(itens[0], dict):
@@ -566,7 +575,7 @@ def baixar_slides(request, aula_id):
 @require_POST
 def alternar_sempre_ultima(request, aula_id):
     """Fixa (ou desafixa) a aula como a última da disciplina; só uma aula pode estar fixada."""
-    aula = aula_do_professor(request, aula_id)  # só o professor dono (404 para os demais)
+    aula = aula_do_professor(request, aula_id, editar=True)  # só o professor dono; disciplina aberta
     with transaction.atomic():
         if aula.sempre_ultima:
             aula.sempre_ultima = False
@@ -584,6 +593,7 @@ def alternar_sempre_ultima(request, aula_id):
 @user_passes_test(eh_professor)
 def alternar_conclusao_edicao_aula(request, aula_id):
     aula = get_object_or_404(Aula, pk=aula_id, disciplina__professor=request.user)
+    exigir_disciplina_editavel(aula.disciplina)
     # Inverte o status atual
     aula.edicao_concluida = not aula.edicao_concluida
     aula.save(update_fields=['edicao_concluida'])
