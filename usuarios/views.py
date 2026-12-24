@@ -2,6 +2,8 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from .papeis import eh_administrador
+from django import forms
+from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.views import LoginView
 from django.db.models import F
 from django.shortcuts import render, redirect
@@ -68,8 +70,21 @@ class RegistroSucessoView(TemplateView):
         return context
 
 # --- Login ---
+class LoginComLimiteForm(AuthenticationForm):
+    """Explica o bloqueio temporário em vez de só dizer "senha incorreta"."""
+
+    def clean(self):
+        from .autenticacao import login_bloqueado
+        if login_bloqueado(self.request, self.data.get('username') or ''):
+            raise forms.ValidationError(
+                "Muitas tentativas de login sem sucesso. Por segurança, aguarde 15 minutos e tente de novo.",
+                code='bloqueado')
+        return super().clean()
+
+
 class CustomLoginView(LoginView):
     template_name = 'usuarios/login.html'
+    authentication_form = LoginComLimiteForm
 
     def get_success_url(self):
         return reverse_lazy('index')

@@ -101,6 +101,7 @@ urlpatterns = [
     path('minhas-disciplinas/', aluno.ver_disciplinas_do_aluno, name='ver_disciplinas_aluno'),
     path('matricula/', aluno.matricular_aluno_manual, name='matricular_aluno_manual'),
     path('matricula/<turma:turma_id>/', aluno.matricular_aluno_manual, name='matricular_aluno'),
+    path('turmas/<turma:turma_id>/convite/', aluno.alternar_convite_turma, name='alternar_convite_turma'),
     path('turmas/<turma:turma_id>/alunos/<aluno:aluno_id>/remover/', aluno.remover_aluno_turma, name='remover_aluno_da_turma'),
     path('turmas/<turma:turma_id>/alunos/adicionar/', aluno.adicionar_aluno_turma, name='adicionar_aluno_turma'),
     path('turmas/<turma:turma_id>/alunos/importar-csv/', aluno.importar_alunos_turma_csv, name='importar_alunos_turma_csv'),

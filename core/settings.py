@@ -28,6 +28,9 @@ if DEBUG:
 # Define o modelo de usuário customizado que criaremos no app 'usuarios'
 AUTH_USER_MODEL = 'usuarios.CustomUser'
 
+# Login com limite de tentativas (usuarios/autenticacao.py): vale para a tela de login e para o /admin/
+AUTHENTICATION_BACKENDS = ['usuarios.autenticacao.BackendComLimite']
+
 # Application definition
 
 INSTALLED_APPS = [

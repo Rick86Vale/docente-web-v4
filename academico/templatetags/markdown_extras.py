@@ -6,6 +6,8 @@ from django import template
 import markdown
 from django.utils.safestring import mark_safe
 
+from academico.sanitizacao import limpar_html
+
 register = template.Library()
 
 # Cada linha de código vira <span class="ln"><span class="linenos">N</span>código</span>:
@@ -80,8 +82,9 @@ def markdown_filter(value):
                                }
                            })
     html = md.convert(_rotular_blocos_sem_linguagem(value or ""))
-    # O Pygments numera os spans com id (repetidos entre blocos); classe mantém o HTML válido
-    return mark_safe(_LINHA_COM_ID.sub('<span class="ln">', html))
+    # O Pygments numera os spans com id (repetidos entre blocos); classe mantém o HTML válido.
+    # limpar_html: o HTML escrito à mão no Markdown não pode levar scripts para alunos e administração.
+    return mark_safe(limpar_html(_LINHA_COM_ID.sub('<span class="ln">', html)))
 
 @register.simple_tag
 def pygments_css():

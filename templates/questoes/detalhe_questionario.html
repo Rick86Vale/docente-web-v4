@@ -80,6 +80,12 @@
                         <label for="data_inicio" class="form-label fw-bold">Abre em</label>
                         <input type="datetime-local" name="data_inicio" id="data_inicio" class="form-control" value="{{ questionario.data_inicio|date:'Y-m-d\\TH:i' }}">
                         <div class="form-text">Antes disso o aluno vê uma tela de "ainda não disponível".</div>
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" name="abrir_agora" id="abrir_agora"
+                                   {% if abrir_agora_marcado %}checked{% endif %}>
+                            <label class="form-check-label small" for="abrir_agora">Abrir agora, sem data de abertura</label>
+                        </div>
+                        <div class="form-text">Com "Abre em" vazio, o questionário fica disponível às turmas marcadas (e ao link) assim que você salvar: para isso, marque esta opção.</div>
                     </div>
                     <div class="col-md-4">
                         <label for="data_fim" class="form-label fw-bold">Fecha em</label>

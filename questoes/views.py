@@ -701,6 +701,13 @@ def detalhe_questionario(request, pk):
         data_fim = _ler_data_hora(request.POST.get('data_fim'))
         if data_inicio and data_fim and data_fim <= data_inicio:
             erros.append("A data/hora de término deve ser depois da de início.")
+        # Sem "Abre em", o questionário abre na hora para as turmas marcadas (e para o link):
+        # só com a confirmação explícita "Abrir agora", para não liberar uma prova sem querer.
+        vai_para_alunos = (any(t.isdigit() and int(t) in ids_turmas for t in request.POST.getlist('turmas_selecionadas'))
+                           or request.POST.get('acesso_link') == 'on')
+        if vai_para_alunos and not data_inicio and request.POST.get('abrir_agora') != 'on':
+            erros.append('Defina a data e a hora em "Abre em" ou marque "Abrir agora": sem data de abertura, '
+                         'o questionário fica disponível aos alunos assim que for salvo. Nada foi alterado.')
         duracao_txt = (request.POST.get('duracao_minutos') or '').strip()
         duracao = None
         if duracao_txt:
@@ -777,6 +784,9 @@ def detalhe_questionario(request, pk):
         'alunos': alunos,
         'excecoes_atuais': excecoes_atuais,
         'modo_atual': 'aluno' if excecoes_atuais else 'turma',
+        # Já está aberto sem data de abertura (turmas ou link): a opção vem marcada para não travar o salvar
+        'abrir_agora_marcado': not questionario.data_inicio and (bool(turmas_marcadas) and not turmas_sugeridas
+                                                                 or questionario.acesso_link),
     })
 
 
@@ -1101,6 +1111,7 @@ def clonar_questionario(request, pk):
 # 2.8 Liberar nova tentativa de resposta do questionário
 @login_required
 @user_passes_test(eh_professor)
+@require_POST   # só pelo botão da tela de notas (com CSRF); um link aberto por engano não zera a prova
 def liberar_tentativa_aluno(request, questionario_pk, aluno_user_id):
     questionario = get_object_or_404(Questionario, pk=questionario_pk, criador=request.user)
     
@@ -1760,7 +1771,9 @@ def responder_quiz(request, quiz_pk):
             messages.error(request, "Você precisa selecionar uma alternativa.")
             return redirect('responder_quiz', quiz_pk=quiz.pk)
 
-        alternativa = get_object_or_404(Alternativa, pk=alt_id)
+        # Só vale uma alternativa da questão que está na tela (senão bastaria enviar o id de outra correta)
+        alternativa = get_object_or_404(Alternativa, pk=alt_id if str(alt_id).isdigit() else None,
+                                        questao=questao_atual)
         correta = alternativa.correta
 
         RespostaQuestaoQuiz.objects.create(

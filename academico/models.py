@@ -182,6 +182,8 @@ class Turma(models.Model):
 
     # Código que o aluno digita para entrar na turma: 5 caracteres alfanuméricos (ver gerar_codigo_convite)
     codigo_convite = models.CharField(max_length=5, unique=True, editable=False, blank=True)
+    # Desligado: o link e o código de convite param de aceitar matrículas (o professor ainda inclui alunos)
+    convite_ativo = models.BooleanField(default=True, verbose_name="Aceita matrículas pelo link e pelo código")
 
     def __str__(self):
         return f"{self.nome} ({self.ano})"

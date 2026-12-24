@@ -151,7 +151,8 @@ def detalhe_tutorial(request, pk):
     # Mesma regra da lista: rascunho ou tutorial de professor de fora das turmas do aluno → 404
     tutorial = get_object_or_404(tutoriais_visiveis_para(request.user), pk=pk)
     e_autor = tutorial.professor_id == request.user.pk
-    conteudo_html = markdown.markdown(tutorial.conteudo or "", extensions=['fenced_code', 'codehilite'])
+    from academico.sanitizacao import limpar_html
+    conteudo_html = limpar_html(markdown.markdown(tutorial.conteudo or "", extensions=['fenced_code', 'codehilite']))
     return render(request, 'academico/tutoriais/detalhe_tutorial.html', {
         'tutorial': tutorial,
         'conteudo_html': conteudo_html,

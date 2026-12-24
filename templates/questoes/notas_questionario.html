@@ -308,12 +308,14 @@
                                                 {% endif %}
 
                                                 {% if item.tentativa %}
-                                                    <a href="{% url 'liberar_tentativa_aluno' questionario.uuid item.aluno.user.uuid %}" 
-                                                       class="btn btn-sm btn-outline-warning px-2 py-1" 
-                                                       onclick="return confirm('Deseja realmente liberar uma nova tentativa para este aluno?');"
-                                                       title="Liberar Nova Tentativa">
-                                                        <i class="fas fa-redo me-1"></i> Liberar
-                                                    </a>
+                                                    {# POST com CSRF: um link solto (enviado por e-mail/WhatsApp) não consegue zerar a tentativa #}
+                                                    <form method="post" action="{% url 'liberar_tentativa_aluno' questionario.uuid item.aluno.user.uuid %}" class="d-inline"
+                                                          onsubmit="return confirm('Deseja realmente liberar uma nova tentativa para este aluno?');">
+                                                        {% csrf_token %}
+                                                        <button type="submit" class="btn btn-sm btn-outline-warning px-2 py-1" title="Liberar Nova Tentativa">
+                                                            <i class="fas fa-redo me-1"></i> Liberar
+                                                        </button>
+                                                    </form>
                                                 {% else %}
                                                     <span class="text-muted small fst-italic">Sem tentativas</span>
                                                 {% endif %}

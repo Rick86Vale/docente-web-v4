@@ -149,37 +149,66 @@ def ver_disciplinas_do_aluno(request):
         'professores_suspensos': professores_com_alunos_bloqueados(),
     })
 
-@login_required
-def matricular_aluno(request, turma_id):
-    turma = get_object_or_404(Turma, pk=turma_id)
-    aluno, created = Aluno.objects.get_or_create(user=request.user)
-    aluno.turma = turma
-    aluno.save()
-    messages.success(request, f"Matrícula realizada na turma: {turma.nome}!")
-    return redirect('ver_disciplinas_aluno')
+def _so_aluno(request):
+    """Só contas de aluno entram em turmas pelo link ou pelo código (professor e administração não)."""
+    if getattr(request.user, 'tipo_usuario', None) == 'ALUNO' and not request.user.is_staff:
+        return True
+    messages.error(request, "O link e o código de turma são para contas de aluno. "
+                            "Para incluir alguém na turma, use a lista de alunos da turma.")
+    return False
+
 
 @login_required
 def matricular_aluno_manual(request, turma_id=None):
-    # Se o ID veio pela URL (link do professor), usamos ele
+    """Matrícula do aluno pelo link da turma (abre uma confirmação; entra só pelo botão, com CSRF)
+    ou pelo código digitado (com limite de tentativas). Nos dois casos, só se o convite estiver ativo."""
+    from core import limites
+    if not _so_aluno(request):
+        return redirect('index')
+
     if turma_id:
-        turma = get_object_or_404(Turma, id=turma_id)
-        aluno, created = Aluno.objects.get_or_create(user=request.user)
-        aluno.turmas.add(turma)
-        messages.success(request, f"Matrícula realizada na turma: {turma.nome}")
-        return redirect('ver_disciplinas_aluno')
-    
-    # Se veio pelo formulário manual (POST)
+        turma = get_object_or_404(Turma.objects.select_related('professor', 'instituicao'), pk=turma_id)
+        if Aluno.objects.filter(user=request.user, turmas=turma).exists():
+            messages.info(request, f"Você já está na turma {turma.nome}.")
+            return redirect('ver_disciplinas_aluno')
+        if request.method == 'POST' and turma.convite_ativo:
+            aluno, _ = Aluno.objects.get_or_create(user=request.user)
+            aluno.turmas.add(turma)
+            messages.success(request, f"Matrícula realizada na turma: {turma.nome}")
+            return redirect('ver_disciplinas_aluno')
+        return render(request, 'academico/turmas/confirmar_matricula.html', {'turma': turma})
+
     if request.method == 'POST':
+        if limites.bloqueado('codigo-turma', request.user.pk, limites.CODIGO_TURMA_POR_USUARIO):
+            messages.error(request, "Muitas tentativas com códigos errados. Aguarde 15 minutos e tente de novo.")
+            return redirect('ver_disciplinas_aluno')
         codigo = ''.join(request.POST.get('turma_codigo', '').split()).upper()   # ignora espaços e minúsculas
-        turma = Turma.objects.filter(codigo_convite=codigo).first()
+        turma = Turma.objects.filter(codigo_convite=codigo, convite_ativo=True).first() if codigo else None
         if turma:
-            aluno, created = Aluno.objects.get_or_create(user=request.user)
+            aluno, _ = Aluno.objects.get_or_create(user=request.user)
             aluno.turmas.add(turma)
             messages.success(request, f"Matrícula realizada na turma: {turma.nome}")
         else:
-            messages.error(request, "Código de turma não encontrado.")
-            
+            limites.registrar_falha('codigo-turma', request.user.pk)
+            messages.error(request, "Código de turma não encontrado, ou a turma não está aceitando matrículas.")
+
     return redirect('ver_disciplinas_aluno')
+
+
+@login_required
+@user_passes_test(eh_professor)
+@require_POST
+def alternar_convite_turma(request, turma_id):
+    """Abre ou encerra as matrículas pelo link e pelo código da turma."""
+    turma = _turma_do_professor(request, turma_id)
+    turma.convite_ativo = not turma.convite_ativo
+    turma.save(update_fields=['convite_ativo'])
+    if turma.convite_ativo:
+        messages.success(request, "Matrículas abertas: o link e o código da turma voltaram a funcionar.")
+    else:
+        messages.success(request, "Matrículas encerradas: o link e o código da turma não aceitam mais alunos. "
+                                  "Você ainda pode incluir alunos pela lista da turma.")
+    return redirect('detalhes_turma', pk=turma.pk)
 
 @login_required
 @user_passes_test(eh_professor)

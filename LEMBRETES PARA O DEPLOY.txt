@@ -1,7 +1,7 @@
 LEMBRETES PARA O DEPLOY - DOCENTE WEB
 =====================================
 O que é preciso ajustar ou conferir para colocar o projeto on-line.
-Última revisão: 20/12/2026
+Última revisão: 24/12/2026
 
 
 1. ENDEREÇO DO SITE (SITE_URL) - IMPORTANTE PARA OS QR CODES
@@ -40,6 +40,15 @@ O que é preciso ajustar ou conferir para colocar o projeto on-line.
         CSRF_COOKIE_SECURE = True
         SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')   # se houver proxy/Nginx
 [ ] Rode "python manage.py check --deploy" no servidor e leia os avisos.
+[ ] Limite de tentativas (login e código de turma, core/limites.py): os contadores ficam no cache
+    do Django. O padrão guarda na memória de cada processo; com gunicorn em vários workers, cada
+    um conta separado. Configure um cache compartilhado, por exemplo:
+        CACHES = {'default': {'BACKEND': 'django.core.cache.backends.db.DatabaseCache',
+                              'LOCATION': 'cache_docente'}}
+    e rode "python manage.py createcachetable".
+[ ] Atrás do Nginx, o limite por endereço (IP) só funciona se o Django receber o IP real do
+    aluno, e não o do próprio Nginx: repasse o IP (por exemplo, com o módulo real_ip do Nginx ou
+    um middleware que leia X-Forwarded-For somente do proxy confiável).
 
 
 3. HTTPS É OBRIGATÓRIO
